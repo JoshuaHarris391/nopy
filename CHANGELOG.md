@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.2](https://github.com/JoshuaHarris391/nopy/compare/v0.11.1...v0.11.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ci:** build macOS release binaries on the macos-15 runner ([5a3f7b7](https://github.com/JoshuaHarris391/nopy/commit/5a3f7b75d337a7c09c9e19118b00d0bcd0c5632c))
+
 ## [0.11.1](https://github.com/JoshuaHarris391/nopy/compare/v0.11.0...v0.11.1) (2026-11-12)
 
 
