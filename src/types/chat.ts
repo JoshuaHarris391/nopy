@@ -5,8 +5,15 @@ export interface ChatMessage {
   timestamp: string
   /** Only while the reply is arriving. */
   streaming?: boolean
-  /** Set on a reply that ended early, holding whatever had arrived. */
-  unfinished?: 'stopped'
+  /**
+   * Set on a reply that ended early: the request failed, or it was stopped, by
+   * private mode or by nopy closing. `content` is whatever had arrived.
+   * Replies that failed in v0.11 and before have no mark, and hold the error
+   * message as their content.
+   */
+  unfinished?: 'failed' | 'stopped'
+  /** What went wrong, for the writer. Kept out of `content`, which is sent to the provider as the companion's words. */
+  error?: string
 }
 
 export interface ChatEntryContext {

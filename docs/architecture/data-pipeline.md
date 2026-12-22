@@ -373,7 +373,8 @@ Every `chatStore` method that writes to IndexedDB also calls `_persistToDisk()`,
 
 `updateStreamingMessage` (the high-frequency, in-memory-only streaming update) does **not** trigger a disk write. While a reply arrives, the conversation is saved every 5 seconds, and once more when the window closes.
 
-**A reply that was cut short.** On disk, a reply still arriving is written as one that ended early: with its words and `"unfinished": "stopped"`, or left out when no word had arrived. If nopy closes then, the file already says what happened; if not, the finished reply replaces it. In IndexedDB it keeps its `streaming` flag, so `loadSession()` treats a `streaming` message that no reply is filling the same way. v0.11 ignores and keeps the `unfinished` field.
+**A reply that was cut short.** On disk, a reply still arriving is written as one that ended early: with its words and `"unfinished": "stopped"`, or left out when no word had arrived. If nopy closes then, the file already says what happened; if not, the finished reply replaces it. In IndexedDB it keeps its `streaming` flag, so `loadSession()` treats a `streaming` message that no reply is filling the same way. 
+**A reply that failed** is saved with what had arrived, `"unfinished": "failed"`, and the message shown to the writer in `error`. Only `content` is ever sent to a provider. v0.11 ignores both fields and keeps them when it saves; it shows a reply that failed before its first word as an empty one. In the other direction, v0.11 saved the error message as the reply's text with no mark. Such a reply is left as it is, because its words are no proof that it was an error.
 
 The debounce module (`chatPersistence.ts`) exposes `flushChatSave()` to force an immediate write, used during journal switching.
 

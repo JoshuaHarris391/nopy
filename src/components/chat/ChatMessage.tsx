@@ -39,6 +39,11 @@ export function ChatMessage({ message }: ChatMessageProps) {
           ? <TypingDots />
           : <span dangerouslySetInnerHTML={{ __html: marked.parse(message.content) as string }} />}
       </div>
+      {message.unfinished && (
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', lineHeight: 1.5, marginTop: message.content ? 10 : 0, color: message.error ? 'var(--coral-text)' : 'var(--sage-text)' }}>
+          {message.error ?? 'This reply was cut short.'}
+        </p>
+      )}
       <div
         style={{
           fontFamily: 'var(--font-ui)',

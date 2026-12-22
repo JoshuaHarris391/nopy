@@ -82,6 +82,8 @@ The `ChatSession` vs `ChatSessionMeta` split is intentional — it keeps the sid
 - **`startReply(sessionId, question)`** — adds the writer's message and an empty reply marked `streaming`, and returns a `Reply` with an abort `signal`. Null in private mode, and when that conversation already has a reply arriving. Each conversation can have one at a time.
 - **`updateStreamingMessage(reply, text)`** — everything that has arrived so far. Changes memory only.
 - **`finalizeStreamingMessage(reply, usage)`** — the reply is complete. Saves it. A reply with no words is removed.
+- **`failReply(reply, error)`** — the request failed. What had arrived is kept in `content`, marked `unfinished: 'failed'`, with the message for the writer in `error`.
+- **`startReply(sessionId)`** without a question — tries the last message again: the new reply takes the place of the failed or stopped one, and nothing is added for the writer. `needsReply(session)` says when there is something to try again, and so when "Try again" is shown.
 - **`startRequest(sessionId)`** — a signal for any other request about a conversation, such as for its title.
 - **`getSession(id)`** — a conversation as it is now, open or not.
 

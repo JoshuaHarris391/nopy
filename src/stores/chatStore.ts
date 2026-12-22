@@ -22,6 +22,13 @@ export interface Reply {
   signal: AbortSignal
 }
 
+/** True when the last thing the writer said got no answer, or only part of one, and none is arriving. */
+export function needsReply(session: ChatSession): boolean {
+  const last = session.messages[session.messages.length - 1]
+  if (!last || last.streaming) return false
+  return last.role === 'user' || !!last.unfinished || !last.content.trim()
+}
+
 /**
  * How often a reply is saved while it arrives, in case nopy ends before it
  * does. Longer than the wait before a disk save, which would otherwise be put
@@ -52,11 +59,16 @@ interface ChatState {
    * Add the writer's message and an empty reply to fill. Null in private mode,
    * and when the conversation already has a reply arriving. The store owns the
    * reply from here: leaving the page or the conversation does not stop it.
+   *
+   * Without a question, try the last one again: the empty reply takes the place
+   * of the one that failed or was stopped. Null when there is nothing to retry.
    */
-  startReply: (sessionId: string, question: ChatMessage) => Reply | null
+  startReply: (sessionId: string, question?: ChatMessage) => Reply | null
   /** Everything that has arrived so far. Runs many times a second, so it changes memory only. */
   updateStreamingMessage: (reply: Reply, content: string) => void
   finalizeStreamingMessage: (reply: Reply, usage?: ChatUsage) => Promise<void>
+  /** The request failed. What had arrived is kept, with the error beside it. */
+  failReply: (reply: Reply, error: string) => Promise<void>
   /**
    * Any other request about a conversation, such as for its title. The signal
    * is aborted when the conversation's reply would be, and from the start in
@@ -101,6 +113,10 @@ function addUsage(total: ChatUsage | undefined, usage: ChatUsage | undefined): C
 /** A reply that ended early: what had arrived, marked, or nothing when no word had. */
 function endedEarly(message: ChatMessage): ChatMessage[] {
   return message.content.trim() ? [{ ...message, streaming: false, unfinished: 'stopped' }] : []
+}
+
+function withoutLastReply(messages: ChatMessage[]): ChatMessage[] {
+  return messages[messages.length - 1]?.role === 'assistant' ? messages.slice(0, -1) : messages
 }
 
 interface ArrivingReply extends Reply {
@@ -213,17 +229,18 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     saveSession(reply.sessionId, (session) => withArrived(session, reply))
       .catch((e) => console.warn('[chatStore] Could not save a reply in progress:', e))
 
-  const endReply = (reply: ArrivingReply, stopped: boolean, usage?: ChatUsage): Promise<void> => {
+  const endReply = (reply: ArrivingReply, ending: { stopped?: boolean; error?: string; usage?: ChatUsage }): Promise<void> => {
     reply.arriving = false
     if (reply.saveTimer) clearTimeout(reply.saveTimer)
     return saveSession(reply.sessionId, (session) => ({
       ...session,
       messages: withArrived(session, reply).messages.flatMap((m) => {
         if (m.id !== reply.messageId) return [m]
-        if (stopped) return endedEarly(m)
+        if (ending.stopped) return endedEarly(m)
+        if (ending.error) return [{ ...m, streaming: false, unfinished: 'failed', error: ending.error }]
         return m.content.trim() ? [{ ...m, streaming: false }] : []
       }),
-      usage: addUsage(session.usage, usage),
+      usage: addUsage(session.usage, ending.usage),
       updatedAt: new Date().toISOString(),
     })).finally(() => {
       // Only now: until it is stored, opening the conversation needs to know
@@ -243,7 +260,7 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     for (const reply of [...replies.values()]) {
       if (!reply.arriving || (sessionId && reply.sessionId !== sessionId)) continue
       if (keep) {
-        endReply(reply, true).catch((e) => console.warn('[chatStore] Could not save a stopped reply:', e))
+        endReply(reply, { stopped: true }).catch((e) => console.warn('[chatStore] Could not save a stopped reply:', e))
       } else {
         reply.arriving = false
         if (reply.saveTimer) clearTimeout(reply.saveTimer)
@@ -496,6 +513,9 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
 
   startReply: (sessionId, question) => {
     if (useSettingsStore.getState().privateMode || replies.get(sessionId)?.arriving) return null
+    const open = getState().activeSession
+    // Only the open conversation can be tried again: the button is in it.
+    if (!question && !(open?.id === sessionId && needsReply(open))) return null
     const controller = new AbortController()
     const reply: ArrivingReply = {
       sessionId, messageId: crypto.randomUUID(), signal: controller.signal, controller,
@@ -509,8 +529,7 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     saveSession(sessionId, (session) => ({
       ...session,
       messages: [
-        ...session.messages,
-        question,
+        ...(question ? [...session.messages, question] : withoutLastReply(session.messages)),
         { id: reply.messageId, role: 'assistant', content: '', timestamp: now, streaming: true },
       ],
       updatedAt: now,
@@ -534,7 +553,13 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     const reply = replies.get(sessionId)
     if (reply?.messageId !== messageId || !reply.arriving) return
     console.log('[chatStore] finalizeStreamingMessage: session', sessionId, '|', reply.text.length, 'chars')
-    await endReply(reply, false, usage)
+    await endReply(reply, { usage })
+  },
+
+  failReply: async ({ sessionId, messageId }, error) => {
+    const reply = replies.get(sessionId)
+    if (reply?.messageId !== messageId || !reply.arriving) return
+    await endReply(reply, { error })
   },
 
   startRequest: (sessionId) => {

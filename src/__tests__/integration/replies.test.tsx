@@ -451,3 +451,78 @@ describe('Turning on private mode', () => {
     expect((await saved('work')).slice(2)).toEqual(['Should I leave?'])
   })
 })
+
+describe('Trying again', () => {
+  it('sends a failed first message about an entry again, once', async () => {
+    /**
+     * A first message often fails for an everyday reason, such as no
+     * connection. The writer should not have to type it again. The error used
+     * to be stored as if the companion had said it, so later requests told the
+     * provider that its last words were "I'm sorry, I encountered an error".
+     *
+     * Input: talk about an entry; the reply fails after a few words; press Try
+     * again; it succeeds. Then ask something else.
+     * Expected: one message from the writer and one reply. The second request
+     * is the same as the first, entry included, and no request holds the error
+     * or the failed reply.
+     */
+    await openJournal()
+    renderApp()
+    await press('Talk about Monday')
+    await waitFor(() => expect(requests).toHaveLength(1))
+    await then(() => { requests[0].say('A bruising '); requests[0].fail(new Error('The line went dead.')) })
+    await screen.findByText(/The line went dead/)
+    const id = chat().activeSessionId!
+    expect(chat().activeSession!.messages.at(-1)).toMatchObject({ content: 'A bruising ', unfinished: 'failed' })
+
+    await press('Try again')
+    await waitFor(() => expect(requests).toHaveLength(2))
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    expect(requests[1].messages).toEqual(requests[0].messages)
+    expect(requests[1].system).toBe(requests[0].system)
+    expect(requests[1].system).toContain('The review went badly.')
+    await then(() => { requests[1].say('What went badly?'); requests[1].finish() })
+    await screen.findByText('What went badly?')
+    expect(await saved(id)).toEqual(['Let\'s talk about "Monday"', 'What went badly?'])
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+
+    await waitFor(() => expect(requests).toHaveLength(3)) // the title
+    await ask('All of it.')
+    const sent = JSON.stringify(requests.map((r) => [r.system, r.messages]))
+    expect(sent).not.toMatch(/line went dead|A bruising/)
+  })
+
+  it('answers a stopped message after a restart, and lets the writer carry on instead', async () => {
+    /**
+     * Private mode can stop a reply before its first word. That leaves the
+     * writer's message with no answer, which must still be possible to get
+     * after closing nopy. Some people will write something else instead. The
+     * provider then gets both messages as one, because some local models
+     * refuse two in a row from the same side.
+     *
+     * Input: a message stopped by private mode; reopen the journal; Try again,
+     * which fails with no words; write another message.
+     * Expected: the button is there after reopening, and the last request ends
+     * with one turn from the writer holding both messages, without the error.
+     */
+    await openJournal(conversation('work', 'About work'))
+    renderApp()
+    await open('work', 'About work')
+    await ask('Should I leave?')
+    act(() => setPrivateMode(true))
+    await act(async () => { await switchJournal(JOURNAL) })
+    act(() => setPrivateMode(false))
+    await press('Come back')
+    await open('work', 'About work')
+
+    await press('Try again')
+    await waitFor(() => expect(requests).toHaveLength(2))
+    await then(() => requests[1].fail(new Error('The line went dead.')))
+    await screen.findByText(/The line went dead/)
+
+    const next = await ask('Or should I stay?')
+    expect(next.messages).toHaveLength(3)
+    expect(JSON.stringify(next.messages[2])).toContain('Should I leave?\\n\\nOr should I stay?')
+    expect(JSON.stringify(next.messages)).not.toContain('line went dead')
+  })
+})

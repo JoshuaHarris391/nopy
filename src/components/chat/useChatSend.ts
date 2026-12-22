@@ -12,7 +12,7 @@ import { assembleContext } from '../../services/contextAssembler'
 import { resolveContextItems, toInjectedItems } from '../../services/contextResolver'
 import { useLocalModels } from '../../hooks/useLocalModels'
 import { getTherapyPrompt, type TherapyType } from '../../services/prompts/therapists'
-import type { ChatUsage } from '../../types/chat'
+import type { ChatMessage, ChatUsage } from '../../types/chat'
 
 /**
  * Translate dispatcher errors into the curated user-facing copy from
@@ -22,6 +22,24 @@ import type { ChatUsage } from '../../types/chat'
 function renderErrorMessage(error: unknown): string {
   if (error instanceof LlmError) return error.message || LLM_ERROR_MESSAGES[error.code]
   return `I'm sorry, I encountered an error: ${error instanceof Error ? error.message : String(error)}`
+}
+
+type Turn = { role: 'user' | 'assistant'; content: string }
+
+/**
+ * A message that got no answer is followed by the writer's next one. Some
+ * local models refuse two messages in a row from the same side, so send
+ * neighbours as one, and leave out a reply that has no words.
+ */
+function joinTurns(messages: Turn[]): Turn[] {
+  const turns: Turn[] = []
+  for (const { role, content } of messages) {
+    if (!content) continue
+    const last = turns[turns.length - 1]
+    if (last?.role === role) last.content += `\n\n${content}`
+    else turns.push({ role, content })
+  }
+  return turns
 }
 
 /**
@@ -81,23 +99,11 @@ export function useChatSend({
     }
   }, [llmConfig])
 
-  const handleSend = useCallback(async (content: string) => {
-    if (!ready) return
-
-    // Read activeSessionId from the store at call time, not from the
-    // useCallback closure. ChatView opens a conversation about an entry and
-    // sends its first message straight after, and the closure would still
-    // hold the conversation, if any, from the render before that.
-    const sessionId = useChatStore.getState().activeSessionId ?? await useChatStore.getState().createSession()
-
+  /** Get a reply to this question, or without one, to the last question again. */
+  const requestReply = useCallback(async (sessionId: string, question?: ChatMessage) => {
     // From here on the reply goes by its conversation, never by what is open:
     // the writer can open another one, or leave the page, at any await below.
-    const reply = useChatStore.getState().startReply(sessionId, {
-      id: crypto.randomUUID(),
-      role: 'user',
-      content,
-      timestamp: new Date().toISOString(),
-    })
+    const reply = useChatStore.getState().startReply(sessionId, question)
     if (!reply) return
     const { signal } = reply
 
@@ -164,7 +170,7 @@ export function useChatSend({
           llmConfig,
           'main',
           system,
-          messages.filter((m) => !!m.content),
+          joinTurns(messages),
           maxOutputTokens,
           (fullText) => useChatStore.getState().updateStreamingMessage(reply, fullText),
           (_fullText, billed) => resolve(billed),
@@ -181,10 +187,9 @@ export function useChatSend({
       if (signal.aborted) return
       console.error('Chat error:', error)
       const message = renderErrorMessage(error)
-      // Inline error in the assistant placeholder so the conversation
-      // history shows what happened in context.
-      useChatStore.getState().updateStreamingMessage(reply, message)
-      await useChatStore.getState().finalizeStreamingMessage(reply)
+      // On the reply itself, so the conversation shows what happened in
+      // context and offers to try again.
+      await useChatStore.getState().failReply(reply, message)
       // Plus a notice under the header so users can't miss an error
       // that happens off-screen (e.g. they scrolled up). Title is
       // intentionally generic — the actionable copy lives in `message`.
@@ -197,7 +202,22 @@ export function useChatSend({
     }
 
     await nameConversation(sessionId)
-  }, [llmConfig, ready, maxOutputTokens, contextBudget, therapyType, snapToBottom, nameConversation])
+  }, [llmConfig, maxOutputTokens, contextBudget, therapyType, snapToBottom, nameConversation])
 
-  return { handleSend, generatingTitleId }
+  const handleSend = useCallback(async (content: string) => {
+    if (!ready) return
+    // Read activeSessionId from the store at call time, not from the
+    // useCallback closure. ChatView opens a conversation about an entry and
+    // sends its first message straight after, and the closure would still
+    // hold the conversation, if any, from the render before that.
+    const sessionId = useChatStore.getState().activeSessionId ?? await useChatStore.getState().createSession()
+    await requestReply(sessionId, { id: crypto.randomUUID(), role: 'user', content, timestamp: new Date().toISOString() })
+  }, [ready, requestReply])
+
+  const retry = useCallback(async () => {
+    const sessionId = useChatStore.getState().activeSessionId
+    if (ready && sessionId) await requestReply(sessionId)
+  }, [ready, requestReply])
+
+  return { handleSend, retry, generatingTitleId }
 }

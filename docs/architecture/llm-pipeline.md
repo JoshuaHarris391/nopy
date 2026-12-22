@@ -208,7 +208,7 @@ New work is refused in the stores: `startReply`, `reindexEntry`, `processEntries
 3. **Journal index** — a markdown table of indexed entries (title, date, mood, tags, summary), capped by the `journalIndexLimit` setting. The structured `insight` record is not injected into chat.
 4. **Focused entry context** — if the user navigated to chat from a specific entry, that entry's full content is injected, as it reads when the message is sent (see [`data-pipeline.md`](./data-pipeline.md#conversations-and-their-entries)).
 5. **Session summary** — if the session has a rolling summary and the message count is high, the summary is prepended as synthetic user/assistant messages.
-6. **Message history** — the session's messages, truncated from the oldest when the token budget is exceeded.
+6. **Message history** — the session's messages, truncated from the oldest when the token budget is exceeded. A question that got no answer is followed by the writer's next one; `useChatSend` joins neighbours from the same side into one message, because some local models refuse two in a row.
 
 The function has explicit **token budgeting** — it estimates token usage and drops the oldest messages first when the history exceeds the budget. The token estimator is at `src/utils/tokenEstimator.ts`.
 
