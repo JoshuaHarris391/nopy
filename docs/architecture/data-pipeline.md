@@ -171,11 +171,22 @@ Every [store mutation](#journalstore) that changes an entry, including indexing 
 | `Cmd/Ctrl+S` | at once |
 | Leaving the entry, by any route | on unmount, or when the route moves to another entry |
 | The page is hidden (`visibilitychange`, `pagehide`) | `useAutosave` |
-| The desktop window is closed | `src/services/pendingSaves.ts`: the window waits for the save, for 3 seconds at most, then closes |
 
 Each open page has its own draft with its own entry id, so a late save always lands in the entry it was typed in. A save puts the text in the store before it waits for anything. A save that runs on the way out never navigates. A new page with no title, text or mood is not saved.
 
-Quitting with Cmd+Q on macOS ends the app without a window close request, so it does not wait for a save. What was typed since the last save, up to about 3 seconds, can be lost.
+**Leaving nopy**
+
+| Way out | What is saved |
+|---|---|
+| Closing the window | Everything. `src/services/pendingSaves.ts` holds the window for the save, for 3 seconds at most, and the app ends with it |
+| `Cmd+Q`, or Quit in the menu bar (macOS) | Everything, the same way. `src-tauri/src/lib.rs` replaces the default menu's Quit item with one that asks the window to close. If the page has not answered after 5 seconds, nopy quits anyway |
+| Quit in the Dock's menu or the app switcher, logging out, shutting down (macOS) | What was already saved. The system ends the app without asking the window, so up to about 3 seconds of typing can be lost |
+
+Windows and Linux keep Tauri's default behaviour, where closing the window is the way out.
+
+**When a save fails**
+
+While the entry is open, the error bar above it gives the reason. If the writer has already left, `noticeFailedSave()` puts up a notice naming the entry instead, one per entry. It stays until it is dismissed or the editor saves the entry. The words stay in the store, and the next change to the entry tries again.
 
 ## IndexedDB layer
 
