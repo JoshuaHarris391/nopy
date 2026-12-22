@@ -1,0 +1,57 @@
+import type { ChatEntryContext, ChatSession, ChatSessionMeta } from '../types/chat'
+import type { JournalEntry } from '../types/journal'
+
+/**
+ * How a conversation and the journal entry it is about find each other.
+ * Pure functions; chatStore holds the state and does the saving.
+ */
+
+/** What an entry is called in a conversation. The one place that names an untitled entry. */
+function entryName(entry: JournalEntry): string {
+  return entry.title.trim() ? entry.title : 'Untitled'
+}
+
+/** The conversation's copy of an entry, as it reads now. */
+export function contextFromEntry(entry: JournalEntry): ChatEntryContext {
+  return { id: entry.id, title: entryName(entry), content: entry.content, date: entry.createdAt }
+}
+
+/** The first message of a conversation started from an entry. */
+export function talkAboutMessage(title: string): string {
+  return `Let's talk about "${title}"`
+}
+
+/** The title in a first message written by talkAboutMessage, or null. */
+function titleFromFirstMessage(session: ChatSession): string | null {
+  const first = session.messages[0]
+  if (first?.role !== 'user') return null
+  return first.content.match(/^Let's talk about "([\s\S]*)"$/)?.[1] ?? null
+}
+
+/** The most recently updated active conversation about an entry, or null. */
+export function conversationForEntry(sessions: ChatSessionMeta[], entryId: string): ChatSessionMeta | null {
+  let latest: ChatSessionMeta | null = null
+  for (const s of sessions) {
+    if (s.entryId !== entryId || s.status !== 'active') continue
+    if (!latest || s.updatedAt > latest.updatedAt) latest = s
+  }
+  return latest
+}
+
+/**
+ * Find the entry a conversation saved before `entryId` existed was about: by
+ * file name, then by title when exactly one entry has it. chat.ndjson never
+ * held the title, but the first message quotes it. Two entries with the same
+ * title give null, because a guess could open the wrong entry's conversation.
+ */
+export function matchEntry(session: ChatSession, entries: JournalEntry[]): JournalEntry | null {
+  if (!session.entryContext && !session.entryContextRef) return null
+  const byFile = session.entryContextRef
+    ? entries.find((e) => e.sourceFilename === session.entryContextRef)
+    : undefined
+  if (byFile) return byFile
+  const title = session.entryContext?.title ?? titleFromFirstMessage(session)
+  if (!title) return null
+  const byTitle = entries.filter((e) => e.title === title)
+  return byTitle.length === 1 ? byTitle[0] : null
+}

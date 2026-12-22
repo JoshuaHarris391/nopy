@@ -65,10 +65,24 @@ Chat sessions and message history, stored one session per IndexedDB key.
 
 | Field | Type | Description |
 |---|---|---|
-| `sessions` | `ChatSessionMeta[]` | Lightweight index of all sessions (id, title, createdAt) |
+| `sessions` | `ChatSessionMeta[]` | Lightweight index of all sessions (id, title, createdAt, `entryId`) |
 | `activeSession` | `ChatSession \| null` | The currently open session with full message history |
 
 The `ChatSession` vs `ChatSessionMeta` split is intentional — it keeps the sidebar's session list small (metadata only) while lazy-loading message history when a session is opened.
+
+**Conversations and entries.** `entryId`, on both the session and its meta, is the entry a conversation is about. The pure half lives in `src/services/conversationLinks.ts`: `conversationForEntry(sessions, entryId)` returns the most recently updated active conversation for an entry, or null, and is what a page calls to choose between starting and continuing. The store actions are:
+
+- **`openConversationForEntry(entry)`** — opens that conversation and refreshes its copy of the entry, or creates one. Returns `{ id, created }`. Calls run one at a time, so two at once make one conversation and only one caller sees `created: true`; that caller sends the first message.
+- **`startConversation()`** — the "+" button. Reopens an empty conversation that has no entry, if there is one.
+- **`refreshEntryContext(id)`** — brings the copy of the entry up to date. `useChatSend` calls it before every request.
+
+`chatStore` subscribes to `journalStore` for two things: matching older conversations once entries have loaded, and keeping the last text of an entry that is deleted. See [`data-pipeline.md`](data-pipeline.md#conversations-and-their-entries).
+
+To open the companion on an entry, a page saves it and calls `navigate('/chat', { state: { talkAbout: entryId } })`. `ChatView` does the rest.
+
+### `pendingEntryStore`
+
+Holds one field, `pendingEntryId`: the entry the writer asked to talk about, until `ChatView` can act on it. With a provider set up that is at once. Without one it stays until the companion is next open with a provider ready. `takePendingEntry()` reads and clears it in one step, so an entry is picked up once. Not persisted; cleared by `chatStore.clear()`.
 
 ### `settingsStore`
 
@@ -121,6 +135,7 @@ These rules keep stores decoupled and mutations auditable:
 | `profileStore` | `idb-keyval` (manual) + Tauri `writeTextFile` | Selected version: `nopy-profile` + `profiles/profile.json` + `profiles/psychological-profile.md`. History: `nopy-profile-history` (meta list) + `nopy-profile-version:<id>` per version, mirrored as `profiles/history/<id>.json` (+ `.md`) |
 | `chatStore` | `idb-keyval` (manual) | `chat:meta` + `chat:session:{id}` per session |
 | `settingsStore` | Zustand `persist` middleware | `nopy-settings` |
+| `pendingEntryStore` | None (session only) | — |
 | `journalNavStore` | None (session only) | — |
 | `navigationStore` | None (session only) | — |
 | `pageMemoryStore` | None (session only) | — |
@@ -151,6 +166,8 @@ See `docs/tasks/refactor/01-surface-fs-errors.md` for the implementation plan.
 | Journal entries store | `src/stores/journalStore.ts` |
 | Profile store | `src/stores/profileStore.ts` |
 | Chat sessions store | `src/stores/chatStore.ts` |
+| Links between conversations and entries | `src/services/conversationLinks.ts` |
+| Entry waiting for the companion | `src/stores/pendingEntryStore.ts` |
 | Settings store | `src/stores/settingsStore.ts` |
 | Journal navigation memory | `src/stores/journalNavStore.ts` |
 | History mirror (back arrow) | `src/stores/navigationStore.ts`, `src/app/HistoryMirror.tsx` |
