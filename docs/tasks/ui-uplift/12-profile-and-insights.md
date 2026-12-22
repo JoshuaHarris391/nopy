@@ -1,6 +1,6 @@
 # 12 Profile and Insights
 
-**Status:** built, ready to check. **Wave 3**, branch `feat/profile-and-insights`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 3**, branch `feat/profile-and-insights`.
 
 ## Progress
 

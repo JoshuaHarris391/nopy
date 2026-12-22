@@ -53,8 +53,8 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 3 | [09 Quiet editor](09-quiet-editor.md) | `feat/quiet-editor` | 3 | Building |
 | 3 | [16 Replies](16-replies.md) | `feat/replies` | 1, 3 | Merged |
 | 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 | After 09 |
-| 3 | [11 What nopy reads, and Settings](11-context-and-settings.md) | `feat/context-and-settings` | 2, 3 | After 12 |
-| 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 | Building |
+| 3 | [11 What nopy reads, and Settings](11-context-and-settings.md) | `feat/context-and-settings` | 2, 3 | Building |
+| 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 | Merged |
 | 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch` | 3 | After 08, 10 and 11 |
 | 3 | How AI text is shown, and what the window may contact. No spec here; see "Showing AI text" in `docs/architecture/components.md` | `fix/render-ai-text`, cut from v0.11.2 so it can also be released alone | 1 | Merged; owner to try a packaged build |
 | 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs` | all | Last |
@@ -63,6 +63,8 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, director:** the only profile can now be deleted, after a question. The page promises that a profile can be removed at any time, and until now the one in use never could be. While there are others, the one in use still cannot (spec 12).
+- **23 December, director:** writing a profile no longer reads new entries on the side. The page says how many need it and links to Insights (spec 12).
 - **23 December, owner:** the change to how AI text is shown is built on its own branch from the released version, and merged here too.
 - **23 December, director:** a reply that fails keeps the words that had arrived, with the error below them. "Try again" replaces them with the new reply (spec 16).
 - **23 December, director:** in private mode the list of all entries hides tags, summaries and details, and a search does not look in them. A mood still shows, as it does on the month cards (spec 08).
@@ -93,6 +95,9 @@ Found and not fixed yet, each with where it will be dealt with.
 | "Open Index page" in Context has the old name, and the text beside the button in Settings leaves out rewritten entries | Spec 11 |
 | Switching journal while the companion's page is open leaves copies of the old journal's conversations in the app's own storage. They are not shown or saved in the new journal | Not planned |
 | If nopy crashes during a reply, up to about 7 seconds of the reply can be lost | Not planned |
+| The notices for running work repeat what Insights and Profile already show, and its steps are named in technical words | Spec 13 |
+| The mood chart's key says "Inferred by the index". Left unused: `unindexedCount` and `staleCount` in `insightSeries.ts`, the `unindexed` way of updating, the `.btn-cancellable` styles | Spec 14 |
+| Nothing records that an update was stopped, so a later visit to Insights can only say it "ended early". The count on the button is right | Not planned |
 | Quit from the Dock's menu, logging out and shutting down skip the last save. At most about 3 seconds of typing | Not planned |
 | A save that fails while nopy is quitting is not announced, and a later sync may bring back the older text | Not planned |
 | A `chat.ndjson` that cannot be read at all loads as empty, and the next save replaces it | Not planned |
@@ -121,6 +126,8 @@ Packages rely on these across branches. Changing one means updating this table a
 | The list view lives at `/journal/list`; `/index` redirects to it | 08 | 09, 11, 12, 13 |
 | `plainText(markdown, length)` in `src/utils/plainText.ts`: the start of an entry as plain words | 08 | 10 |
 | `renderMarkdown(text)` in `src/utils/renderMarkdown.ts`: the only way text becomes HTML. A new outside address must be added to `connect-src` in `tauri.conf.json` | `fix/render-ai-text` | everything after |
+| `RunButton` (start, then Stop while it runs) and `SteadyLabel` (a button that keeps its width) in `components/ui/` | 12 | 09, 11, 13 |
+| `ending` on the profile store: the run is over and only its last words are on screen | 12 | 13 |
 | `startReply(sessionId, question?)` returns a `Reply`; `needsReply(session)` says when to offer "Try again"; a message's `unfinished` and `error` | 16 | 10 |
 | `startRequest(sessionId)` for any other request about a conversation, so private mode can stop it | 16 | 10 |
 
