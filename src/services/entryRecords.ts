@@ -29,6 +29,7 @@ import {
 } from '../schemas/journal'
 import { monthKey, monthOf } from './journalBooks'
 import { estimateTokens } from '../utils/tokenEstimator'
+import { entryTitle } from '../utils/entryTitle'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -713,8 +714,8 @@ export function renderEntryRecord(entry: JournalEntry, tier: RecordTier, recurri
     : 'mood –'
 
   if (!hasStructuredIndex(entry)) {
-    if (tier === 'digest') return `- ${date} · "${entry.title}" · ${moodStr} · legacy index`
-    lines.push(`## ${date} · "${entry.title}" · ${moodStr} · ${words()}w`)
+    if (tier === 'digest') return `- ${date} · "${entryTitle(entry)}" · ${moodStr} · legacy index`
+    lines.push(`## ${date} · "${entryTitle(entry)}" · ${moodStr} · ${words()}w`)
     lines.push(entry.summary || '(no summary)')
     lines.push('[legacy index: summary only]')
     return lines.join('\n')
@@ -728,7 +729,7 @@ export function renderEntryRecord(entry: JournalEntry, tier: RecordTier, recurri
     const order = ['self_judgement', 'identity', 'rule', 'prediction']
     const rank = (q: EntryQuote) => (q.matchesRecent ? -10 : 0) + (order.indexOf(q.category) === -1 ? 9 : order.indexOf(q.category))
     const pick = [...ins.quotes].sort((a, b) => rank(a) - rank(b))[0]
-    const parts = [`- ${date} · "${entry.title}" · ${moodStr}${domains}`]
+    const parts = [`- ${date} · "${entryTitle(entry)}" · ${moodStr}${domains}`]
     if (pick) {
       const n = counts.get(foldText(pick.matchesRecent ?? pick.text))
       parts.push(`"${pick.text}"${n && n >= 2 ? ` (recurring ×${n})` : ''}`)
@@ -740,8 +741,8 @@ export function renderEntryRecord(entry: JournalEntry, tier: RecordTier, recurri
   const full = tier === 'full'
   const states = STATE_KEYS.map((k) => `${STATE_SHORT[k]} ${fmtStateValue(ins.states[k])}`).join(' ')
   lines.push(full
-    ? `## ${date} · "${entry.title}" · ${moodStr} · ${states}${domains} · ${words()}w`
-    : `## ${date} · "${entry.title}" · ${moodStr}${domains}`)
+    ? `## ${date} · "${entryTitle(entry)}" · ${moodStr} · ${states}${domains} · ${words()}w`
+    : `## ${date} · "${entryTitle(entry)}" · ${moodStr}${domains}`)
   lines.push(entry.summary || '')
 
   if (tier === 'brief') {

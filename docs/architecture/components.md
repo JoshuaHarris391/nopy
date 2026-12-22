@@ -67,7 +67,7 @@ All custom hooks live in `src/hooks/`. Each hook encapsulates a single reusable 
 | Hook | File | Parameters | Returns | Purpose |
 |---|---|---|---|---|
 | `useKeyboardShortcut` | `useKeyboardShortcut.ts` | `shortcut: 'mod+s' \| 'mod+enter' \| 'escape' \| 'mod+[' \| 'mod+]'`, `handler: () => void`, `enabled?: boolean` | `void` | Bind a keyboard shortcut with a ref-stable handler (no re-registration on handler change). When several components bind the same shortcut, only the one enabled last hears it, so Escape reaches the top dialog only. Pass `enabled` as false while mounted but closed |
-| `useAutosave` | `useAutosave.ts` | `save: () => Promise<void>`, `deps: unknown[]`, `delay?: number` | `{ dirty, markDirty, markClean }` | Debounced autosave with dirty tracking |
+| `useAutosave` | `useAutosave.ts` | `save: ({ leaving }) => Promise<void>`, `{ delay?, maxWait? }` | `{ markDirty, markClean, saveNow, flush }` | Saves after a pause, at least every 3 seconds while typing, and when the page is hidden, closed or left |
 | `useAutoResizeTextarea` | `useAutoResizeTextarea.ts` | `ref: RefObject<HTMLTextAreaElement>`, `content: string`, `fontSize: number` | `{ resize: () => void }` | Auto-resize a textarea to fit its content |
 | `useAnthropicModels` | `useAnthropicModels.ts` | `apiKey: string` | `{ models, loading }` | Fetch available Claude models for the settings model picker |
 | `useCancellableTask` | `useCancellableTask.ts` | `resultTimeout?: number` | `{ state, progress, result, error, run, abort }` | State machine for async tasks with AbortSignal support |

@@ -10,6 +10,7 @@ import { isLlmConfigured } from '../../services/llm'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { MainHeader } from '../ui/MainHeader'
 import { formatUsage, usageBreakdown } from '../../utils/formatUsage'
+import { entryTitle as nameEntry } from '../../utils/entryTitle'
 import { ChatInput } from './ChatInput'
 import { ChatSessionPanel } from './ChatSessionPanel'
 import { ChatMessageList } from './ChatMessageList'
@@ -98,7 +99,7 @@ export function ChatView() {
     entryContextHandled.current = true
     navigate('/chat', { replace: true, state: null })
 
-    const entryTitle = state.entryTitle || 'Untitled'
+    const entryTitle = nameEntry({ title: state.entryTitle ?? '', createdAt: state.entryDate ?? '' })
     const visibleMessage = `Let's talk about "${entryTitle}"`
     const entryContext = { title: entryTitle, content: state.entryContent, date: state.entryDate }
 

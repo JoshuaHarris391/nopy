@@ -30,7 +30,7 @@ The central store for journal entries. Owns the `entries` array and all mutation
 Key actions:
 
 - **`loadEntries()`** — reads the `nopy-entries` key from IndexedDB on app mount. No disk I/O.
-- **`addEntry(entry)`** — prepends a new entry. Writes to memory → IndexedDB → disk.
+- **`addEntry(entry)`** — prepends a new entry. Updates memory at once, then writes IndexedDB and queues the file.
 - **`updateEntry(id, updates)`** — merges updates into an existing entry. Same write sequence.
 - **`deleteEntry(id)`** — removes an entry from all three layers.
 - **`syncFromDisk()`** — reconciles in-memory state against the journal directory. See `docs/architecture/data-pipeline.md` for the merge algorithm.

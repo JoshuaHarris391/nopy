@@ -1,5 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useLocation, useParams, useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut'
 import { useAutosave } from '../../hooks/useAutosave'
@@ -7,13 +7,11 @@ import { useAutoResizeTextarea } from '../../hooks/useAutoResizeTextarea'
 import { useCancellableTask } from '../../hooks/useCancellableTask'
 import { useJournalIndex } from '../../hooks/useJournalIndex'
 import type { FlipDirection } from '../../hooks/usePageSwipe'
-import { format } from 'date-fns'
 import { Check, Trash2, Loader2, FolderOpen } from 'lucide-react'
 import { MainHeader } from '../ui/MainHeader'
 import { MoodBar } from '../ui/MoodBar'
 import { DateTimePicker } from '../ui/DateTimePicker'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
-import { RenameEntryDialog } from '../ui/RenameEntryDialog'
 import { EditorToolbar, TEXT_SIZES } from './EditorToolbar'
 import { EntryNav } from './EntryNav'
 import { PageCarousel, type PageCarouselHandle } from './PageCarousel'
@@ -23,8 +21,9 @@ import { useJournalNavStore } from '../../stores/journalNavStore'
 import { useNavigationStore, selectCanGoBack, selectPrevious, type NavigationState } from '../../stores/navigationStore'
 import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
 import { moodValueToLabel } from '../../utils/mood'
+import { entryTitle } from '../../utils/entryTitle'
 import { isLlmConfigured } from '../../services/llm'
-import { FilenameExistsError, hasFileSystem, revealEntryOnDisk } from '../../services/fs'
+import { hasFileSystem, revealEntryOnDisk } from '../../services/fs'
 import { getJournalIndex, getNeighbours, monthOf, monthPath } from '../../services/journalBooks'
 import { labelForPath } from '../../services/routeLabels'
 import type { JournalEntry, MoodScore } from '../../types/journal'
@@ -51,9 +50,49 @@ function resolveReturn(nav: NavigationState, month: string): { viaHistory: boole
   return { viaHistory: false, pathname: month }
 }
 
+/**
+ * One open page: what the writer sees, and which entry it belongs to. Every
+ * page opened gets its own, so a save always writes the page it was asked to
+ * write, whatever is on screen by the time it runs.
+ */
+interface Draft {
+  id: string
+  /** False until the first save adds the entry to the journal. */
+  created: boolean
+  title: string
+  content: string
+  moodValue: number | null
+  /** True once the writer has touched the mood control, so a mood the indexer
+   *  assigned is not re-saved as if a person had chosen it. */
+  moodTouched: boolean
+  createdAt: string
+}
+
+const blankDraft = (): Draft => ({
+  id: crypto.randomUUID(), created: false,
+  title: '', content: '', moodValue: null, moodTouched: false,
+  createdAt: new Date().toISOString(),
+})
+
+const draftOf = (entry: JournalEntry): Draft => ({
+  id: entry.id, created: true,
+  title: entry.title, content: entry.content,
+  moodValue: entry.mood?.value ?? null, moodTouched: false,
+  createdAt: entry.createdAt,
+})
+
+const isBlank = (d: Draft) => !d.title.trim() && !d.content.trim() && d.moodValue == null
+
+/** Where the address bar is right now, which can be ahead of what React has drawn. */
+const historyStep = () => `${window.location.pathname} ${window.history.state?.key ?? ''}`
+
+/** New pages left before they had an address of their own, and the entry each became. */
+const leftNewPages = new Map<string, string>()
+
 export function EntryEditor() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
   const entries = useJournalStore((s) => s.entries)
   const loaded = useJournalStore((s) => s.loaded)
   const loadEntries = useJournalStore((s) => s.loadEntries)
@@ -68,38 +107,28 @@ export function EntryEditor() {
   const index = useJournalIndex()
   const reindex = useCancellableTask<void>()
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-  const [showRename, setShowRename] = useState(false)
-  // True when the current entry could not be written to disk because its title
-  // collides with another entry. The entry then lives only in the in-memory
-  // cache, so leaving the editor without resolving it would strand a phantom.
-  const [unsavedToDisk, setUnsavedToDisk] = useState(false)
-  const [showLeavePrompt, setShowLeavePrompt] = useState(false)
 
   const reindexReady = isLlmConfigured(llmConfig)
 
   // The route param is the single source of truth for which page is open.
   const currentId = id && id !== 'new' ? id : null
   const isNew = !currentId
-  const [title, setTitle] = useState(isNew ? format(new Date(), 'yyyy-MM-dd') : '')
-  const [content, setContent] = useState('')
-  const [moodValue, setMoodValue] = useState<number | null>(null)
-  // True once the writer has touched the mood control for this entry, so a
-  // mood the indexer assigned is not re-saved as if a person had chosen it.
-  const moodTouchedRef = useRef(false)
-  const [createdAt, setCreatedAt] = useState<string>(() => new Date().toISOString())
+  // Pressing New Entry on a new page asks for another one, at the same path.
+  const pageKey = currentId ?? `new ${location.key}`
+  // `draft` is what is drawn; `draftRef` is the same draft with every
+  // keystroke in it already, for saves that cannot wait for a render.
+  const [draft, setDraft] = useState(blankDraft)
+  const draftRef = useRef(draft)
+  const { title, content, moodValue, createdAt } = draft
   const [saving, setSaving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
   const [textSizeIndex, setTextSizeIndex] = useState(3)
-  const entryIdRef = useRef<string | null>(currentId)
-  const isNewRef = useRef(isNew)
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
   const { glideNextResize } = useAutoResizeTextarea(textareaRef, content, [textSizeIndex])
-  // Which entry the local form state currently reflects. Hydration runs only
-  // when the route moves to a different entry, never on every store change.
-  const hydratedIdRef = useRef<string | null>(null)
-  // Saves are queued behind each other so a flush issued mid-write is never
-  // dropped; `saving` below is purely for the header indicator.
-  const inFlightRef = useRef<Promise<void>>(Promise.resolve())
+  // Which page the draft was opened for. Opening runs only when the route
+  // moves to a different page, never on every store change.
+  const openPageRef = useRef<string | null>(null)
+  const openedAtRef = useRef('')
   const flippingRef = useRef(false)
   const carouselRef = useRef<PageCarouselHandle | null>(null)
   const leafRef = useRef<HTMLDivElement | null>(null)
@@ -111,60 +140,30 @@ export function EntryEditor() {
     if (!loaded) loadEntries()
   }, [loaded, loadEntries])
 
-  // Layout effect so a turned page never paints with the previous entry's text.
-  useLayoutEffect(() => {
-    if (!loaded || !currentId || hydratedIdRef.current === currentId) return
-    const entry = entries.find((e) => e.id === currentId)
-    if (!entry) return
-    // A turned page's textarea glides to its new height, so any measurement
-    // difference from the preview card settles smoothly instead of jolting.
-    if (hydratedIdRef.current !== null) glideNextResize(PAGE_SETTLE_MS)
-    hydratedIdRef.current = currentId
-    setTitle(entry.title)
-    setContent(entry.content)
-    setMoodValue(entry.mood?.value ?? null)
-    moodTouchedRef.current = false
-    setCreatedAt(entry.createdAt)
-    entryIdRef.current = entry.id
-    isNewRef.current = false
-    autosave.markClean()
-    setJustSaved(false)
-    setUnsavedToDisk(false)
-    setShowRename(false)
-    setShowLeavePrompt(false)
-    setShowDeleteConfirm(false)
-    // A turned page starts at its top, matching the preview that glided in.
-    if (leafRef.current) leafRef.current.scrollTop = 0
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentId, entries, loaded, glideNextResize])
+  /**
+   * Save the open draft. It goes into the store before the first await, so
+   * the words are safe, and visible to whatever opens next, even while the
+   * file is still being written. When the editor is being left it only saves:
+   * it must never navigate, or it would drag the writer back.
+   */
+  const persist = async ({ leaving }: { leaving: boolean }) => {
+    const saved = draftRef.current
+    if (!saved.created && isBlank(saved)) return
+    const mood: MoodScore | null = saved.moodValue
+      ? { value: saved.moodValue, label: moodValueToLabel(saved.moodValue) }
+      : null
+    const moodSource: JournalEntry['moodSource'] = mood ? 'writer' : null
+    const text = { title: saved.title, content: saved.content, createdAt: saved.createdAt }
 
-  const doPersist = useCallback(async (saveTitle: string) => {
-    setSaving(true)
+    if (!leaving) setSaving(true)
     try {
-      const mood: MoodScore | null = moodValue
-        ? { value: moodValue, label: moodValueToLabel(moodValue) }
-        : null
-      const existing = useJournalStore.getState().entries.find((e) => e.id === entryIdRef.current)
-      const moodSource: JournalEntry['moodSource'] = mood == null
-        ? null
-        : (moodTouchedRef.current || !existing?.moodSource) ? 'writer' : existing.moodSource
-      if (isNewRef.current && !entryIdRef.current?.match(/^[0-9a-f-]{36}$/)) {
-        // Create the new entry under the user's real title in a single write.
-        // Set the refs BEFORE the await: if the save collides (and throws), the
-        // next autosave must not create a second entry — it should retry through
-        // the updateEntry path against the entry we just added to the store.
-        const newId = crypto.randomUUID()
-        entryIdRef.current = newId
-        isNewRef.current = false
-        // The form already holds this entry, so the id-change hydration must
-        // not overwrite keystrokes typed while the file is being written.
-        hydratedIdRef.current = newId
-        navigate(`/journal/${newId}`, { replace: true })
-        const entry: JournalEntry = {
-          id: newId,
-          title: saveTitle,
-          content,
-          createdAt,
+      if (saved.created) {
+        await updateEntry(saved.id, saved.moodTouched ? { ...text, mood, moodSource } : text)
+      } else {
+        saved.created = true
+        const adding = addEntry({
+          id: saved.id,
+          ...text,
           updatedAt: new Date().toISOString(),
           mood,
           moodSource,
@@ -174,44 +173,74 @@ export function EntryEditor() {
           insight: null,
           indexVersion: 0,
           indexModel: null,
+        })
+        // The page now has an address of its own. The address bar can already
+        // be elsewhere: a clicked link changes it before React takes this
+        // page down.
+        if (!leaving && historyStep() === openedAtRef.current) {
+          navigate(`/journal/${saved.id}`, { replace: true })
+        } else if (openPageRef.current) {
+          leftNewPages.set(openPageRef.current, saved.id)
         }
-        await addEntry(entry)
-      } else {
-        await updateEntry(entryIdRef.current!, { title: saveTitle, content, mood, moodSource, createdAt })
+        await adding
       }
-      autosave.markClean()
-      setUnsavedToDisk(false)
-      setJustSaved(true)
-      setTimeout(() => setJustSaved(false), 2000)
+      if (!leaving && draftRef.current === saved) {
+        setJustSaved(true)
+        setTimeout(() => setJustSaved(false), 2000)
+      }
     } catch (e) {
-      // A filename collision is recoverable: prompt the user for a new title
-      // instead of logging a failure. The entry's file was not written, so the
-      // colliding entry's content on disk is untouched.
-      if (e instanceof FilenameExistsError) {
-        // If the entry has no file on disk yet (a brand-new entry), it now lives
-        // only in the cache — flag it so leaving the editor warns the user.
-        const cur = useJournalStore.getState().entries.find((en) => en.id === entryIdRef.current)
-        setUnsavedToDisk(!cur?.sourceFilename)
-        setShowRename(true)
-      } else {
-        console.error('[editor] Save failed:', e)
-      }
+      console.error('[editor] Save failed:', e)
+      throw e
     } finally {
-      setSaving(false)
+      if (!leaving) setSaving(false)
     }
+  }
+
+  const autosave = useAutosave(persist)
+
+  const edit = (changes: Partial<Draft>) => {
+    Object.assign(draftRef.current, changes)
+    setDraft({ ...draftRef.current })
+    autosave.markDirty()
+    setJustSaved(false)
+  }
+
+  // Layout effect so a turned page never paints with the previous entry's text.
+  useLayoutEffect(() => {
+    if (openPageRef.current === pageKey) return
+    // The first save of a new page gave it this address: same page, same draft.
+    if (currentId === draftRef.current.id) { openPageRef.current = pageKey; return }
+
+    // Whatever brought the writer here, the page being left is saved first.
+    void autosave.flush({ leaving: true })
+    if (currentId && !loaded) return
+    // Back to a new page that has become an entry since: open the entry.
+    const became = leftNewPages.get(pageKey)
+    if (became && useJournalStore.getState().entries.some((e) => e.id === became)) {
+      navigate(`/journal/${became}`, { replace: true })
+      return
+    }
+    const entry = currentId ? useJournalStore.getState().entries.find((e) => e.id === currentId) : null
+    // An address with no entry behind it is a blank page, until one turns up.
+    const nextPage = currentId && !entry ? `missing ${pageKey}` : pageKey
+    if (openPageRef.current === nextPage) return
+
+    // A turned page's textarea glides to its new height, so any measurement
+    // difference from the preview card settles smoothly instead of jolting.
+    if (openPageRef.current !== null) glideNextResize(PAGE_SETTLE_MS)
+    openPageRef.current = nextPage
+    openedAtRef.current = historyStep()
+    const next = entry ? draftOf(entry) : blankDraft()
+    draftRef.current = next
+    setDraft({ ...next })
+    autosave.markClean()
+    setSaving(false)
+    setJustSaved(false)
+    setShowDeleteConfirm(false)
+    // A turned page starts at its top, matching the preview that glided in.
+    if (leafRef.current) leafRef.current.scrollTop = 0
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [addEntry, updateEntry, content, moodValue, createdAt, navigate])
-
-  const persist = useCallback((saveTitle: string): Promise<void> => {
-    const run = inFlightRef.current.then(() => doPersist(saveTitle))
-    // Keep the chain alive after a rejection so later saves still queue.
-    inFlightRef.current = run.catch(() => {})
-    return run
-  }, [doPersist])
-
-  const handleSave = useCallback(() => persist(title), [persist, title])
-
-  const autosave = useAutosave(handleSave, [title, content, moodValue, createdAt])
+  }, [pageKey, currentId, entries, loaded, glideNextResize, navigate])
 
   const handleReindex = useCallback(() => {
     if (reindex.state === 'running') { reindex.abort(); return } // toggle = cancel
@@ -219,23 +248,21 @@ export function EntryEditor() {
     reindex.run(async (_onProgress, signal) => {
       // Flush local edits first so the LLM indexes current content and
       // applyProcessedMetadata writes the up-to-date markdown to disk.
-      autosave.cancelPending()
-      await handleSave()
-      const entryId = entryIdRef.current
-      if (!entryId || signal.aborted) return
+      await autosave.saveNow()
+      const { id: entryId, created } = draftRef.current
+      if (!created || signal.aborted) return
       await reindexEntryFn(entryId, llmConfig, signal)
       // The LLM may have assigned a mood; reflect it in the form.
       const fresh = useJournalStore.getState().entries.find((e) => e.id === entryId)
-      if (fresh) setMoodValue(fresh.mood?.value ?? null)
+      if (fresh && draftRef.current.id === entryId) {
+        draftRef.current.moodValue = fresh.mood?.value ?? null
+        setDraft({ ...draftRef.current })
+      }
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reindex, reindexReady, llmConfig, handleSave])
+  }, [reindex, reindexReady, llmConfig])
 
-  useKeyboardShortcut('mod+s', () => {
-    autosave.cancelPending()
-    handleSave()
-  })
-
+  useKeyboardShortcut('mod+s', () => { void autosave.saveNow() })
 
   const neighbours = currentId ? getNeighbours(index, currentId) : { olderId: null, newerId: null }
 
@@ -254,15 +281,9 @@ export function EntryEditor() {
       carousel?.snap()
       return
     }
-    if (unsavedToDisk) {
-      autosave.cancelPending()
-      setShowLeavePrompt(true)
-      carousel?.snap()
-      return
-    }
     flippingRef.current = true
     try {
-      await autosave.flush()
+      void autosave.flush()
       const fresh = getNeighbours(getJournalIndex(useJournalStore.getState().entries), currentId)
       const target = dir === 'next' ? fresh.newerId : fresh.olderId
       if (!target) {
@@ -277,14 +298,14 @@ export function EntryEditor() {
       flippingRef.current = false
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentId, unsavedToDisk, reindex.state, navigate])
+  }, [currentId, reindex.state, navigate])
 
   useKeyboardShortcut('mod+[', () => { void flip('prev') })
   useKeyboardShortcut('mod+]', () => { void flip('next') })
 
   /** Leave for the month this entry lives in, optionally marking its card. */
   const leaveToMonth = useCallback((reveal: boolean) => {
-    if (reveal && entryIdRef.current) useJournalNavStore.getState().setRevealEntry(entryIdRef.current)
+    if (reveal) useJournalNavStore.getState().setRevealEntry(draftRef.current.id)
     navigate(monthPath(monthOf(createdAt)))
   }, [createdAt, navigate])
 
@@ -297,29 +318,25 @@ export function EntryEditor() {
       return
     }
     // Only the pages that list this entry know what to do with a reveal.
-    if (reveal && entryIdRef.current && (target.pathname === month || target.pathname === '/index')) {
-      useJournalNavStore.getState().setRevealEntry(entryIdRef.current)
+    if (reveal && (target.pathname === month || target.pathname === '/index')) {
+      useJournalNavStore.getState().setRevealEntry(draftRef.current.id)
     }
     navigate(-1)
   }, [createdAt, navigate, leaveToMonth])
 
   const handleDelete = useCallback(async () => {
-    const entryId = entryIdRef.current
-    if (!entryId) return
-    await deleteEntry(entryId)
+    // Nothing typed before this may bring the entry back.
+    autosave.markClean()
+    await deleteEntry(draftRef.current.id)
     returnFromEntry(false)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deleteEntry, returnFromEntry])
 
-  const handleClose = useCallback(async () => {
-    // Don't let the user wander off leaving a cache-only entry that never made
-    // it to disk — make them decide to discard it or go back and rename it.
-    if (unsavedToDisk) {
-      autosave.cancelPending()
-      setShowLeavePrompt(true)
-      return
-    }
-    await autosave.flush()
-    if (!entryIdRef.current) {
+  const handleClose = useCallback(() => {
+    // Not awaited: the words are already in the store, and a slow disk must
+    // not hold the writer here.
+    void autosave.flush({ leaving: true })
+    if (!draftRef.current.created) {
       // Nothing was written: a blank page that was never saved.
       if (selectCanGoBack(useNavigationStore.getState())) navigate(-1)
       else navigate('/journal')
@@ -327,42 +344,33 @@ export function EntryEditor() {
     }
     returnFromEntry(true)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unsavedToDisk, navigate, returnFromEntry])
-
-  const handleDiscardAndLeave = useCallback(async () => {
-    setShowLeavePrompt(false)
-    const entryId = entryIdRef.current
-    if (entryId) await deleteEntry(entryId)
-    returnFromEntry(false)
-  }, [deleteEntry, returnFromEntry])
+  }, [navigate, returnFromEntry])
 
   // The header arrow names where it goes; the store is subscribed so the
   // label follows the mirror once it has recorded this page.
   const backTarget = useNavigationStore((s) => resolveReturn(s, monthPath(monthOf(createdAt))).pathname)
   const backLabel = labelForPath(backTarget)
 
-  const handleStartSession = useCallback(async () => {
-    await autosave.flush()
-    navigate('/chat', { state: { entryTitle: title, entryContent: content, entryDate: createdAt } })
+  const handleStartSession = useCallback(() => {
+    // Not `leaving`: a new page gets its address first, so Back from the
+    // conversation returns to the entry.
+    void autosave.flush()
+    navigate('/chat', { state: { entryTitle: entryTitle({ title, createdAt }), entryContent: content, entryDate: createdAt } })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, title, content, createdAt])
 
-  const markFieldDirty = () => {
-    autosave.markDirty()
-    setJustSaved(false)
-  }
-
   const wordCount = content.split(/\s+/).filter(Boolean).length
   const readTime = Math.max(1, Math.ceil(wordCount / 200))
-  const indexed = entries.find((e) => e.id === entryIdRef.current)?.indexed ?? false
-  const canReindex = !isNewRef.current && !!entryIdRef.current && content.trim().length > 0
+  const currentEntry = currentId ? entries.find((e) => e.id === currentId) ?? null : null
+  const indexed = currentEntry?.indexed ?? false
+  const canReindex = !!currentEntry && content.trim().length > 0
   const olderEntry = neighbours.olderId ? entries.find((e) => e.id === neighbours.olderId) ?? null : null
   const newerEntry = neighbours.newerId ? entries.find((e) => e.id === neighbours.newerId) ?? null : null
   const neighbour = (e: JournalEntry | null) => (e ? { id: e.id, createdAt: e.createdAt } : null)
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <MainHeader title={isNew ? 'New Entry' : 'Edit Entry'} back={{ label: backLabel, onBack: () => { void handleClose() } }}>
+      <MainHeader title={isNew ? 'New Entry' : 'Edit Entry'} back={{ label: backLabel, onBack: handleClose }}>
         {saving && (
           <div className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)' }}>
             <Loader2 size={14} strokeWidth={2} className="animate-spin" />
@@ -380,17 +388,16 @@ export function EntryEditor() {
             prev={neighbour(olderEntry)}
             next={neighbour(newerEntry)}
             location={monthOf(createdAt)}
-            disabled={reindex.state === 'running' || unsavedToDisk}
+            disabled={reindex.state === 'running'}
             onPrev={() => { void flip('prev') }}
             onNext={() => { void flip('next') }}
           />
         )}
-        {!isNew && entryIdRef.current && hasFileSystem() && (() => {
-          const current = entries.find((e) => e.id === entryIdRef.current)
-          const canReveal = !unsavedToDisk && !!current?.sourceFilename
+        {currentEntry && hasFileSystem() && (() => {
+          const canReveal = !!currentEntry.sourceFilename
           return (
           <button
-            onClick={() => { if (current && canReveal) void revealEntryOnDisk(current, useSettingsStore.getState().journalPath) }}
+            onClick={() => { if (canReveal) void revealEntryOnDisk(currentEntry, useSettingsStore.getState().journalPath) }}
             aria-label="Show file location"
             title={canReveal ? 'Show this entry\'s file in Finder' : 'Save the entry to disk first'}
             disabled={!canReveal}
@@ -408,7 +415,7 @@ export function EntryEditor() {
           </button>
           )
         })()}
-        {!isNew && entryIdRef.current && (
+        {currentEntry && (
           <button
             onClick={() => setShowDeleteConfirm(true)}
             aria-label="Delete entry"
@@ -455,7 +462,7 @@ export function EntryEditor() {
         ref={carouselRef}
         prev={olderEntry && <PagePreview entry={olderEntry} textSizeIndex={textSizeIndex} />}
         next={newerEntry && <PagePreview entry={newerEntry} textSizeIndex={textSizeIndex} />}
-        enabled={!!currentId && !showDeleteConfirm && !showLeavePrompt && !showRename}
+        enabled={!!currentId && !showDeleteConfirm}
         onSwipe={(dir) => { void flip(dir) }}
       >
       <div
@@ -468,7 +475,7 @@ export function EntryEditor() {
             type="text"
             aria-label="Entry title"
             value={title}
-            onChange={(e) => { setTitle(e.target.value); markFieldDirty() }}
+            onChange={(e) => edit({ title: e.target.value })}
             placeholder="What's on your mind today?"
             style={{
               fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 700,
@@ -483,13 +490,13 @@ export function EntryEditor() {
 
           <MoodBar
             value={moodValue}
-            onChange={(v) => { setMoodValue(v); moodTouchedRef.current = true; markFieldDirty() }}
+            onChange={(v) => edit({ moodValue: v, moodTouched: true })}
           />
 
           <div style={{ margin: '8px 0 28px' }}>
             <DateTimePicker
               value={createdAt}
-              onChange={(iso) => { setCreatedAt(iso); markFieldDirty() }}
+              onChange={(iso) => edit({ createdAt: iso })}
             />
           </div>
 
@@ -498,8 +505,7 @@ export function EntryEditor() {
             aria-label="Entry body"
             value={content}
             onChange={(e) => {
-              setContent(e.target.value)
-              markFieldDirty()
+              edit({ content: e.target.value })
               // Only auto-scroll when appending at the end. Editing mid-document
               // means the user has chosen a scroll position deliberately.
               const el = e.target
@@ -535,7 +541,7 @@ export function EntryEditor() {
             readTime={readTime}
             textSizeIndex={textSizeIndex}
             onTextSizeChange={setTextSizeIndex}
-            onStartSession={() => { void handleStartSession() }}
+            onStartSession={handleStartSession}
             indexed={indexed}
             reindexState={reindex.state}
             canReindex={canReindex}
@@ -554,35 +560,6 @@ export function EntryEditor() {
         onConfirm={handleDelete}
         onCancel={() => setShowDeleteConfirm(false)}
       />
-
-      <ConfirmDialog
-        open={showLeavePrompt}
-        title="This entry isn't saved"
-        body={`“${title}” is already used by another entry, so this entry hasn't been saved to your journal folder — it only exists in the app. Leave now and it will be discarded; go back to rename it and keep it.`}
-        confirmLabel="Discard"
-        cancelLabel="Keep editing"
-        onConfirm={handleDiscardAndLeave}
-        onCancel={() => setShowLeavePrompt(false)}
-      />
-
-      {showRename && (
-        <RenameEntryDialog
-          currentTitle={title}
-          conflictTitle={title}
-          onRename={(newTitle) => {
-            setShowRename(false)
-            setTitle(newTitle)
-            void persist(newTitle)
-          }}
-          onCancel={() => {
-            setShowRename(false)
-            // Nothing was written to disk. Stop autosave from immediately
-            // retrying the same colliding title; the next edit will retry.
-            autosave.cancelPending()
-            autosave.markClean()
-          }}
-        />
-      )}
     </div>
   )
 }

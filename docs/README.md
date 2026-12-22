@@ -22,7 +22,7 @@ The top-level [README](../README.md) tells you what nopy is and how to run it. T
 
 [`tasks/`](tasks/) is a working folder of implementation notes and refactor plans. They are dated by nature: each carries a status line at the top, and a note marked resolved or superseded is kept for the reasoning, not as a description of current behaviour. When in doubt, the architecture docs win.
 
-The current one is the [UI uplift](tasks/ui-uplift/README.md): a plan and fourteen specs for protecting the writing, settling the layout and shortening the path to the first word.
+The current one is the [UI uplift](tasks/ui-uplift/README.md): a plan and its specs for protecting the writing, settling the layout and shortening the path to the first word.
 
 ## Keeping these true
 

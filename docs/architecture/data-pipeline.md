@@ -70,7 +70,7 @@ Each file has a frontmatter block between `---` fences followed by the body. The
 
 **When the user clicks "Sync"** → `syncFromDisk()` walks the journal directory, reads every `.md` file, parses each one, and reconciles the results against whatever is in memory. Entries are matched by id, and whichever side has the newer `updatedAt` wins (disk wins on ties). See [Sync and reconciliation](#sync-and-reconciliation).
 
-**When the user types in the editor** → the EntryEditor debounces every keystroke by 1500ms, then calls `updateEntry()`, which updates in-memory state, writes to IndexedDB, and writes the markdown file. Every mutation follows this memory → IndexedDB → disk sequence. See [Writing entries](#writing-entries).
+**When the user types in the editor** → the EntryEditor saves 1.5 seconds after a pause, at least every 3 seconds while typing, and whenever the entry is left. A save calls `updateEntry()`, which updates in-memory state at once, then writes IndexedDB and the markdown file. See [Writing entries](#writing-entries).
 
 **When the user clicks "Update Index"** → unindexed entries are sent to the lightweight model one at a time, oldest first. Each response is parsed by a tolerant Zod schema, then checked locally (closed vocabularies, verbatim quotes, roster leakage, confidence floor) and repaired through up to three retries before the structured record is written into the entry's frontmatter. See [AI entry processing](#ai-entry-processing).
 
@@ -153,13 +153,29 @@ The schema is **strict about shape**, though: if `mood` is present it must be a 
 
 ### Writing entries
 
-`saveEntryToDisk()` (`fs.ts:59`) is called from every [store mutation](#journalstore) that changes an entry.
+Every [store mutation](#journalstore) that changes an entry, including indexing and sync write-back, goes through `writeEntry()` in `journalStore.ts`, which queues a call to `saveEntryToDisk()`. File work runs one job at a time, and the entry is read when its turn comes, so a queued write always carries the latest text and the file name the previous write settled on.
 
-- It uses `entry.sourceFilename` when present so edits overwrite the original file.
-- For new entries it generates a filename from the slugified title, falling back to the entry id if the slug is empty.
-- `mkdir(..., { recursive: true })` runs before each write to ensure the directory exists.
+**File names**
 
-The EntryEditor debounces writes by **1500ms** after the last keystroke. On debounce fire, [`updateEntry()`](#journalstore) runs the full memory → IndexedDB → disk sequence. `Cmd/Ctrl+S` triggers an immediate save that bypasses the debounce.
+- A file is named from the entry's title. With no title it is named from the entry's own date: `2026-12-23.md`.
+- If the name is taken, a number is added: `2026-12-23-2.md`. An entry never writes over another entry's file, and the writer is not asked anything.
+- An entry keeps its file name, number included, while its title (or, with no title, its date) stays the same. When that changes, the new file is written before the old one is removed.
+- An empty title is saved as empty and loads back as empty. On screen and in prompts, `entryTitle()` (`src/utils/entryTitle.ts`) uses the date instead.
+
+**When the editor saves**
+
+| Moment | How |
+|---|---|
+| 1.5 seconds after the last keystroke | `useAutosave` |
+| Every 3 seconds while typing without a pause | `useAutosave` |
+| `Cmd/Ctrl+S` | at once |
+| Leaving the entry, by any route | on unmount, or when the route moves to another entry |
+| The page is hidden (`visibilitychange`, `pagehide`) | `useAutosave` |
+| The desktop window is closed | `src/services/pendingSaves.ts`: the window waits for the save, for 3 seconds at most, then closes |
+
+Each open page has its own draft with its own entry id, so a late save always lands in the entry it was typed in. A save puts the text in the store before it waits for anything. A save that runs on the way out never navigates. A new page with no title, text or mood is not saved.
+
+Quitting with Cmd+Q on macOS ends the app without a window close request, so it does not wait for a save. What was typed since the last save, up to about 3 seconds, can be lost.
 
 ## IndexedDB layer
 
@@ -181,7 +197,7 @@ Every mutation writes the full value back. There is no partial update, batching,
 
 ### `journalStore`
 
-The central store for entries. Its methods form a consistent write path: every mutation updates in-memory state, then IndexedDB, then disk, in that order.
+The central store for entries. Its methods form a consistent write path: every mutation updates in-memory state at once, then writes IndexedDB and queues the file.
 
 | Method | Memory | IndexedDB | Disk |
 |---|---|---|---|
@@ -198,11 +214,11 @@ Called once on app mount. Reads `nopy-entries` from IndexedDB and pushes it into
 
 #### Writing entries
 
-`addEntry`, `updateEntry`, and `deleteEntry` all follow the same memory → IndexedDB → disk sequence. The disk call delegates to [`saveEntryToDisk`](#writing-entries) (or `deleteEntryFromDisk`).
+`addEntry`, `updateEntry`, and `deleteEntry` all update memory first, then write IndexedDB and queue the file work side by side. The file work is [`saveEntryToDisk`](#writing-entries) or `deleteEntryFromDisk`.
 
 #### Write ordering and atomicity
 
-The three-layer write is **sequential, not atomic.** If the disk write fails after the IndexedDB write succeeds, the cache and disk drift until the next sync. This is intentional — disk failures are rare in Tauri land, and [reconciliation](#sync-and-reconciliation) handles drift correctly on the next sync.
+The three-layer write is **not atomic.** If the disk write fails, the cache is ahead of the file. The store remembers which entries are in that state, and [sync](#sync-and-reconciliation) keeps the app's copy of them until a later save succeeds. That memory lasts until the journal is closed or switched. Switching journals waits up to 3 seconds for queued writes first.
 
 ### `profileStore`
 
@@ -236,11 +252,11 @@ Chat sessions are stored one per key (`chat:session:{id}`) with a separate `chat
 
 Steps:
 
-1. Load all entries from disk via [`loadEntriesFromDisk`](#reading-entries).
+1. Wait up to 3 seconds for queued writes, then load all entries from disk via [`loadEntriesFromDisk`](#reading-entries).
 2. Index both sides by `id`, and disk entries also by `title.toLowerCase()`.
-3. If two files carry the same frontmatter `id` (a copied file, or a rename whose old file survived), only the most recently updated one is loaded, no write-back is attempted for that id, and `lastError` names both files so the writer can delete one. Otherwise, for each disk entry matched by id to a memory entry, **disk wins when `disk.updatedAt >= memory.updatedAt`.** Disk entries with no memory match are added. Memory entries not found by id or title on disk are removed.
+3. If two files carry the same frontmatter `id` (a copied file, or a rename whose old file survived), only the most recently updated one is loaded, no write-back is attempted for that id, and `lastError` names both files so the writer can delete one. Otherwise, for each disk entry matched by id to a memory entry, **disk wins when `disk.updatedAt >= memory.updatedAt`.** Disk entries with no memory match are added. Memory entries not found by id or title on disk are removed. The exception to both is an entry whose latest version has not reached its file: the memory copy is kept.
 4. Sort the merged result by `createdAt` descending and write it to IndexedDB.
-5. **Write-back pass:** any disk entry that originally lacked an `id` in its frontmatter (typically a plain-markdown import that was just assigned a fresh UUID by [`loadEntriesFromDisk`](#reading-entries)) is saved back to disk so it gains full frontmatter for next time. The write-back names the file after the entry's title, so an import like `My Day.md` becomes `my-day.md`; the new name is stored in the entry's `sourceFilename`. An entry matched by id also adopts the filename found on disk. Every later save targets that name, so a stale one would be refused as a collision with another entry's file.
+5. **Write-back pass:** any disk entry that originally lacked an `id` in its frontmatter (typically a plain-markdown import that was just assigned a fresh UUID by [`loadEntriesFromDisk`](#reading-entries)) is saved back to disk so it gains full frontmatter for next time. The write-back names the file after the entry's title, so an import like `My Day.md` becomes `my-day.md`; the new name is stored in the entry's `sourceFilename`. An entry matched by id also adopts the filename found on disk. Every later save targets that name; a stale one would make the next save start a second file.
 6. Return `{ added, updated, removed }` counts for the UI to show.
 
 Disk wins on timestamp ties. External edits to a `.md` file are picked up on the next sync, regardless of whether the memory copy was also modified.

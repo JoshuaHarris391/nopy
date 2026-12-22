@@ -4,6 +4,7 @@ import {
   SafetyFlagSchema, ObservationKindSchema, STATE_KEYS,
 } from '../../schemas/journal'
 import type { IndexHints } from '../entryRecords'
+import { entryTitle } from '../../utils/entryTitle'
 
 /**
  * System prompt for the per-entry indexing instrument (index schema v2).
@@ -86,7 +87,7 @@ export function buildEntryIndexUserMessage(
       .map((q) => `"${q.text}" (x${q.count})`)
       .join(', '))
   }
-  lines.push(`Entry date: ${entry.createdAt.slice(0, 10)} · Title: ${entry.title}`)
+  lines.push(`Entry date: ${entry.createdAt.slice(0, 10)} · Title: ${entryTitle(entry)}`)
   lines.push('')
   lines.push(entry.content)
   return lines.join('\n')

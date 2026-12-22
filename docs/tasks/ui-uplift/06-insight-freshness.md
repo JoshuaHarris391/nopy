@@ -36,7 +36,7 @@ The fingerprint is a small synchronous string hash, computed once per entry obje
 
 ## Files
 
-Owns `types/journal.ts`, `schemas/frontmatter.ts`, `services/entryRecords.ts`, `services/entryProcessor.ts`, `stores/journalStore.ts`, `utils/contentHash.ts` (new), `stores/profileStore.ts`, and the frontmatter lines in `services/fs.ts`. In `EntryEditor.tsx`, only the line that works out `moodSource`; in `PrivateModeSection.tsx` and `ProfileView.tsx`, only the stop. In components, only the run mode passed by `IndexView.tsx` and `MaintenanceSection.tsx`. Labels change in specs 09, 11 and 12.
+Owns `types/journal.ts`, `schemas/frontmatter.ts`, `services/entryRecords.ts`, `services/entryProcessor.ts`, `stores/journalStore.ts`, `utils/contentHash.ts` (new), `stores/profileStore.ts`, and the frontmatter lines in `services/fs.ts`. In `EntryEditor.tsx`, only the line in `persist` that works out `moodSource`; in `PrivateModeSection.tsx` and `ProfileView.tsx`, only the stop. In components, only the run mode passed by `IndexView.tsx` and `MaintenanceSection.tsx`. Labels change in specs 09, 11 and 12.
 
 ## Tests
 

@@ -5,6 +5,7 @@ import { scheduleChatSave, loadChatFromDisk } from '../services/chatPersistence'
 import { useSettingsStore } from './settingsStore'
 import { useJournalStore } from './journalStore'
 import { slugify } from '../services/fs'
+import { entryTitle } from '../utils/entryTitle'
 
 interface ChatState {
   sessions: ChatSessionMeta[]
@@ -114,7 +115,7 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     let entryContextRef: string | null = null
     if (entryContext) {
       const entries = useJournalStore.getState().entries
-      const match = entries.find((e) => e.title === entryContext.title)
+      const match = entries.find((e) => entryTitle(e) === entryContext.title && (!entryContext.date || e.createdAt === entryContext.date))
       entryContextRef = match?.sourceFilename ?? `${slugify(entryContext.title, '')}.md`
     }
 

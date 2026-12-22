@@ -37,6 +37,7 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 2 | [05 Type and contrast](05-type-and-contrast.md) | `feat/type-and-contrast` | 2 |
 | 2 | [06 Insight freshness](06-insight-freshness.md) | `feat/insight-freshness` | 1 |
 | 2 | [07 Conversation links](07-conversation-links.md) | `feat/conversation-links` | 3 |
+| 2 | [15 Save on quit](15-save-on-quit.md) | `feat/save-on-quit` | 1 |
 | 3 | [08 Journal list and cards](08-journal-list.md) | `feat/journal-list` | 2, 3 |
 | 3 | [09 Quiet editor](09-quiet-editor.md) | `feat/quiet-editor` | 3 |
 | 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 |

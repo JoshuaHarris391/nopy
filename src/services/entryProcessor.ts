@@ -15,6 +15,7 @@ import {
   type EntryRecord, type IndexHints, type CorpusReport,
 } from './entryRecords'
 import { estimateTokens } from '../utils/tokenEstimator'
+import { entryTitle } from '../utils/entryTitle'
 
 /** One indexed entry's record plus the instrument that produced it. */
 export interface ProcessedEntry extends EntryRecord {
@@ -262,7 +263,7 @@ export async function processAllEntries(
   for (let i = 0; i < toProcess.length; i++) {
     if (signal?.aborted) break
     const entry = toProcess[i]
-    onProgress(i + 1, toProcess.length, entry.title, { indexed, failed: failed.length })
+    onProgress(i + 1, toProcess.length, entryTitle(entry), { indexed, failed: failed.length })
     try {
       const hints = buildIndexHints(withResults(), entry)
       const record = await processEntry(entry, config, signal, hints)
@@ -281,7 +282,7 @@ export async function processAllEntries(
         const reason = e instanceof Error ? e.message : String(e)
         throw new IndexRunError(indexed > 0 ? `Stopped after ${indexed} of ${toProcess.length} entries. ${reason}` : reason, summary(), e)
       }
-      failed.push({ id: entry.id, title: entry.title, reason: describeIndexFailure(e) })
+      failed.push({ id: entry.id, title: entryTitle(entry), reason: describeIndexFailure(e) })
       consecutiveFailures++
       if (consecutiveFailures >= MAX_CONSECUTIVE_INDEX_FAILURES && i < toProcess.length - 1) {
         const last = failed[failed.length - 1].reason

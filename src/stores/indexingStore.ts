@@ -45,7 +45,7 @@ export function describeIndexRun(summary: IndexRunSummary): string {
 
 /** Up to three failed titles, then the first reason: enough to act on without opening the console. */
 function describeFailures(failed: IndexFailure[]): string {
-  const named = failed.slice(0, 3).map((f) => `"${f.title || 'Untitled'}"`).join(', ')
+  const named = failed.slice(0, 3).map((f) => `"${f.title}"`).join(', ')
   const more = failed.length > 3 ? ` and ${failed.length - 3} more` : ''
   return `${named}${more}. ${failed[0].reason}`
 }
