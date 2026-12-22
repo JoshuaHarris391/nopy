@@ -27,9 +27,11 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   remove: vi.fn(async (path: string) => {
     mockFs.files.delete(path)
   }),
+  readDir: vi.fn(async () => [...mockFs.files.keys()].map((path) => ({ name: path.split('/').pop() }))),
+  readTextFile: vi.fn(async (path: string) => mockFs.files.get(path)),
 }))
 
-import { saveEntryToDisk, entryToMarkdown } from '../../services/fs'
+import { saveEntryToDisk, entryToMarkdown, loadEntriesFromDisk } from '../../services/fs'
 
 const JOURNAL = '/tmp/test-journal'
 
@@ -60,95 +62,76 @@ afterEach(() => {
   delete (globalThis as unknown as { window: { __TAURI_INTERNALS__?: object } }).window.__TAURI_INTERNALS__
 })
 
-describe('saveEntryToDisk filename-collision protection', () => {
-  it('does NOT overwrite an existing entry when a brand-new entry has the same title', async () => {
+describe('saveEntryToDisk file names', () => {
+  it('gives the second untitled entry of a day a number instead of the first one\'s file', async () => {
     /**
-     * The core data-loss bug. New entries default their title to today's date,
-     * so creating a second entry on the same day produces the same slugified
-     * filename (e.g. "2026-06-29.md"). Without a guard the second entry's save
-     * silently overwrites the first entry's file and its content is lost forever.
+     * A file is named from the entry's title, or from its date when it has
+     * none, so two untitled entries on one day want the same name. Writing
+     * the second there would silently destroy the first. It gets a number,
+     * and the writer is not asked anything.
      *
-     * Setup: entry A already lives on disk at 2026-06-29.md with its content.
-     * Action: save a DIFFERENT new entry B (no sourceFilename) whose title
-     *   slugifies to the same "2026-06-29.md".
-     * Expected: the save rejects with a FilenameExistsError AND A's file on disk
-     *   is left untouched (still A's content, never B's).
+     * Setup: entry A lives at 2026-06-29.md.
+     * Action: save a different, untitled entry B from the same day.
+     * Expected: B is in 2026-06-29-2.md; A's file still holds A.
      */
-    const entryA = makeEntry({
-      id: 'entry-a',
-      title: '2026-06-29',
-      content: 'A: first entry of the day — do not lose me',
-      sourceFilename: '2026-06-29.md',
-    })
-    const filePath = `${JOURNAL}/2026-06-29.md`
-    mockFs.files.set(filePath, entryToMarkdown(entryA))
+    const entryA = makeEntry({ id: 'entry-a', title: '', content: 'A: first entry of the day', sourceFilename: '2026-06-29.md' })
+    mockFs.files.set(`${JOURNAL}/2026-06-29.md`, entryToMarkdown(entryA))
+    const entryB = makeEntry({ id: 'entry-b', title: '', content: 'B: second entry of the day' })
 
-    const entryB = makeEntry({
-      id: 'entry-b',
-      title: '2026-06-29',
-      content: 'B: second entry — must not clobber A',
-      sourceFilename: undefined,
-    })
+    const filename = await saveEntryToDisk(entryB, JOURNAL)
 
-    const err = await saveEntryToDisk(entryB, JOURNAL).catch((e) => e)
-
-    expect(err).toBeInstanceOf(Error)
-    expect((err as Error).name).toBe('FilenameExistsError')
-
-    const onDisk = mockFs.files.get(filePath)!
-    expect(onDisk).toContain('A: first entry of the day — do not lose me')
-    expect(onDisk).not.toContain('B: second entry')
+    expect(filename).toBe('2026-06-29-2.md')
+    expect(mockFs.files.get(`${JOURNAL}/2026-06-29-2.md`)).toContain('B: second entry of the day')
+    expect(mockFs.files.get(`${JOURNAL}/2026-06-29.md`)).toContain('A: first entry of the day')
   })
 
-  it('does NOT overwrite or delete files when an existing entry is renamed onto another entry\'s name', async () => {
+  it('moves an entry to a numbered name when its new title belongs to another entry', async () => {
     /**
-     * The rename variant of the same bug — just as destructive. The autosave path
-     * (updateEntry) deletes the old file and writes the new slug. So if the user
-     * accidentally renames entry B to entry A's title, the naive path would both
-     * clobber A's file (overwrite) AND remove B's old file — two entries lost.
+     * Changing a title renames the file. If the new name is taken, writing
+     * there would destroy the other entry; leaving the old file behind would
+     * put one entry in two files.
      *
-     * Setup: entry A at vacation.md, entry B at work.md (both already on disk).
-     * Action: rename B's title to "Vacation" — saveEntryToDisk(B, journal, 'work.md'),
-     *   whose new slug is "vacation.md".
-     * Expected: rejects with FilenameExistsError, A's vacation.md still holds A's
-     *   content, AND B's work.md still exists with B's content (the old file was
-     *   never removed because the guard throws before the rename cleanup).
+     * Setup: entry A at vacation.md, entry B at work.md.
+     * Action: change B's title to "Vacation" and save it.
+     * Expected: exactly two files: A untouched in vacation.md, and B in
+     *   vacation-2.md with work.md gone.
      */
-    const entryA = makeEntry({
-      id: 'entry-a',
-      title: 'Vacation',
-      content: 'A: the original vacation entry',
-      sourceFilename: 'vacation.md',
-    })
-    const entryB = makeEntry({
-      id: 'entry-b',
-      title: 'Work',
-      content: 'B: keep me, I am the work entry',
-      sourceFilename: 'work.md',
-    })
+    const entryA = makeEntry({ id: 'entry-a', title: 'Vacation', content: 'A: the original vacation entry', sourceFilename: 'vacation.md' })
+    const entryB = makeEntry({ id: 'entry-b', title: 'Work', content: 'B: the work entry', sourceFilename: 'work.md' })
     mockFs.files.set(`${JOURNAL}/vacation.md`, entryToMarkdown(entryA))
     mockFs.files.set(`${JOURNAL}/work.md`, entryToMarkdown(entryB))
 
-    // User renames B to "Vacation"; updateEntry would call save with the old filename.
-    const renamedB = { ...entryB, title: 'Vacation' }
-    const err = await saveEntryToDisk(renamedB, JOURNAL, 'work.md').catch((e) => e)
+    const filename = await saveEntryToDisk({ ...entryB, title: 'Vacation' }, JOURNAL)
 
-    expect(err).toBeInstanceOf(Error)
-    expect((err as Error).name).toBe('FilenameExistsError')
-
-    // A's file untouched.
+    expect(filename).toBe('vacation-2.md')
+    expect([...mockFs.files.keys()].sort()).toEqual([`${JOURNAL}/vacation-2.md`, `${JOURNAL}/vacation.md`])
     expect(mockFs.files.get(`${JOURNAL}/vacation.md`)).toContain('A: the original vacation entry')
-    // B's own file not deleted by a premature rename-cleanup.
-    expect(mockFs.files.has(`${JOURNAL}/work.md`)).toBe(true)
-    expect(mockFs.files.get(`${JOURNAL}/work.md`)).toContain('B: keep me, I am the work entry')
+    expect(mockFs.files.get(`${JOURNAL}/vacation-2.md`)).toContain('B: the work entry')
+  })
+
+  it('keeps a numbered name on later saves, even once the plain name is free', async () => {
+    /**
+     * A file name that changes by itself breaks anything pointing at the
+     * file: a sync tool, a backup, a link in another app. The number stays
+     * for as long as the title does.
+     *
+     * Setup: an entry titled "Walk" in walk-2.md; walk.md no longer exists.
+     * Action: save it again with more text.
+     * Expected: still walk-2.md, and no other file.
+     */
+    const entry = makeEntry({ title: 'Walk', content: 'Longer now', sourceFilename: 'walk-2.md' })
+    mockFs.files.set(`${JOURNAL}/walk-2.md`, 'older text')
+
+    expect(await saveEntryToDisk(entry, JOURNAL)).toBe('walk-2.md')
+    expect([...mockFs.files.keys()]).toEqual([`${JOURNAL}/walk-2.md`])
+    expect(mockFs.files.get(`${JOURNAL}/walk-2.md`)).toContain('Longer now')
   })
 
   it('re-saves an entry to its own existing file without error (no false positive)', async () => {
     /**
-     * The guard must only fire on a DIFFERENT entry's file. Re-saving the same
-     * entry — its slug already matches its own sourceFilename — is the normal
-     * autosave case and must overwrite its own file freely, otherwise every edit
-     * after the first would be blocked.
+     * Only a DIFFERENT entry's file is off limits. Re-saving the same entry is
+     * the normal autosave case and must overwrite its own file, otherwise
+     * every edit would leave another numbered copy behind.
      *
      * Setup: 2026-06-29.md exists holding the entry's previous body.
      * Action: save the same entry (sourceFilename "2026-06-29.md") with new body.
@@ -183,5 +166,22 @@ describe('saveEntryToDisk filename-collision protection', () => {
 
     expect(result).toBe('vacation.md')
     expect(mockFs.files.get(`${JOURNAL}/vacation.md`)).toContain('a fresh entry')
+  })
+
+  it('loads an untitled entry back with an empty title', async () => {
+    /**
+     * The file has to be called something, but that name is not a title the
+     * writer chose. Loading it into the title field would put words on the
+     * page that nobody wrote.
+     *
+     * Input: save an untitled entry, then load the journal folder.
+     * Expected: one entry, its title still empty, its text intact.
+     */
+    await saveEntryToDisk(makeEntry({ title: '', content: 'No title today' }), JOURNAL)
+
+    const loaded = await loadEntriesFromDisk(JOURNAL)
+
+    expect(loaded).toHaveLength(1)
+    expect(loaded[0]).toMatchObject({ title: '', content: 'No title today', sourceFilename: '2026-06-29.md' })
   })
 })

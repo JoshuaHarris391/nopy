@@ -10,6 +10,8 @@ import { buildIndexHints, isWriterRated } from '../services/entryRecords'
 import { CURRENT_INDEX_VERSION } from '../schemas/journal'
 import { useSettingsStore } from './settingsStore'
 import { saveToDiskAndReconcileFilename } from './diskSync'
+import { registerSaver, savePending } from '../services/pendingSaves'
+import { entryTitle } from '../utils/entryTitle'
 import type { LlmConfig } from '../types/settings'
 
 function getJournalPath(): string {
@@ -28,6 +30,55 @@ function entryChanged(a: JournalEntry, b: JournalEntry): boolean {
     (a.indexVersion ?? 0) !== (b.indexVersion ?? 0) ||
     JSON.stringify(a.insight ?? null) !== JSON.stringify(b.insight ?? null)
   )
+}
+
+/**
+ * Every change to a file in the journal folder waits its turn here. Picking a
+ * free file name is a look followed by a write, so two saves side by side
+ * could both pick the same one.
+ */
+let diskQueue: Promise<unknown> = Promise.resolve()
+function queueDiskWork<T>(work: () => Promise<T>): Promise<T> {
+  const run = diskQueue.then(work)
+  diskQueue = run.catch(() => {})
+  return run
+}
+registerSaver(() => diskQueue)
+
+/**
+ * Entries whose latest version is not in their file yet, or could not be
+ * written. The value marks which save is the latest. A sync must not replace
+ * these with the older text on disk.
+ */
+const unwritten = new Map<string, symbol>()
+
+/**
+ * Queue a write of this entry's file. The entry is read when its turn comes,
+ * not now: by then an earlier save may have given it a file name, or the
+ * writer may have typed more.
+ */
+function writeEntry(id: string): Promise<void> {
+  const journalPath = getJournalPath()
+  const save = Symbol(id)
+  unwritten.set(id, save)
+  return queueDiskWork(async () => {
+    const entry = useJournalStore.getState().entries.find((e) => e.id === id)
+    // Deleted while it waited.
+    if (entry) {
+      await saveToDiskAndReconcileFilename({
+        item: entry,
+        oldFilename: entry.sourceFilename,
+        journalPath,
+        saveToDisk: saveEntryToDisk,
+        idbKey: 'nopy-entries',
+        getItems: () => useJournalStore.getState().entries,
+        setItems: (items) => useJournalStore.setState({ entries: items }),
+        setLastError: (message) => useJournalStore.setState({ lastError: message }),
+        name: entryTitle(entry),
+      })
+    }
+    if (unwritten.get(id) === save) unwritten.delete(id)
+  })
 }
 
 interface JournalState {
@@ -70,39 +121,19 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
     console.log('[journalStore] addEntry: id', entry.id, '| content', entry.content.length, 'chars')
     const entries = [entry, ...getState().entries.filter((e) => e.id !== entry.id)]
     setState({ entries, lastError: null })
-    await set('nopy-entries', entries)
-    await saveToDiskAndReconcileFilename({
-      item: entry,
-      journalPath: getJournalPath(),
-      saveToDisk: saveEntryToDisk,
-      idbKey: 'nopy-entries',
-      getItems: () => getState().entries,
-      setItems: (items) => setState({ entries: items }),
-      setLastError: (message) => setState({ lastError: message }),
-    })
+    // Queued before anything is awaited, so whoever leaves next (closing the
+    // window, switching journal) can see there is a write to wait for.
+    await Promise.all([set('nopy-entries', entries), writeEntry(entry.id)])
   },
 
   updateEntry: async (id, updates) => {
     console.log('[journalStore] updateEntry: id', id, '| updating keys', Object.keys(updates).join(', '))
-    const oldEntry = getState().entries.find((e) => e.id === id)
-    const oldSourceFilename = oldEntry?.sourceFilename
+    if (!getState().entries.some((e) => e.id === id)) return
     const entries = getState().entries.map((e) =>
       e.id === id ? { ...e, ...updates, updatedAt: new Date().toISOString() } : e
     )
     setState({ entries, lastError: null })
-    await set('nopy-entries', entries)
-    const updated = entries.find((e) => e.id === id)
-    if (!updated) return
-    await saveToDiskAndReconcileFilename({
-      item: updated,
-      oldFilename: oldSourceFilename,
-      journalPath: getJournalPath(),
-      saveToDisk: saveEntryToDisk,
-      idbKey: 'nopy-entries',
-      getItems: () => getState().entries,
-      setItems: (items) => setState({ entries: items }),
-      setLastError: (message) => setState({ lastError: message }),
-    })
+    await Promise.all([set('nopy-entries', entries), writeEntry(id)])
   },
 
   deleteEntry: async (id) => {
@@ -110,9 +141,12 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
     const entry = getState().entries.find((e) => e.id === id)
     const entries = getState().entries.filter((e) => e.id !== id)
     setState({ entries, lastError: null })
-    await set('nopy-entries', entries)
+    const journalPath = getJournalPath()
     try {
-      await deleteEntryFromDisk(id, getJournalPath(), entry?.sourceFilename)
+      await Promise.all([
+        set('nopy-entries', entries),
+        queueDiskWork(() => deleteEntryFromDisk(id, journalPath, entry?.sourceFilename)),
+      ])
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
       setState({ lastError: `Failed to delete entry from disk: ${msg}` })
@@ -127,6 +161,8 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
 
     setState({ syncing: true })
     try {
+      // Words on their way to the folder must be there before it is read.
+      await savePending()
       const loadedFromDisk = await loadEntriesFromDisk(journalPath)
       // Two files carrying the same frontmatter id (a copied file, or a rename
       // whose old file was never removed) would otherwise both load and show
@@ -153,7 +189,7 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
 
       // Index disk entries by ID and title
       const diskById = new Map(diskEntries.map((e) => [e.id, e]))
-      const diskByTitle = new Map(diskEntries.map((e) => [e.title.toLowerCase(), e]))
+      const diskByTitle = new Map(diskEntries.filter((e) => e.title).map((e) => [e.title.toLowerCase(), e]))
 
       // Index existing entries by ID
       const existingById = new Map(existing.map((e) => [e.id, e]))
@@ -166,7 +202,10 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
       // 1. Process disk entries: add new, update changed
       for (const diskEntry of diskEntries) {
         const match = existingById.get(diskEntry.id)
-        if (match) {
+        if (match && unwritten.has(match.id)) {
+          // Newer than its file: typed since the folder was read, or its save failed.
+          result.push(match)
+        } else if (match) {
           if (entryChanged(diskEntry, match)) {
             result.push(diskEntry)
             updated++
@@ -184,7 +223,10 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
       // 2. Remove entries that are in IndexedDB but not on disk
       for (const entry of existing) {
         const onDisk = diskById.has(entry.id) || diskByTitle.has(entry.title.toLowerCase())
-        if (!onDisk) {
+        if (!diskById.has(entry.id) && unwritten.has(entry.id)) {
+          // Not gone: it has no file because it has not been written yet.
+          result.push(entry)
+        } else if (!onDisk) {
           removed++
           // Don't add to result — it's gone
         }
@@ -196,30 +238,19 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
       setState({ entries: result })
       await set('nopy-entries', result)
 
-      // Write back any new entries that lacked frontmatter (so they get IDs for future syncs)
-      const renamed = new Map<string, string>()
+      // Write back any new entries that lacked frontmatter (so they get IDs for
+      // future syncs). This names the file after the entry's title, which
+      // renames an import like "My Day.md" to "my-day.md".
       for (const diskEntry of diskEntries) {
         if (!existingById.has(diskEntry.id) && !clashes.has(diskEntry.id)) {
           try {
-            // The write-back names the file after the entry's title, which
-            // renames an import like "My Day.md" to "my-day.md".
-            const filename = await saveEntryToDisk(diskEntry, journalPath, diskEntry.sourceFilename)
-            if (filename !== diskEntry.sourceFilename) renamed.set(diskEntry.id, filename)
+            await writeEntry(diskEntry.id)
           } catch (e) {
-            // Two disk files can slugify to the same name (e.g. duplicate plain
-            // imports). Skip the colliding write-back rather than aborting the
-            // whole sync — the entry is still loaded into memory.
+            // One file that cannot be rewritten must not abort the whole
+            // sync: the entry is still loaded into memory.
             console.warn('[sync] Skipped frontmatter write-back for', diskEntry.sourceFilename, e)
           }
         }
-      }
-      // Track the new names. An entry still pointing at its old filename has
-      // its next save (an edit, or an index record) refused as a collision
-      // with the file it was just renamed to.
-      if (renamed.size > 0) {
-        const tracked = getState().entries.map((e) => (renamed.has(e.id) ? { ...e, sourceFilename: renamed.get(e.id) } : e))
-        setState({ entries: tracked })
-        await set('nopy-entries', tracked)
       }
 
       console.log(`[sync] Complete: ${added} added, ${updated} updated, ${removed} removed`)
@@ -255,14 +286,11 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
     })
     setState({ entries })
     await set('nopy-entries', entries)
-    const journalPath = getJournalPath()
-    const renamed = new Map<string, string>()
     for (const [id] of results) {
       const entry = entries.find((e) => e.id === id)
       if (!entry) continue
       try {
-        const filename = await saveEntryToDisk(entry, journalPath, entry.sourceFilename)
-        if (filename !== entry.sourceFilename) renamed.set(id, filename)
+        await writeEntry(id)
       } catch (e) {
         // One entry's failed write must not stop the rest, but it must be
         // seen: the record lives only in the cache until its file is written,
@@ -270,13 +298,8 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
         const msg = e instanceof Error ? e.message : String(e)
         console.warn('[journalStore] Index record not written for', entry.sourceFilename, e)
         writeErrors[id] = msg
-        setState({ lastError: `Indexed "${entry.title}" but could not write its file: ${msg}` })
+        setState({ lastError: `Indexed "${entryTitle(entry)}" but could not write its file: ${msg}` })
       }
-    }
-    if (renamed.size > 0) {
-      const tracked = getState().entries.map((e) => (renamed.has(e.id) ? { ...e, sourceFilename: renamed.get(e.id) } : e))
-      setState({ entries: tracked })
-      await set('nopy-entries', tracked)
     }
     return writeErrors
   },
@@ -311,6 +334,9 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
   },
 
   clear: async () => {
+    // Anything unsaved belongs to the journal being left.
+    await savePending()
+    unwritten.clear()
     setState({ entries: [], loaded: false })
     await del('nopy-entries')
   },

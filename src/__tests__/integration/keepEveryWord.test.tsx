@@ -35,6 +35,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   }),
 }))
 
+import { writeTextFile } from '@tauri-apps/plugin-fs'
 import { EntryEditor } from '../../components/journal/EntryEditor'
 import { useJournalStore } from '../../stores/journalStore'
 import { useSettingsStore } from '../../stores/settingsStore'
@@ -302,6 +303,34 @@ describe('Two entries on the same day', () => {
     await waitFor(() => expect(file('2026-12-23-2.md')).toContain('Evening pages, continued'))
     expect(file('2026-12-23.md')).toContain('Morning pages')
     expect(files()).toEqual(['2026-12-23-2.md', '2026-12-23.md', 'first-entry.md', 'second-entry.md'])
+  })
+})
+
+describe('Words that could not be written to the folder', () => {
+  it('survive a sync, and reach the file on the next save', async () => {
+    /**
+     * Sync takes the folder as the truth and replaces what the app holds. If
+     * the last save failed (a full disk, a folder briefly out of reach), the
+     * file is older than the app's copy, and trusting it would throw away
+     * the newer words.
+     *
+     * Input: a write that fails; type in the first entry and leave; sync;
+     * then save the entry once more with the disk working again.
+     * Expected: the new words are still there after the sync, and then in
+     * the file.
+     */
+    openAppAt(`/journal/${A}`)
+    vi.mocked(writeTextFile).mockRejectedValueOnce(new Error('disk full'))
+    write('Typed while the disk was full')
+    click('Insights')
+    await screen.findByText('Insights page')
+
+    await act(async () => { await useJournalStore.getState().syncFromDisk() })
+    expect(file('first-entry.md')).toContain('First entry, as first written.')
+    expect(entry(A)?.content).toBe('Typed while the disk was full')
+
+    await act(async () => { await useJournalStore.getState().updateEntry(A, {}) })
+    expect(file('first-entry.md')).toContain('Typed while the disk was full')
   })
 })
 
