@@ -99,6 +99,7 @@ View components are page-level components rendered by the router. Each lives in 
 | Chat | `components/chat/` | `ChatView.tsx`, `ChatMessage.tsx`, `ChatInput.tsx`, `ChatSessionList.tsx`, `AgentAvatar.tsx` |
 | Profile | `components/profile/` | `ProfileView.tsx`, `ProfileOverview.tsx` (the profile in short), `EmptyProfile.tsx` (what the page says before there is one), `NextProfile.tsx` (what the next one is written from), `ProfileHistoryPanel.tsx`, `LeafCatcherGame.tsx` |
 | Insights | `components/insights/` | `InsightsView.tsx`, `InsightsSections.tsx`, `InsightsUpdate.tsx` (the update button, its progress and what it left), `useInsightsUpdate.ts`, `charts/` |
+| What nopy reads (`/context`) | `components/context/` | `ContextView.tsx`, `ContextShelf.tsx` ("Reads"), `ContextGrid.tsx` ("Not read"), `ContextCard.tsx`, `ContextBudgetBar.tsx` (the meter), `promptFit.ts`, `ContextNoteEditor.tsx`, `ContextItemViewer.tsx` |
 | Settings | `components/settings/` | `SettingsView.tsx`, `sections/AppearanceSection.tsx`, `sections/ApiSection.tsx`, `sections/DataPrivacySection.tsx`, `sections/MaintenanceSection.tsx` ("Insights and profile"; `InsightsPausedSection.tsx` stands in for it in private mode) |
 | All entries (`/journal/list`) | `components/index/` | `IndexView.tsx`, `EntryRow.tsx`, `EntryInsightPanel.tsx` (the row's detail), `useOptionalColumns.ts` |
 | Sidebar | `components/sidebar/` | `Sidebar.tsx`, `BottomNav.tsx` |

@@ -8,7 +8,7 @@ const STATIC_LABELS: Record<string, string> = {
   '/journal/list': 'All entries',
   '/journal/new': 'Entry',
   '/chat': 'Chat',
-  '/context': 'Context',
+  '/context': 'What nopy reads',
   '/profile': 'Profile',
   '/insights': 'Insights',
   '/index': 'All entries',

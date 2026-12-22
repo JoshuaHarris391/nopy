@@ -45,6 +45,7 @@ export interface ResolvedContextItem {
   kind: ContextItemKind
   title: string
   content: string // note body; '' for system items (rendered from their stores at assembly time)
+  description: string // what the card says under its title; never sent
   tags: string[]
   injected: boolean
   order: number

@@ -27,7 +27,7 @@ const savedNote = {
 }
 
 const pressEscape = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
-const noteEditor = () => screen.queryByRole('dialog', { name: /context note/ })
+const noteEditor = () => screen.queryByRole('dialog', { name: /^(New|Edit) note$/ })
 const question = () => screen.queryByRole('dialog', { name: 'Discard your changes?' })
 
 beforeEach(() => {

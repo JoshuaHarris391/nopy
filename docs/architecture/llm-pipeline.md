@@ -213,6 +213,8 @@ New work is refused in the stores: `startReply`, `reindexEntry`, `processEntries
 
 The function has explicit **token budgeting** — it estimates token usage and drops the oldest messages first when the history exceeds the budget. The token estimator is at `src/utils/tokenEstimator.ts`.
 
+**What is left out.** The items the writer chose on "What nopy reads" (`/context`) go in after the base prompt, in their order there. Room for them is the model's window less the longest reply (`maxOutputTokens`) and a share kept for the conversation (`conversationReserve()`). An item that would go past it is skipped, and the ones after it are still tried. The page's meter does not work this out for itself: `fitPrompt()` (`components/context/promptFit.ts`) calls `assembleContext()` with an empty conversation and reads from the result which items are in it.
+
 This function is well-tested (`src/__tests__/services/contextAssembler.test.ts`). Don't split it up — it is a single logical operation.
 
 ---
@@ -256,7 +258,7 @@ Strips markdown fences and trailing prose, `JSON.parse`s, pipes through `schema.
 
 `TOKEN_LIMITS` holds the output caps per operation (`entryMetadata: 8000`, `profileNarrative: 4000`, `fullProfile: 10000`, `titleGeneration: 1024`). They are ceilings, not spend; the two short tasks leave room for the thinking that current models do by default. `getModelContextWindow()` resolves the active model's context window (manual override → LM Studio's reported window → provider-reported window → LiteLLM catalog → static map → provider default); the profile steps use it to decide how many records fit.
 
-The provider-reported layer matters for Venice: its `/models` response carries each text model's real usable window at `model_spec.availableContextTokens` (e.g. 1M for the Kimi models), which LiteLLM doesn't index under Venice's ids. `useVeniceModels` records those windows into `modelCatalogStore` on fetch, so the Context budget bar and message budgeting use the true number instead of the conservative Venice default.
+The provider-reported layer matters for Venice: its `/models` response carries each text model's real usable window at `model_spec.availableContextTokens` (e.g. 1M for the Kimi models), which LiteLLM doesn't index under Venice's ids. `useVeniceModels` records those windows into `modelCatalogStore` on fetch, so the meter on "What nopy reads" and message budgeting use the true number instead of the conservative Venice default.
 
 ### Prompt templates
 
