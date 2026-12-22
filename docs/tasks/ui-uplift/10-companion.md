@@ -50,6 +50,7 @@
 - The header shows the conversation's name. The generated title is the topic alone, and a leading date is hidden on titles that already have one.
 - Companion messages use `--font-agent`. The writer's stay in the body face.
 - Times are `--text-meta` in a readable colour.
+- In replies, profiles and context cards alike: a link looks like a link (colour and underline), a list has its bullets or numbers, and a table has thin lines and scrolls sideways inside itself when it is too wide. One set of rules in `index.css` for all three.
 - Empty state: no leaf, no icon. "Start a conversation", one sentence, one button.
 
 **Opening**
@@ -74,7 +75,7 @@
 - Nothing is sent by opening the page, by setting up a provider, or by "Try again" appearing. One exception, from spec 07: arriving from an entry starts its conversation, because the writer asked for that. An entry that waited for a provider counts as asked for, and starts once.
 - Private mode hides this page. Turning it on stops replies and every other request (spec 16). Any new request about a conversation goes through `startRequest`, so that stays true.
 - Titles in `chat.ndjson` are not rewritten. A leading date is hidden on screen only.
-- `ChatMessage.tsx` turns markdown into HTML on one line. Leave how that is done alone, and add no other place that does it.
+- Text becomes HTML only through `renderMarkdown`. Leave how that works alone. Its tests are security tests.
 
 ## Out of scope
 
