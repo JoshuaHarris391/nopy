@@ -39,6 +39,8 @@ import { writeTextFile } from '@tauri-apps/plugin-fs'
 import { EntryEditor } from '../../components/journal/EntryEditor'
 import { useJournalStore } from '../../stores/journalStore'
 import { useSettingsStore } from '../../stores/settingsStore'
+import { useNotificationStore } from '../../stores/notificationStore'
+import { NoticeStack } from '../../app/NoticeStack'
 import { entryToMarkdown } from '../../services/fs'
 import type { JournalEntry } from '../../types/journal'
 
@@ -63,7 +65,9 @@ function Shell() {
         <Link to="/insights">Insights</Link>
         <Link to="/journal/new">New Entry</Link>
         <Link to={`/journal/${B}`}>Open second entry</Link>
+        <Link to={`/journal/${A}`}>Open first entry</Link>
       </nav>
+      <NoticeStack />
       <Outlet />
     </>
   )
@@ -134,6 +138,7 @@ beforeEach(() => {
   const saved = [seed(A, 'First entry', 20), seed(B, 'Second entry', 21)]
   for (const e of saved) disk.files.set(`/journal/${e.sourceFilename}`, entryToMarkdown(e))
   useJournalStore.setState({ entries: saved, loaded: true, lastError: null })
+  useNotificationStore.getState().clear()
 })
 
 afterEach(async () => {
@@ -351,6 +356,67 @@ describe('Words that could not be written to the folder', () => {
 
     await act(async () => { await useJournalStore.getState().updateEntry(A, {}) })
     expect(file('first-entry.md')).toContain('Typed while the disk was full')
+  })
+
+  it('are named in one notice once the writer has left, until the entry is saved', async () => {
+    /**
+     * A failed save shows a red bar above the entry. A save made on the way
+     * out fails after the entry has gone, so there is no bar above it to
+     * see. A notice has to say it instead, or the writer believes the words
+     * are in their folder when they are not. The next entry they open must
+     * not carry the bar as well: it would look like that entry had failed.
+     *
+     * Input: a full disk; type in the first entry and go straight to the
+     * second; go back, add more and leave again; then, with room on the
+     * disk, go back and add once more.
+     * Expected: after each failure exactly one notice, naming the first entry
+     * and the reason, and no bar over the second entry. The words are still
+     * in the journal. Once they reach the file the notice goes.
+     */
+    const notices = () => screen.queryAllByText('Couldn\'t save "First entry" to your journal folder')
+    const bar = () => screen.queryByText(/^Failed to save/)
+    openAppAt(`/journal/${A}`)
+
+    vi.mocked(writeTextFile).mockRejectedValueOnce(new Error('disk full'))
+    write('Typed while the disk was full')
+    click('Open second entry')
+    await waitFor(() => expect(notices()).toHaveLength(1))
+    expect(screen.getByText(/Reason: disk full/)).toBeInTheDocument()
+    expect(title()).toHaveValue('Second entry')
+    expect(bar()).toBeNull()
+    expect(entry(A)?.content).toBe('Typed while the disk was full')
+
+    click('Open first entry')
+    await waitFor(() => expect(body()).toHaveValue('Typed while the disk was full'))
+    vi.mocked(writeTextFile).mockRejectedValueOnce(new Error('still full'))
+    write('Typed while the disk was full, twice')
+    click('Insights')
+    await screen.findByText(/Reason: still full/)
+    expect(notices()).toHaveLength(1)
+
+    click('Open first entry')
+    await waitFor(() => expect(body()).toHaveValue('Typed while the disk was full, twice'))
+    write('Typed when there was room again')
+    await saveWithKeyboard()
+    await waitFor(() => expect(file('first-entry.md')).toContain('Typed when there was room again'))
+    await waitFor(() => expect(notices()).toHaveLength(0))
+  })
+
+  it('are left to the bar above the entry while it is still open', async () => {
+    /**
+     * With the entry on screen, the bar above it already says what went
+     * wrong. A notice saying the same would only be noise.
+     *
+     * Input: a full disk; type in the first entry; press Cmd+S and stay.
+     * Expected: the bar, with the reason, and no notice.
+     */
+    openAppAt(`/journal/${A}`)
+    vi.mocked(writeTextFile).mockRejectedValueOnce(new Error('disk full'))
+    write('Typed while the disk was full')
+    await saveWithKeyboard()
+
+    await screen.findByText('Failed to save "First entry" to disk: disk full')
+    expect(useNotificationStore.getState().items).toEqual([])
   })
 })
 

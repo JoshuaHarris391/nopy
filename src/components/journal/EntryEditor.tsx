@@ -24,6 +24,7 @@ import { moodValueToLabel } from '../../utils/mood'
 import { entryTitle } from '../../utils/entryTitle'
 import { isLlmConfigured } from '../../services/llm'
 import { hasFileSystem, revealEntryOnDisk } from '../../services/fs'
+import { clearFailedSaveNotice, noticeFailedSave } from '../../services/pendingSaves'
 import { getJournalIndex, getNeighbours, monthOf, monthPath } from '../../services/journalBooks'
 import { labelForPath } from '../../services/routeLabels'
 import type { JournalEntry, MoodScore } from '../../types/journal'
@@ -184,12 +185,21 @@ export function EntryEditor() {
         }
         await adding
       }
+      clearFailedSaveNotice(saved.id)
       if (!leaving && draftRef.current === saved) {
         setJustSaved(true)
         setTimeout(() => setJustSaved(false), 2000)
       }
     } catch (e) {
       console.error('[editor] Save failed:', e)
+      // The error bar speaks for the entry on screen. For one already left, a
+      // notice does, and the bar must not repeat it over another entry.
+      if (leaving || window.location.pathname !== `/journal/${saved.id}`) {
+        clearLastError()
+        noticeFailedSave(saved.id, entryTitle(saved), e)
+      } else {
+        clearFailedSaveNotice(saved.id)
+      }
       throw e
     } finally {
       if (!leaving) setSaving(false)
@@ -328,6 +338,7 @@ export function EntryEditor() {
     // Nothing typed before this may bring the entry back.
     autosave.markClean()
     await deleteEntry(draftRef.current.id)
+    clearFailedSaveNotice(draftRef.current.id)
     returnFromEntry(false)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deleteEntry, returnFromEntry])

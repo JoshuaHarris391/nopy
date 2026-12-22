@@ -1,4 +1,5 @@
 import { hasFileSystem } from './fs'
+import { useNotificationStore } from '../stores/notificationStore'
 
 /** How long leaving waits for a save before going ahead without it. */
 const SAVE_WAIT_MS = 3000
@@ -51,4 +52,31 @@ export function saveBeforeWindowCloses(): void {
       console.warn('[pendingSaves] Could not listen for the window closing:', e)
     }
   })()
+}
+
+/** The notice on show for each entry that could not be saved: entry id to notice id. */
+const failedSaveNotices = new Map<string, string>()
+
+/**
+ * Say that an entry could not be saved, for when the editor, and the error bar
+ * in it, are no longer there to do so. The notice stays until it is dismissed
+ * or the entry is saved: these words are not in the writer's folder.
+ */
+export function noticeFailedSave(entryId: string, name: string, error: unknown): void {
+  clearFailedSaveNotice(entryId)
+  const reason = error instanceof Error ? error.message : String(error)
+  failedSaveNotices.set(entryId, useNotificationStore.getState().push({
+    kind: 'error',
+    title: `Couldn't save "${name}" to your journal folder`,
+    message: `Your words are still in nopy for now. Change the entry to try again. Reason: ${reason}`,
+    ttlMs: 0,
+  }))
+}
+
+/** Take that notice away: the entry has been saved, or the editor is showing the problem. */
+export function clearFailedSaveNotice(entryId: string): void {
+  const noticeId = failedSaveNotices.get(entryId)
+  if (!noticeId) return
+  failedSaveNotices.delete(entryId)
+  useNotificationStore.getState().dismiss(noticeId)
 }

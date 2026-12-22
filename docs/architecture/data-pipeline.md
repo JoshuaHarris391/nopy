@@ -184,6 +184,10 @@ Each open page has its own draft with its own entry id, so a late save always la
 
 Windows and Linux keep Tauri's default behaviour, where closing the window is the way out.
 
+**When a save fails**
+
+While the entry is open, the error bar above it gives the reason. If the writer has already left, `noticeFailedSave()` puts up a notice naming the entry instead, one per entry. It stays until it is dismissed or the editor saves the entry. The words stay in the store, and the next change to the entry tries again.
+
 ## IndexedDB layer
 
 Nopy uses [`idb-keyval`](https://github.com/jakearchibald/idb-keyval) as a thin key-value wrapper over IndexedDB. There is no schema, no migrations, no transactions beyond individual `get`/`set` calls.
