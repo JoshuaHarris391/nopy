@@ -30,7 +30,9 @@ All shared presentational components live in `src/components/ui/`. These are sma
 | `ConfirmDialog` | `ConfirmDialog.tsx` | `open`, `title`, `body`, `confirmLabel`, `cancelLabel`, `danger`, `onConfirm`, `onCancel` | Accessible confirmation modal with focus trap (`utils/keepTabInside.ts`), rendered at `document.body` |
 | `SettingsRow` | `SettingsRow.tsx` | `label`, `description?`, `children` | "Label + description + control" row for settings |
 | `SettingsSection` | `SettingsSection.tsx` | `id`, `title`, `children` | Section wrapper with heading for settings. `/settings#id` lands on it |
-| `CancellableActionButton` | `CancellableActionButton.tsx` | `state`, `progress`, `result`, `error`, `idleLabel`, `onRun`, `onAbort` | Button that shows progress and a "Stop" hover state |
+| `RunButton` | `RunButton.tsx` | `running`, `idleLabel`, `icon`, `sizes?`, `variant?`, `disabled?`, `onRun`, `onStop` | Button for work that takes a while. It reads "Stop" for as long as the work runs |
+| `CancellableActionButton` | `CancellableActionButton.tsx` | `state`, `result`, `error`, `idleLabel`, `icon`, `onRun`, `onAbort` | `RunButton` with its outcome beside it |
+| `SteadyLabel` | `SteadyLabel.tsx` | `children: string`, `sizes: string[]`, `icon?` | The changing words on a button, laid out so that the button keeps one width |
 
 When adding a new UI element that will appear in more than one view, create it here rather than inlining it.
 
@@ -95,7 +97,8 @@ View components are page-level components rendered by the router. Each lives in 
 |---|---|---|
 | Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryNav.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx` |
 | Chat | `components/chat/` | `ChatView.tsx`, `ChatMessage.tsx`, `ChatInput.tsx`, `ChatSessionList.tsx`, `AgentAvatar.tsx` |
-| Profile | `components/profile/` | `ProfileView.tsx`, `MoodTimeline.tsx`, `LeafCatcherGame.tsx` |
+| Profile | `components/profile/` | `ProfileView.tsx`, `ProfileOverview.tsx` (the profile in short), `EmptyProfile.tsx` (what the page says before there is one), `NextProfile.tsx` (what the next one is written from), `ProfileHistoryPanel.tsx`, `LeafCatcherGame.tsx` |
+| Insights | `components/insights/` | `InsightsView.tsx`, `InsightsSections.tsx`, `InsightsUpdate.tsx` (the update button, its progress and what it left), `useInsightsUpdate.ts`, `charts/` |
 | Settings | `components/settings/` | `SettingsView.tsx`, `sections/AppearanceSection.tsx`, `sections/ApiSection.tsx`, `sections/DataPrivacySection.tsx`, `sections/MaintenanceSection.tsx` |
 | All entries (`/journal/list`) | `components/index/` | `IndexView.tsx`, `EntryRow.tsx`, `EntryInsightPanel.tsx` (the row's detail), `useOptionalColumns.ts` |
 | Sidebar | `components/sidebar/` | `Sidebar.tsx`, `BottomNav.tsx` |

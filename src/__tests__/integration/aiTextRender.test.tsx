@@ -61,7 +61,7 @@ describe('HTML in AI text is shown as text', () => {
   it('in a full profile', () => {
     /**
      * Input: a stored profile holding the text above, opened with
-     * "View Full Profile".
+     * "Read in full".
      * Expected: the flag is not set and the tag can be read on screen.
      */
     const profile: PsychologicalProfile = {
@@ -71,7 +71,7 @@ describe('HTML in AI text is shown as text', () => {
     }
     useProfileStore.setState({ profile, versions: [], loaded: true, generating: false })
     const { container } = render(<MemoryRouter><ProfileView /></MemoryRouter>)
-    fireEvent.click(screen.getByRole('button', { name: 'View Full Profile' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Read in full' }))
     expectShownAsText(container)
   })
 

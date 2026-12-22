@@ -23,7 +23,7 @@ export interface StackedBarChartProps {
  * gap and the topmost segment has rounded ends; columns are hoverable per
  * segment.
  */
-export function StackedBarChart({ id, data, mode, colors, labels = {}, legend = true, height, emptyText = 'Not enough indexed entries in this period', ariaLabel }: StackedBarChartProps) {
+export function StackedBarChart({ id, data, mode, colors, labels = {}, legend = true, height, emptyText = 'Not enough to show for this period', ariaLabel }: StackedBarChartProps) {
   const [hovered, setHovered] = useState<{ bucket: number; category: string } | null>(null)
   const { categories, buckets } = data
   const hasData = buckets.some((b) => b.total > 0)

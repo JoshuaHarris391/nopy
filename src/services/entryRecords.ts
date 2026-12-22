@@ -864,11 +864,37 @@ export function scopesEqual(a: ProfileScope | undefined, b: ProfileScope | undef
 }
 
 /**
+ * True when `profile` read this entry before it was rewritten and its
+ * insights updated. Where either fingerprint is missing there is nothing to
+ * compare, and the entry counts as read.
+ */
+export function isRewrittenSince(entry: JournalEntry, profile: PsychologicalProfile | null): boolean {
+  const read = profile?.analyzedHashes?.[entry.id]
+  return !!read && !!entry.indexedHash && read !== entry.indexedHash
+}
+
+/**
+ * What a new profile remembers about the text it has read, for the next
+ * revision to compare with. `sent` are the entries this one read; the rest of
+ * `ids` were read by the one before. Those it did not remember get the
+ * fingerprint they have now, so that a later rewrite is noticed.
+ */
+export function rememberTextsRead(
+  ids: string[], entries: JournalEntry[], sent: JournalEntry[], before: Record<string, string> = {},
+): Record<string, string> {
+  const now = new Map(entries.map((e) => [e.id, e.indexedHash]))
+  const sentIds = new Set(sent.map((e) => e.id))
+  const pairs = ids.map((id) => [id, sentIds.has(id) ? now.get(id) : before[id] ?? now.get(id)] as const)
+  return Object.fromEntries(pairs.filter((pair): pair is [string, string] => !!pair[1]))
+}
+
+/**
  * Which entries the full-profile step sends, and whether it is a revision of
  * `profile` (the selected version) or a fresh write. A revision is only
  * possible when the prior has a full profile, has seen some entries, and was
  * generated under the same scope: revising a "last 30 entries" profile as if
- * it covered everything would be wrong.
+ * it covered everything would be wrong. A revision reads the entries that are
+ * new to it, and those rewritten since it read them.
  */
 export function selectEntriesForFullProfile(
   entries: JournalEntry[],
@@ -882,7 +908,7 @@ export function selectEntriesForFullProfile(
   const canRevise = mode === 'incremental' && !!profile?.fullProfile && analysed.length > 0 && sameScope
   if (!canRevise) return { entries: indexed, isRevision: false }
   const seen = new Set(analysed)
-  return { entries: indexed.filter((e) => !seen.has(e.id)), isRevision: true }
+  return { entries: indexed.filter((e) => !seen.has(e.id) || isRewrittenSince(e, profile)), isRevision: true }
 }
 
 export interface FitOptions {

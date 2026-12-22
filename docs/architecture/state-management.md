@@ -47,7 +47,8 @@ Holds the user's psychological profile and runs the multi-step profile generatio
 |---|---|---|
 | `profile` | `PsychologicalProfile \| null` | The current profile (narrative + local stats + full doc) |
 | `loaded` | `boolean` | Whether the initial IndexedDB load has completed |
-| `generating` | `boolean` | Whether profile generation is in progress |
+| `generating` | `boolean` | Whether profile generation is in progress, and for two seconds after |
+| `ending` | `boolean` | True for those two seconds: the run is over and there is nothing to stop |
 | `phase` | `string` | Current phase label for the progress UI |
 | `progress` | `{ current, total, title }` | Entry-level progress within the current phase |
 | `lastError` | `string \| null` | Error message from the last failed operation |
