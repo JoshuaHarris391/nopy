@@ -2,8 +2,8 @@ import { useLayoutEffect, useMemo, type RefObject } from 'react'
 import { useLocation } from 'react-router-dom'
 import { usePageMemoryStore } from '../../stores/pageMemoryStore'
 
-/** Space left above the heading, so it does not touch the header's edge. */
-const TOP_GAP = 24
+/** Space left above the heading: the page's own top padding, so every section sits where the first one does. */
+const TOP_GAP = 36
 
 /**
  * Lands the reader on the section named in the address, such as
@@ -15,6 +15,9 @@ const TOP_GAP = 24
  *   focus is left alone.
  * - With no anchor, or one for a section that is not on the page (private mode
  *   hides several), the page opens at the top.
+ *
+ * The element's id is `settings-provider`, not `provider`: given an exact match
+ * the browser jumps there by itself on Back, over the remembered offset.
  *
  * `scrollRef` is the scrolling element; its first child holds the sections.
  * Call after `useRememberedScroll`, which saves the offset this reads.
@@ -32,7 +35,7 @@ export function useSettingsAnchor(scrollRef: RefObject<HTMLElement | null>): voi
       return
     }
     const id = hash.slice(1)
-    const section = id ? document.getElementById(id) : null
+    const section = id ? document.getElementById(`settings-${id}`) : null
     if (!section || !pane.contains(section)) {
       pane.scrollTop = 0
       return

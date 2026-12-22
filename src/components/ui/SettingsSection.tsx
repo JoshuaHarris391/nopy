@@ -7,7 +7,7 @@ interface SettingsSectionProps {
 
 export function SettingsSection({ id, title, children }: SettingsSectionProps) {
   return (
-    <section id={id} aria-labelledby={`${id}-heading`} style={{ marginBottom: 28, paddingBottom: 24, borderBottom: '1px solid var(--stone)' }}>
+    <section id={`settings-${id}`} aria-labelledby={`${id}-heading`} style={{ marginBottom: 28, paddingBottom: 24, borderBottom: '1px solid var(--stone)' }}>
       <h3
         id={`${id}-heading`}
         tabIndex={-1}
