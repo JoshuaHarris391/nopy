@@ -78,7 +78,7 @@ Each indexed entry stores, in its frontmatter (`src/schemas/journal.ts`, `EntryI
 
 | Field | What it holds |
 |---|---|
-| `mood` + `moodSource` | The writer's own rating (`writer`) is never overwritten; otherwise the indexer's estimate (`indexer`). The estimate is also kept as `insight.inferredMood`. |
+| `mood` + `moodSource` | The writer's own rating (`writer`) is never overwritten, and neither is a mood the writer cleared (`writer` with no mood); otherwise the indexer's estimate (`indexer`). The estimate is also kept as `insight.inferredMood`. |
 | `tags` | Closed **domains** vocabulary (work, family, health, …). |
 | `summary` | 2–4 sentences: what happened, the emotional core, what helped or hindered. |
 | `insight.states` | Seven inferred 0–10 states (anxiety, irritability, sadness, calm, agency, connection, meaning), each with an anchored confidence and a short evidence string. Confidence below 0.3 means the value is null. |

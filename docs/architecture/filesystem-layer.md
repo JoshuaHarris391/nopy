@@ -85,7 +85,7 @@ After parsing, the raw object is validated by `FrontmatterEntrySchema` (`src/sch
 
 ### What gets written
 
-`entryToMarkdown()` always writes: `id`, `title`, `createdAt`, `updatedAt`, `tags`, `indexed`, `indexVersion`. `mood` (with `moodSource`), `summary`, `indexModel` and the nested `insight` record are written only when present. The index therefore travels with the journal: copy the folder and the index comes with it, and a hand-edited frontmatter changes what the app sees on the next sync.
+`entryToMarkdown()` always writes: `id`, `title`, `createdAt`, `updatedAt`, `tags`, `indexed`, `indexVersion`. `mood` (with `moodSource`), `summary`, `indexModel` and the nested `insight` record are written only when present, except that a mood the writer cleared is written as `mood: null` with `moodSource: writer`. The index therefore travels with the journal: copy the folder and the index comes with it, and a hand-edited frontmatter changes what the app sees on the next sync.
 
 ---
 

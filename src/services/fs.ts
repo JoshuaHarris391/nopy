@@ -27,7 +27,9 @@ export function entryToMarkdown(entry: JournalEntry): string {
     indexed: entry.indexed,
     indexVersion: entry.indexVersion ?? (entry.indexed ? 1 : 0),
   }
-  if (entry.mood) {
+  // An empty mood is written only when the writer cleared it, so that it is
+  // still known to be their choice when the file is read back.
+  if (entry.mood || entry.moodSource === 'writer') {
     frontmatter.mood = entry.mood
     if (entry.moodSource) frontmatter.moodSource = entry.moodSource
   }

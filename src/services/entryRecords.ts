@@ -105,6 +105,14 @@ export function isWriterRated(entry: JournalEntry): boolean {
   return entry.mood != null && entry.moodSource !== 'indexer'
 }
 
+/**
+ * True when the writer took the mood away. It reads as "no mood" everywhere,
+ * and unlike an entry nobody rated, the indexer must not fill it in.
+ */
+export function isMoodCleared(entry: JournalEntry): boolean {
+  return entry.mood == null && entry.moodSource === 'writer'
+}
+
 /** Quotes shorter than this are slogans ("Cannot complain"), not evidence. */
 export const MIN_QUOTE_WORDS = 4
 

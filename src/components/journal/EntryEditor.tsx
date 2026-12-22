@@ -152,7 +152,7 @@ export function EntryEditor() {
     const mood: MoodScore | null = saved.moodValue
       ? { value: saved.moodValue, label: moodValueToLabel(saved.moodValue) }
       : null
-    const moodSource: JournalEntry['moodSource'] = mood ? 'writer' : null
+    const moodSource: JournalEntry['moodSource'] = saved.moodTouched ? 'writer' : null
     const text = { title: saved.title, content: saved.content, createdAt: saved.createdAt }
 
     if (!leaving) setSaving(true)

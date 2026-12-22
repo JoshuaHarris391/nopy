@@ -110,7 +110,7 @@ For the full disk I/O reference, see `docs/architecture/filesystem-layer.md`.
 
 ### What gets written
 
-`entryToMarkdown()` always writes `id`, `title`, `createdAt`, `updatedAt`, `tags`, `indexed` and `indexVersion`. `mood` (with `moodSource`), `summary`, `indexModel` and the nested `insight` record are written only when present. For a v2-indexed entry `tags` holds the closed domains vocabulary; legacy entries keep their free-text tags until re-indexed.
+`entryToMarkdown()` always writes `id`, `title`, `createdAt`, `updatedAt`, `tags`, `indexed` and `indexVersion`. `mood` (with `moodSource`), `summary`, `indexModel` and the nested `insight` record are written only when present. The one exception is a mood the writer cleared, written as `mood: null` with `moodSource: writer` so the next indexing run does not fill it in. For a v2-indexed entry `tags` holds the closed domains vocabulary; legacy entries keep their free-text tags until re-indexed.
 
 ## Disk I/O
 
@@ -140,7 +140,7 @@ Disk I/O is owned entirely by `src/services/fs.ts`: entry writes (`saveEntryToDi
 | `createdAt` | `string` (optional) | — |
 | `updatedAt` | `string` (optional) | — |
 | `mood` | `MoodScoreSchema \| null` (optional) | — |
-| `moodSource` | `'writer' \| 'indexer' \| null` (optional) | `null` (treated as writer-rated) |
+| `moodSource` | `'writer' \| 'indexer' \| null` (optional) | `null`. With a mood, a missing source is treated as writer-rated. `writer` with an empty mood means the writer cleared it |
 | `tags` | `string[]` (optional) | `[]` |
 | `summary` | `string \| null` (optional) | — |
 | `indexed` | `boolean` (optional) | `false` |
@@ -279,7 +279,7 @@ journalStore.processEntries(config, mode, onProgress, signal)
               ├─ finaliseRecord(...)                                ← vocabularies, verbatim quotes, roster, confidence floor
               └─ findRecordProblems(...) → repair retry (max 3)
             onRecord → journalStore.applyProcessedMetadata(this entry)
-              ├─ writer-rated mood kept; indexer mood refreshed
+              ├─ writer's mood kept, cleared ones too; indexer mood refreshed
               ├─ tags ← domains, summary, insight, indexVersion, indexModel
               ├─ IndexedDB write
               └─ disk write (frontmatter); the returned filename is stored in sourceFilename

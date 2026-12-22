@@ -6,7 +6,7 @@ import {
   processAllEntries, processEntry,
   type ProcessedEntry, type IndexRunMode, type IndexProgress, type IndexRunSummary,
 } from '../services/entryProcessor'
-import { buildIndexHints, isWriterRated } from '../services/entryRecords'
+import { buildIndexHints, isWriterRated, isMoodCleared } from '../services/entryRecords'
 import { CURRENT_INDEX_VERSION } from '../schemas/journal'
 import { useSettingsStore } from './settingsStore'
 import { saveToDiskAndReconcileFilename } from './diskSync'
@@ -267,14 +267,15 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
     const entries = getState().entries.map((e) => {
       const meta = results.get(e.id)
       if (!meta) return e
-      // The writer's own mood always wins over the indexer's estimate (which
-      // is still kept in insight.inferredMood); a mood the indexer set last
-      // time is replaced by its fresh estimate. Domains land in `tags`.
-      const writerRated = isWriterRated(e)
+      // The writer's own mood, or their choice to have none, always wins over
+      // the indexer's estimate (which is still kept in insight.inferredMood);
+      // a mood the indexer set last time is replaced by its fresh estimate.
+      // Domains land in `tags`.
+      const writersMood = isWriterRated(e) || isMoodCleared(e)
       return {
         ...e,
-        mood: writerRated ? e.mood : meta.mood,
-        moodSource: writerRated ? (e.moodSource ?? 'writer') : 'indexer',
+        mood: writersMood ? e.mood : meta.mood,
+        moodSource: writersMood ? (e.moodSource ?? 'writer') : 'indexer',
         tags: meta.domains,
         summary: meta.summary,
         insight: meta.insight,
