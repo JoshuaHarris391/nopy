@@ -11,7 +11,8 @@
  *     text for a prompt.
  *
  * Nothing in this module reads `entry.content` except the guards that
- * verify quotes and people against it — the profile prompt never sees raw
+ * verify quotes and people against it, and the fingerprint that tells
+ * whether it changed since it was indexed — the profile prompt never sees raw
  * journal text.
  */
 import type {
@@ -30,6 +31,7 @@ import {
 import { monthKey, monthOf } from './journalBooks'
 import { estimateTokens } from '../utils/tokenEstimator'
 import { entryTitle } from '../utils/entryTitle'
+import { contentHash } from '../utils/contentHash'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -92,6 +94,39 @@ export function isStaleIndex(entry: JournalEntry): boolean {
   return entry.indexed && (getIndexVersion(entry) < CURRENT_INDEX_VERSION || entry.insight == null)
 }
 
+const fingerprints = new WeakMap<JournalEntry, string>()
+
+/**
+ * The fingerprint of an entry's text. Remembered per entry object, which the
+ * stores replace on every change, so asking about a whole journal is quick.
+ */
+export function textFingerprint(entry: JournalEntry): string {
+  let hash = fingerprints.get(entry)
+  if (hash === undefined) {
+    hash = contentHash(entry.content)
+    fingerprints.set(entry, hash)
+  }
+  return hash
+}
+
+/**
+ * True when an entry's text has changed since it was indexed, in nopy or in
+ * another program. An entry indexed before fingerprints existed counts as
+ * current, so an upgrade never asks anyone to redo a whole journal.
+ */
+export function isInsightOutdated(entry: JournalEntry): boolean {
+  return entry.indexed && !!entry.indexedHash && entry.indexedHash !== textFingerprint(entry)
+}
+
+/**
+ * True when updating insights should read this entry: never indexed, indexed
+ * without a usable record, or rewritten since. An entry with no text has
+ * nothing to read.
+ */
+export function needsInsight(entry: JournalEntry): boolean {
+  return entry.content.trim() !== '' && (!entry.indexed || isStaleIndex(entry) || isInsightOutdated(entry))
+}
+
 export function hasStructuredIndex(entry: JournalEntry): entry is JournalEntry & { insight: EntryInsight } {
   return entry.indexed && entry.insight != null && getIndexVersion(entry) >= 2
 }
@@ -103,6 +138,14 @@ export function hasStructuredIndex(entry: JournalEntry): entry is JournalEntry &
  */
 export function isWriterRated(entry: JournalEntry): boolean {
   return entry.mood != null && entry.moodSource !== 'indexer'
+}
+
+/**
+ * True when the writer took the mood away. It reads as "no mood" everywhere,
+ * and unlike an entry nobody rated, the indexer must not fill it in.
+ */
+export function isMoodCleared(entry: JournalEntry): boolean {
+  return entry.mood == null && entry.moodSource === 'writer'
 }
 
 /** Quotes shorter than this are slogans ("Cannot complain"), not evidence. */

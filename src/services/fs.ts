@@ -27,7 +27,9 @@ export function entryToMarkdown(entry: JournalEntry): string {
     indexed: entry.indexed,
     indexVersion: entry.indexVersion ?? (entry.indexed ? 1 : 0),
   }
-  if (entry.mood) {
+  // An empty mood is written only when the writer cleared it, so that it is
+  // still known to be their choice when the file is read back.
+  if (entry.mood || entry.moodSource === 'writer') {
     frontmatter.mood = entry.mood
     if (entry.moodSource) frontmatter.moodSource = entry.moodSource
   }
@@ -36,6 +38,9 @@ export function entryToMarkdown(entry: JournalEntry): string {
   }
   if (entry.indexModel) {
     frontmatter.indexModel = entry.indexModel
+  }
+  if (entry.indexedHash) {
+    frontmatter.indexedHash = entry.indexedHash
   }
   if (entry.insight) {
     frontmatter.insight = entry.insight
@@ -329,6 +334,7 @@ export async function loadEntriesFromDisk(journalPath: string): Promise<JournalE
         // indexed one as the legacy summary-only shape (v1).
         indexVersion: hasFrontmatter ? (fm?.indexVersion ?? (fm?.indexed ? 1 : 0)) : 0,
         indexModel: hasFrontmatter ? (fm?.indexModel ?? null) : null,
+        indexedHash: hasFrontmatter ? (fm?.indexedHash ?? null) : null,
         sourceFilename: file.name,
       })
     } catch (e) {

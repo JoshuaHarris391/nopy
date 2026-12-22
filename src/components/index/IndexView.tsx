@@ -96,7 +96,7 @@ export function IndexView() {
 
   const handleUpdateIndex = () => {
     if (!ready) return
-    indexing.run((onProgress, signal) => useJournalStore.getState().processEntries(llmConfig, 'unindexed', onProgress, signal))
+    indexing.run((onProgress, signal) => useJournalStore.getState().processEntries(llmConfig, 'needed', onProgress, signal))
   }
 
   useEffect(() => {

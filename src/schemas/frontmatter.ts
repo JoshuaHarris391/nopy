@@ -19,4 +19,6 @@ export const FrontmatterEntrySchema = z.object({
   insight: EntryInsightSchema.nullable().optional().catch(null),
   indexVersion: z.number().int().optional(),
   indexModel: z.string().nullable().optional(),
+  /** Anything unreadable counts as no fingerprint, never as a bad file. */
+  indexedHash: z.string().nullable().optional().catch(null),
 })

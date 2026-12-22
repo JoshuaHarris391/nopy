@@ -34,7 +34,7 @@ Key actions:
 - **`updateEntry(id, updates)`** — merges updates into an existing entry. Same write sequence.
 - **`deleteEntry(id)`** — removes an entry from all three layers.
 - **`syncFromDisk()`** — reconciles in-memory state against the journal directory. See `docs/architecture/data-pipeline.md` for the merge algorithm.
-- **`processEntries(apiKey, force, onProgress, signal)`** — indexes unprocessed entries via Haiku. See `docs/architecture/llm-pipeline.md`.
+- **`processEntries(config, mode, onProgress, signal)`** — indexes the entries `mode` selects with the lightweight model. See `docs/architecture/data-pipeline.md`.
 - **`applyProcessedMetadata(results)`** — merges AI-generated metadata back into entries. The single entry point for this mutation — `profileStore` delegates to this rather than writing directly.
 - **`clear()`** — empties entries and deletes the IndexedDB cache. Used by the "Delete All Data" flow.
 - **`clearLastError()`** — dismisses the error banner.
@@ -56,7 +56,8 @@ Key actions:
 
 - **`loadProfile()`** — reads from IndexedDB on app mount.
 - **`setProfile(profile)`** — writes to IndexedDB and disk.
-- **`generateProfile(entries, apiKey, signal)`** — runs the five-phase pipeline. See `docs/architecture/llm-pipeline.md`.
+- **`generateProfile(entries, config)`** — runs the pipeline, one run at a time. See `docs/architecture/llm-pipeline.md`.
+- **`stopGenerating()`** — ends the run in progress from any page. Nothing half-written is saved.
 - **`clear()`** — empties the profile and deletes the IndexedDB cache.
 
 ### `chatStore`

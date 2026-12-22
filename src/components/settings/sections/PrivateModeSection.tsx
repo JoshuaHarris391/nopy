@@ -2,6 +2,7 @@ import { Lock } from 'lucide-react'
 import { SettingsSection } from '../../ui/SettingsSection'
 import { useSettingsStore } from '../../../stores/settingsStore'
 import { useIndexingStore } from '../../../stores/indexingStore'
+import { useProfileStore } from '../../../stores/profileStore'
 
 /**
  * The one setting that is always visible: a large card-sized switch that
@@ -15,8 +16,12 @@ export function PrivateModeSection() {
   const setPrivateMode = useSettingsStore((s) => s.setPrivateMode)
 
   const toggle = () => {
-    // Stop any index run that is mid-flight so nothing else leaves the machine.
-    if (!on) useIndexingStore.getState().abort()
+    // Stop any index run or profile that is mid-flight so nothing else leaves
+    // the machine.
+    if (!on) {
+      useIndexingStore.getState().abort()
+      useProfileStore.getState().stopGenerating()
+    }
     setPrivateMode(!on)
   }
 

@@ -39,7 +39,8 @@ export interface JournalEntry {
    * Who set `mood`: the writer (a strong, human-determined metric that the
    * indexer must never override) or the indexer's own estimate. Absent on
    * entries persisted before the flag existed, which are treated as
-   * writer-rated so nothing a person set is ever overwritten.
+   * writer-rated so nothing a person set is ever overwritten. `writer` with
+   * no mood means the writer cleared it, which the indexer also leaves alone.
    */
   moodSource?: 'writer' | 'indexer' | null
   /** Closed domain values for v2-indexed entries; free-form tags on legacy ones. */
@@ -59,5 +60,11 @@ export interface JournalEntry {
   indexVersion?: number
   /** Model id that produced the index, for provenance. */
   indexModel?: string | null
+  /**
+   * Fingerprint of the text the record was made from (`utils/contentHash.ts`).
+   * Absent on entries indexed before it existed, which count as current. Ask
+   * `isInsightOutdated` rather than comparing it.
+   */
+  indexedHash?: string | null
   sourceFilename?: string // original filename on disk, used for overwriting/deleting
 }

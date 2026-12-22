@@ -56,7 +56,7 @@ Indexing is the only place an entry's body is handed to a model. `processEntry()
 ```
 journalStore.processEntries(config, mode, onProgress, signal)
   └─ processAllEntries(entries, config, mode, onProgress, signal, { onRecord })
-       ├─ mode selects the batch: 'unindexed' | 'stale' | 'needed' (both) | 'all'
+       ├─ mode selects the batch: 'needed' | 'unindexed' | 'all'
        └─ for each entry, oldest first:
             hints = buildIndexHints(entries so far, entry)     ← roster, recurring phrases, stated mood
             processEntry(entry, config, signal, hints)
@@ -64,7 +64,7 @@ journalStore.processEntries(config, mode, onProgress, signal)
               ├─ parseLLMJson(response, EntryRecordCoercedSchema)   ← tolerant shape
               ├─ finaliseRecord(...)                                ← local guards (below)
               ├─ findRecordProblems(...)  → repair loop, up to 3 retries
-              └─ returns { mood, domains, summary, insight, indexModel }
+              └─ returns { mood, domains, summary, insight, indexModel, indexedHash }
             onRecord(entry.id, record)
               └─ journalStore.applyProcessedMetadata(...)           ← memory → IndexedDB → disk, for this entry
        returns { attempted, indexed, failed: [{ id, title, reason }] }
@@ -78,7 +78,7 @@ Each indexed entry stores, in its frontmatter (`src/schemas/journal.ts`, `EntryI
 
 | Field | What it holds |
 |---|---|
-| `mood` + `moodSource` | The writer's own rating (`writer`) is never overwritten; otherwise the indexer's estimate (`indexer`). The estimate is also kept as `insight.inferredMood`. |
+| `mood` + `moodSource` | The writer's own rating (`writer`) is never overwritten, and neither is a mood the writer cleared (`writer` with no mood); otherwise the indexer's estimate (`indexer`). The estimate is also kept as `insight.inferredMood`. |
 | `tags` | Closed **domains** vocabulary (work, family, health, …). |
 | `summary` | 2–4 sentences: what happened, the emotional core, what helped or hindered. |
 | `insight.states` | Seven inferred 0–10 states (anxiety, irritability, sadness, calm, agency, connection, meaning), each with an anchored confidence and a short evidence string. Confidence below 0.3 means the value is null. |
@@ -91,6 +91,7 @@ Each indexed entry stores, in its frontmatter (`src/schemas/journal.ts`, `EntryI
 | `insight.observations` | Up to three hedged hypotheses, each tagged `stated` or `inferred`. The only interpretive field. |
 | `insight.unclassified` | Raw terms that fit no vocabulary, kept for review rather than invented into a category. |
 | `indexVersion`, `indexModel` | Which schema/prompt version and which model produced the record. |
+| `indexedHash` | Fingerprint of the text the record was made from, so a later rewrite can be noticed. See [`data-pipeline.md`](./data-pipeline.md#which-entries-an-update-covers). |
 
 The system prompt (`buildEntryIndexSystemPrompt()` in `src/services/prompts/entryMetadata.ts`) interpolates every vocabulary from the zod enums, so the prompt cannot drift from what the parser accepts. It is byte-identical for every entry; per-entry material goes in the user message.
 
@@ -170,7 +171,7 @@ Orchestrated by `profileStore.generateProfile()` (`src/stores/profileStore.ts`).
 5. **Full profile** — `generateFullProfile()` (main): the corpus report plus **standard** records (summary, people, quotes, focal chain, realisations, prediction, safety, observations) for the recent window (last 90 days or newest 60 entries) and digests for the rest, fitted to the main model's window; oldest records are omitted first and the prompt says how many. In **incremental** mode (the default setting) the selected prior profile is sent too and the model revises it with only the records it has not seen; a scope change forces a full write. The evidence rules in `src/services/prompts/fullProfile.ts` tell the analyst how to weigh each field: the writer's mood is primary, quotes are the only verbatim material, observations are leads to confirm by convergence, safety flags are never averaged away.
 6. **Persist** — the result becomes a new **version** (`id`, `createdAt`, `scope`, `basedOn`, `isRevision`). Every version is kept; the newest is selected automatically, and the selected version is what Context and Chat inject. See [`data-pipeline.md`](./data-pipeline.md#profile-generation) for storage.
 
-Each phase updates `phase` and `progress` for the UI, and the pipeline respects an `AbortSignal`. A failed full-profile step keeps the prior full profile rather than dropping it.
+Each phase updates `phase` and `progress` for the UI, and `stopGenerating()` ends the run between or during requests without saving a profile. Turning on private mode calls it. A failed full-profile step keeps the prior full profile rather than dropping it.
 
 ---
 

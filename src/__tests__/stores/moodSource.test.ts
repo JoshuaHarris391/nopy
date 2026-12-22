@@ -22,6 +22,7 @@ const indexerResult = (moodValue: number): ProcessedEntry => ({
   summary: 'Indexed.',
   insight: makeInsight({ inferredMood: moodValue }),
   indexModel: 'test',
+  indexedHash: 'test',
 })
 
 beforeEach(() => {
