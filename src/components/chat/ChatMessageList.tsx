@@ -47,10 +47,10 @@ export function ChatMessageList({
             >
               <Leaf size={24} color="white" strokeWidth={1.8} />
             </div>
-            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 500, color: 'var(--ink)', marginBottom: 8 }}>
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-body)', fontWeight: 500, color: 'var(--ink)', marginBottom: 8 }}>
               Start a conversation
             </h3>
-            <p style={{ fontFamily: 'var(--font-ui)', fontSize: 14, color: 'var(--sage)', maxWidth: 320, marginBottom: 20 }}>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--sage)', maxWidth: 320, marginBottom: 20 }}>
               {ready
                 ? "Share what's on your mind. I'm here to listen and help you explore your thoughts."
                 : provider === 'local'
@@ -66,7 +66,7 @@ export function ChatMessageList({
                 onClick={onNewSession}
                 className="cursor-pointer flex items-center gap-2"
                 style={{
-                  fontFamily: 'var(--font-ui)', fontSize: 13, fontWeight: 500,
+                  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', fontWeight: 500,
                   padding: '7px 16px', borderRadius: 'var(--radius-sm)',
                   background: 'var(--forest)', color: 'white', border: 'none',
                   boxShadow: '0 2px 6px rgba(91, 127, 94, 0.22)',

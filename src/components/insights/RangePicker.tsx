@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { RANGES, type Range } from '../../utils/timeSeries'
 
 const TAB_STYLE: React.CSSProperties = {
-  fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 500, padding: '4px 12px',
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500, padding: '4px 12px',
   borderRadius: 'var(--radius-sm)', cursor: 'pointer', border: '1px solid var(--stone)',
   background: 'transparent', color: 'var(--ink)', transition: 'all var(--transition-gentle)', userSelect: 'none',
 }
@@ -44,7 +44,7 @@ export function RangePicker({ range, offset, label, onRangeChange, onOffsetChang
         <button aria-label="Previous period" style={{ ...NAV_BTN, opacity: isAll ? 0.4 : 1 }} disabled={isAll} onClick={() => onOffsetChange(offset - 1)}>
           <ChevronLeft size={14} />
         </button>
-        <span data-testid="window-label" style={{ fontFamily: 'var(--font-ui)', fontSize: 12.5, color: 'var(--manuscript)', minWidth: 150, textAlign: 'center' }}>
+        <span data-testid="window-label" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--manuscript)', minWidth: 150, textAlign: 'center' }}>
           {label}
         </span>
         <button aria-label="Next period" style={{ ...NAV_BTN, opacity: isAll || offset >= 0 ? 0.4 : 1 }} disabled={isAll || offset >= 0} onClick={() => onOffsetChange(Math.min(0, offset + 1))}>

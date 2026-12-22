@@ -72,7 +72,7 @@ function ShelfPlaceholder({ isOver }: { isOver: boolean }) {
         borderRadius: 'var(--radius-md)',
         padding: '16px 24px',
         fontFamily: 'var(--font-ui)',
-        fontSize: 13,
+        fontSize: 'var(--text-label)',
         color: isOver ? 'var(--forest)' : 'var(--sage)',
         background: 'var(--warm-cream)',
       }}
@@ -143,7 +143,7 @@ export function ShelfCardView({ item, order, onRemove, onEdit, onView, dragging 
           style={{
             minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9,
             background: 'var(--forest)', color: 'white',
-            fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600,
+            fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 600,
           }}
         >
           {order}
@@ -168,7 +168,7 @@ export function ShelfCardView({ item, order, onRemove, onEdit, onView, dragging 
 
       <div
         style={{
-          fontFamily: 'var(--font-heading)', fontSize: 13, fontWeight: 500, color: 'var(--ink)',
+          fontFamily: 'var(--font-heading)', fontSize: 'var(--text-label)', fontWeight: 500, color: 'var(--ink)',
           lineHeight: 1.3, marginBottom: 4,
           // Reserve two lines so every shelf card is the same height regardless
           // of whether its title wraps to one line or two.
@@ -179,7 +179,7 @@ export function ShelfCardView({ item, order, onRemove, onEdit, onView, dragging 
         {item.title}
       </div>
 
-      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 10.5, color: item.available ? 'var(--sage)' : 'var(--soft-coral)' }}>
+      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: item.available ? 'var(--sage)' : 'var(--soft-coral)' }}>
         {item.available ? `~${item.tokenEstimate.toLocaleString()} tok` : 'no data yet'}
       </span>
     </div>

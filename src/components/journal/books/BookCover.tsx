@@ -72,7 +72,7 @@ export function BookCover({ year, count, onOpen }: BookCoverProps) {
         className="absolute"
         style={{
           left: SPINE_W, right: 0, top: 54,
-          fontFamily: 'var(--font-title)', fontSize: 44, fontWeight: 700, lineHeight: 1,
+          fontFamily: 'var(--font-title)', fontSize: 'var(--text-display)', fontWeight: 700, lineHeight: 1,
           letterSpacing: '-0.02em', color: t.text, textShadow: t.deboss,
           fontFeatureSettings: '"lnum" 1',
         }}
@@ -88,7 +88,7 @@ export function BookCover({ year, count, onOpen }: BookCoverProps) {
           left: SPINE_W + 24, right: 24, top: 120, padding: '3px 6px',
           background: 'var(--cloth-cream)', border: '1px solid rgba(44,62,44,0.22)',
           boxShadow: '0 1px 1px rgba(44,62,44,0.18)',
-          fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 500, letterSpacing: '0.02em',
+          fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500, letterSpacing: '0.02em',
           color: 'var(--cloth-ink)', whiteSpace: 'nowrap',
         }}
       >

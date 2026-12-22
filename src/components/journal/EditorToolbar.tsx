@@ -56,7 +56,7 @@ export function EditorToolbar({
         animation: fadeIn ? 'appIn 700ms ease-out 120ms both' : undefined,
       }}
     >
-      <div className="flex items-center gap-4" style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)' }}>
+      <div className="flex items-center gap-4" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)' }}>
         <span>{wordCount} words</span>
         <span>·</span>
         <span>~{readTime} min read</span>
@@ -82,7 +82,7 @@ export function EditorToolbar({
           >
             <Minus size={11} strokeWidth={2} />
           </button>
-          <span style={{ minWidth: 18, textAlign: 'center', fontSize: 11 }}>
+          <span style={{ minWidth: 18, textAlign: 'center', fontSize: 'var(--text-meta)' }}>
             {TEXT_SIZES[textSizeIndex]}
           </span>
           <button
@@ -137,7 +137,7 @@ export function EditorToolbar({
             border: '1px solid var(--stone)',
             color: reindexDisabled ? 'var(--stone)' : 'var(--sage)',
             fontFamily: 'var(--font-ui)',
-            fontSize: 11,
+            fontSize: 'var(--text-meta)',
             transition: 'all var(--transition-gentle)',
             cursor: reindexDisabled ? 'default' : 'pointer',
           }}
@@ -162,7 +162,7 @@ export function EditorToolbar({
         <Button
           variant="primary"
           onClick={onStartSession}
-          style={{ fontSize: 12, padding: '7px 14px' }}
+          style={{ fontSize: 'var(--text-meta)', padding: '7px 14px' }}
         >
           <MessageCircle size={13} strokeWidth={1.8} />
           Start Session

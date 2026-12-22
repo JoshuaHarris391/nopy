@@ -56,15 +56,15 @@ export function LocalOnboardingCard({ status, loadedModels = [], onRefresh, refr
         margin: '12px 0 16px',
       }}
     >
-      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 13, fontWeight: 500, color: 'var(--ink)', marginBottom: 6 }}>
+      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', fontWeight: 500, color: 'var(--ink)', marginBottom: 6 }}>
         {copy.title}
       </div>
-      <ol style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--manuscript)', lineHeight: 1.6, margin: '6px 0 12px 18px', padding: 0 }}>
+      <ol style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--manuscript)', lineHeight: 1.6, margin: '6px 0 12px 18px', padding: 0 }}>
         {copy.steps.map((step, i) => <li key={i}>{step}</li>)}
       </ol>
 
       {status === 'name-mismatch' && loadedModels.length > 0 && (
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--bark)', margin: '0 0 10px', padding: '6px 8px', background: 'rgba(0,0,0,0.03)', borderRadius: 'var(--radius-sm)' }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--text-meta)', color: 'var(--bark)', margin: '0 0 10px', padding: '6px 8px', background: 'rgba(0,0,0,0.03)', borderRadius: 'var(--radius-sm)' }}>
           Loaded: {loadedModels.map((m) => m.id).join(', ')}
         </div>
       )}
@@ -76,7 +76,7 @@ export function LocalOnboardingCard({ status, loadedModels = [], onRefresh, refr
             onClick={handleDownload}
             className="flex items-center gap-1.5 cursor-pointer"
             style={{
-              fontFamily: 'var(--font-ui)', fontSize: 12, padding: '6px 12px',
+              fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', padding: '6px 12px',
               border: '1px solid var(--bark)',
               borderRadius: 'var(--radius-sm)',
               background: 'var(--bark)', color: '#fff',
@@ -93,7 +93,7 @@ export function LocalOnboardingCard({ status, loadedModels = [], onRefresh, refr
           disabled={refreshing}
           className="flex items-center gap-1.5 cursor-pointer"
           style={{
-            fontFamily: 'var(--font-ui)', fontSize: 12, padding: '6px 12px',
+            fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', padding: '6px 12px',
             border: '1px solid var(--stone)',
             borderRadius: 'var(--radius-sm)',
             background: 'transparent', color: 'var(--ink)',

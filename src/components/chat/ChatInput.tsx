@@ -74,7 +74,7 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
           border: 'none',
           background: 'transparent',
           fontFamily: 'var(--font-body)',
-          fontSize: 20,
+          fontSize: 'var(--text-body)',
           lineHeight: 1.8,
           color: 'var(--ink)',
           outline: 'none',

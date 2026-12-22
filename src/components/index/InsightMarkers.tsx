@@ -4,7 +4,7 @@ import { hasStructuredIndex, isStaleIndex } from '../../services/entryRecords'
 import { useIndexingStore } from '../../stores/indexingStore'
 
 const pill: React.CSSProperties = {
-  fontFamily: 'var(--font-ui)', fontSize: 11, padding: '1px 6px', borderRadius: 10,
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', padding: '1px 6px', borderRadius: 10,
   whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 3, lineHeight: 1.5,
 }
 

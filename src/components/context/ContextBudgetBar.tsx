@@ -39,7 +39,7 @@ export function ContextBudgetBar({ baseTokens, injectedTokens, window, windowSou
 
   return (
     <div className="flex flex-col" style={{ gap: 6 }}>
-      <div className="flex items-center justify-between" style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)' }}>
+      <div className="flex items-center justify-between" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)' }}>
         <span>
           Context window · <span style={{ color: 'var(--manuscript)' }}>{window.toLocaleString()}</span> tokens
           <span style={{ opacity: 0.7 }}> ({SOURCE_LABEL[windowSource]})</span>
@@ -67,7 +67,7 @@ export function ContextBudgetBar({ baseTokens, injectedTokens, window, windowSou
         />
       </div>
 
-      <div className="flex items-center justify-between" style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: overThreshold ? accent : 'var(--sage)' }}>
+      <div className="flex items-center justify-between" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: overThreshold ? accent : 'var(--sage)' }}>
         <span>{status}</span>
         <span style={{ opacity: 0.7 }}>base {baseTokens.toLocaleString()} · context {injectedTokens.toLocaleString()}</span>
       </div>

@@ -41,7 +41,7 @@ export function BottomNav() {
             style={({ isActive }) => ({
               color: isActive ? 'var(--ink)' : 'var(--sage)',
               fontFamily: 'var(--font-ui)',
-              fontSize: 10,
+              fontSize: 'var(--text-meta)',
               fontWeight: isActive ? 600 : 400,
             })}
           >

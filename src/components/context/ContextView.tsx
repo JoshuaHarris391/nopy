@@ -41,7 +41,7 @@ import { estimateTokens } from '../../utils/tokenEstimator'
 import type { ContextNote, ResolvedContextItem } from '../../types/context'
 
 const sectionLabelStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em',
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 600, letterSpacing: '0.08em',
   textTransform: 'uppercase', color: 'var(--sage)', marginBottom: 10,
 }
 
@@ -218,7 +218,7 @@ export function ContextView() {
   return (
     <>
       <MainHeader title="Context">
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)' }}>
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)' }}>
           {notes.length} {notes.length === 1 ? 'note' : 'notes'}
         </span>
       </MainHeader>

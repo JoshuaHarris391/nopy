@@ -29,11 +29,11 @@ export function BookshelfView() {
       </MainHeader>
       <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto" style={{ padding: '36px 44px' }}>
         <div className="flex items-baseline" style={{ gap: 10, marginBottom: 28 }}>
-          <h1 style={{ fontFamily: 'var(--font-title)', fontSize: 26, fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.01em', lineHeight: 1.2, margin: 0 }}>
+          <h1 style={{ fontFamily: 'var(--font-title)', fontSize: 'var(--text-h2)', fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.01em', lineHeight: 1.2, margin: 0 }}>
             Shelf
           </h1>
           {years > 0 && (
-            <span style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)' }}>
+            <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)' }}>
               · {years} {years === 1 ? 'year' : 'years'} · {index.total.toLocaleString()} {index.total === 1 ? 'entry' : 'entries'}
             </span>
           )}

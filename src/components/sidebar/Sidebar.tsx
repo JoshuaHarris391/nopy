@@ -80,7 +80,7 @@ export function Sidebar() {
             <h1
               style={{
                 fontFamily: 'var(--font-title)',
-                fontSize: 32,
+                fontSize: 'var(--text-h1)',
                 fontWeight: 700,
                 color: 'var(--ink)',
                 letterSpacing: '-0.02em',
@@ -121,7 +121,7 @@ export function Sidebar() {
                 <div
                   style={{
                     fontFamily: 'var(--font-ui)',
-                    fontSize: 11,
+                    fontSize: 'var(--text-meta)',
                     fontWeight: 500,
                     letterSpacing: '1.5px',
                     textTransform: 'uppercase',
@@ -261,7 +261,7 @@ function NavItem({
         borderLeft: `3px solid ${isActive ? 'var(--forest)' : 'transparent'}`,
         background: isActive || hovered ? 'var(--parchment)' : 'transparent',
         fontFamily: 'var(--font-ui)',
-        fontSize: 14,
+        fontSize: 'var(--text-ui)',
         color: isActive ? 'var(--ink)' : 'var(--manuscript)',
         fontWeight: isActive ? 500 : 400,
         transition: hoverTransition,
@@ -349,7 +349,7 @@ function StatusLink({ reducedMotion }: { reducedMotion: boolean }) {
         minHeight: 28,
         borderRadius: 'var(--radius-sm)',
         fontFamily: 'var(--font-ui)',
-        fontSize: 13,
+        fontSize: 'var(--text-label)',
         lineHeight: 1.25,
         color: hovered ? 'var(--forest)' : 'var(--sage)',
         transition: reducedMotion ? 'none' : 'color 200ms ease-out',

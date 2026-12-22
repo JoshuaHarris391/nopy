@@ -45,7 +45,7 @@ function FilterSelect({ label, value, onChange, children }: {
         className="cursor-pointer"
         style={{
           appearance: 'none', border: 'none', background: 'transparent', outline: 'none',
-          padding: '9px 32px 9px 14px', fontFamily: 'var(--font-ui)', fontSize: 13.5, color: 'var(--ink)',
+          padding: '9px 32px 9px 14px', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)',
         }}
         onFocus={(e) => (e.currentTarget.parentElement!.style.borderColor = 'var(--bark)')}
         onBlur={(e) => (e.currentTarget.parentElement!.style.borderColor = 'var(--stone)')}
@@ -129,7 +129,7 @@ export function IndexView() {
   return (
     <>
       <MainHeader title="Index">
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11.5, color: 'var(--sage)' }}>
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)' }}>
           {narrowed ? `${filtered.length} of ${entries.length}` : entries.length} {entries.length === 1 ? 'entry' : 'entries'}
         </span>
         {ready && (
@@ -170,7 +170,7 @@ export function IndexView() {
                     placeholder="Search entries by title, theme, or keyword..."
                     style={{
                       flex: 1, border: 'none', background: 'transparent',
-                      fontFamily: 'var(--font-ui)', fontSize: 13.5, color: 'var(--ink)', outline: 'none',
+                      fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)', outline: 'none',
                     }}
                   />
                 </div>
@@ -191,15 +191,15 @@ export function IndexView() {
               </div>
 
               {/* Table */}
-              <table className="w-full table-auto" style={{ borderCollapse: 'separate', borderSpacing: 0, fontFamily: 'var(--font-ui)', fontSize: 15.5 }}>
+              <table className="w-full table-auto" style={{ borderCollapse: 'separate', borderSpacing: 0, fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)' }}>
                 <thead>
                   <tr>
-                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 12.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Date</th>
-                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 12.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Title</th>
-                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 12.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Mood</th>
-                    <th className="hidden sm:table-cell text-left px-3 py-2 font-semibold" style={{ fontSize: 12.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Markers</th>
-                    <th className="hidden sm:table-cell text-left px-3 py-2 font-semibold" style={{ fontSize: 12.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Tags</th>
-                    <th className="hidden lg:table-cell text-left px-3 py-2 font-semibold w-full" style={{ fontSize: 12.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Summary</th>
+                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Date</th>
+                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Title</th>
+                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Mood</th>
+                    <th className="hidden sm:table-cell text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Markers</th>
+                    <th className="hidden sm:table-cell text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Tags</th>
+                    <th className="hidden lg:table-cell text-left px-3 py-2 font-semibold w-full" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Summary</th>
                     <th style={{ borderBottom: '2px solid var(--stone)', width: 40 }} />
                   </tr>
                 </thead>
@@ -235,7 +235,7 @@ export function IndexView() {
                               <span
                                 key={tag}
                                 style={{
-                                  fontSize: 11.5, padding: '1px 6px', background: 'var(--warm-cream)',
+                                  fontSize: 'var(--text-meta)', padding: '1px 6px', background: 'var(--warm-cream)',
                                   border: '1px solid rgba(212, 201, 184, 0.5)', borderRadius: 10,
                                   color: 'var(--bark)', whiteSpace: 'nowrap',
                                 }}
@@ -245,7 +245,7 @@ export function IndexView() {
                             ))}
                           </div>
                         </td>
-                        <td className="hidden lg:table-cell px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)', color: 'var(--manuscript)', opacity: 0.7, fontSize: 14.5, lineHeight: 1.5 }}>
+                        <td className="hidden lg:table-cell px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)', color: 'var(--manuscript)', opacity: 0.7, fontSize: 'var(--text-ui)', lineHeight: 1.5 }}>
                           {entry.summary || '\u2014'}
                         </td>
                         <td className="px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)' }}>
@@ -275,7 +275,7 @@ export function IndexView() {
               </table>
 
               {filtered.length === 0 && narrowed && (
-                <div className="py-8 text-center" style={{ fontFamily: 'var(--font-ui)', fontSize: 14, color: 'var(--sage)' }}>
+                <div className="py-8 text-center" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--sage)' }}>
                   {search ? `No entries match "${search}"` : 'No entries'}
                   {year && ` in ${month ? `${monthLabel(Number(month))} ` : ''}${year}`}
                 </div>

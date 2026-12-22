@@ -20,7 +20,7 @@ const fieldStyle: React.CSSProperties = {
   color: 'var(--ink)',
   outline: 'none',
   fontFamily: 'var(--font-ui)',
-  fontSize: 14,
+  fontSize: 'var(--text-ui)',
   padding: '9px 13px',
 }
 
@@ -97,7 +97,7 @@ export function ContextNoteEditor({ note, onSave, onClose }: ContextNoteEditorPr
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 600, color: 'var(--ink)' }}>
+          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-body)', fontWeight: 600, color: 'var(--ink)' }}>
             {note ? 'Edit note' : 'New context note'}
           </h3>
 
@@ -122,7 +122,7 @@ export function ContextNoteEditor({ note, onSave, onClose }: ContextNoteEditorPr
             placeholder="Tags, comma-separated (optional) — childhood, relationships"
             style={fieldStyle}
           />
-          <p style={{ fontFamily: 'var(--font-ui)', fontSize: 11.5, color: 'var(--sage)', margin: 0 }}>
+          <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)', margin: 0 }}>
             Tags help you organise — they are never sent to the model.
           </p>
 

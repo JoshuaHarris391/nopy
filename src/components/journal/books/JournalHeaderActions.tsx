@@ -33,7 +33,7 @@ export function JournalHeaderActions() {
   return (
     <>
       {syncResult && (
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--gentle-green)' }}>
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--gentle-green)' }}>
           {syncResult}
         </span>
       )}

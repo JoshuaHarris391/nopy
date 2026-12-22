@@ -37,12 +37,12 @@ export function CancellableActionButton({
         )}
       </Button>
       {(state === 'done' && result) && (
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--gentle-green)', fontWeight: 500 }}>
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--gentle-green)', fontWeight: 500 }}>
           {result}
         </span>
       )}
       {(state === 'error' && error) && (
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--soft-coral)', fontWeight: 500 }}>
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--soft-coral)', fontWeight: 500 }}>
           {error}
         </span>
       )}

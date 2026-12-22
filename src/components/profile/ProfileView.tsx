@@ -66,9 +66,9 @@ export function ProfileView() {
   return (
     <>
       <style>{`
-        .profile-markdown h1 { font-family: var(--font-display); font-size: 26px; font-weight: 600; color: var(--ink); margin: 32px 0 16px; line-height: 1.3; }
-        .profile-markdown h2 { font-family: var(--font-heading); font-size: 20px; font-weight: 500; color: var(--ink); margin: 28px 0 12px; line-height: 1.4; }
-        .profile-markdown h3 { font-family: var(--font-heading); font-size: 16px; font-weight: 500; color: var(--bark); margin: 20px 0 8px; line-height: 1.4; }
+        .profile-markdown h1 { font-family: var(--font-display); font-size: var(--text-h2); font-weight: 600; color: var(--ink); margin: 32px 0 16px; line-height: 1.3; }
+        .profile-markdown h2 { font-family: var(--font-heading); font-size: var(--text-title); font-weight: 500; color: var(--ink); margin: 28px 0 12px; line-height: 1.4; }
+        .profile-markdown h3 { font-family: var(--font-heading); font-size: var(--text-body); font-weight: 500; color: var(--bark); margin: 20px 0 8px; line-height: 1.4; }
         .profile-markdown p { margin: 0 0 14px; }
         .profile-markdown ul, .profile-markdown ol { margin: 0 0 14px; padding-left: 24px; }
         .profile-markdown li { margin-bottom: 4px; }
@@ -78,7 +78,7 @@ export function ProfileView() {
       `}</style>
       <MainHeader title="Psychological Profile">
         {profile && (
-          <span data-testid="profile-selected-line" style={{ fontFamily: 'var(--font-ui)', fontSize: 11.5, color: 'var(--sage)' }}>
+          <span data-testid="profile-selected-line" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)' }}>
             Selected: {new Date(profile.createdAt ?? profile.updatedAt).toLocaleDateString()} · {profile.entriesAnalyzed} entries · {describeScope(profile.scope)}
           </span>
         )}
@@ -114,7 +114,7 @@ export function ProfileView() {
         {ready && !generating && (
           <div
             data-testid="scope-count"
-            style={{ maxWidth: 760, margin: '0 auto 12px', width: '100%', fontFamily: 'var(--font-ui)', fontSize: 12.5, color: 'var(--sage)' }}
+            style={{ maxWidth: 760, margin: '0 auto 12px', width: '100%', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)' }}
           >
             Next generation uses {inScope} of {indexedTotal} indexed {indexedTotal === 1 ? 'entry' : 'entries'} ({describeScope(scope)}).
             {' '}<Link to="/insights" style={{ color: 'var(--bark)', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 3 }}><TrendingUp size={12} />Charts are in Insights</Link>
@@ -125,7 +125,7 @@ export function ProfileView() {
             data-testid="stale-index-hint"
             style={{
               maxWidth: 760, margin: '0 auto 20px', width: '100%',
-              fontFamily: 'var(--font-ui)', fontSize: 12.5, color: 'var(--sage)',
+              fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)',
               padding: '8px 12px', background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
             }}
           >
@@ -145,7 +145,7 @@ export function ProfileView() {
               className="profile-markdown"
               style={{
                 fontFamily: 'var(--font-body)',
-                fontSize: 15,
+                fontSize: 'var(--text-ui)',
                 lineHeight: 1.8,
                 color: 'var(--manuscript)',
                 maxWidth: 760,
@@ -156,13 +156,13 @@ export function ProfileView() {
           ) : (
             <>
               {/* Summary */}
-              <div style={{ fontFamily: 'var(--font-heading)', fontSize: 20, fontWeight: 500, color: 'var(--ink)', marginBottom: 16 }}>
+              <div style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--text-title)', fontWeight: 500, color: 'var(--ink)', marginBottom: 16 }}>
                 Summary
               </div>
               <div
                 style={{
                   fontFamily: 'var(--font-agent)',
-                  fontSize: 16,
+                  fontSize: 'var(--text-body)',
                   lineHeight: 1.8,
                   color: 'var(--manuscript)',
                   padding: '22px 26px',
@@ -186,7 +186,7 @@ export function ProfileView() {
                         key={theme.theme}
                         style={{
                           fontFamily: 'var(--font-ui)',
-                          fontSize: 13.5,
+                          fontSize: 'var(--text-label)',
                           padding: '5px 13px',
                           background: i < 2 ? 'var(--bark)' : 'var(--warm-cream)',
                           border: i < 2 ? '1px solid var(--bark)' : '1px solid var(--stone)',
@@ -209,7 +209,7 @@ export function ProfileView() {
                 <ProfileSection title="Strengths">
                   <ul className="flex flex-col gap-2" style={{ listStyle: 'none', padding: 0 }}>
                     {profile!.strengths.map((s) => (
-                      <li key={s} className="flex items-start gap-2" style={{ fontFamily: 'var(--font-body)', fontSize: 16, color: 'var(--manuscript)', lineHeight: 1.6 }}>
+                      <li key={s} className="flex items-start gap-2" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-body)', color: 'var(--manuscript)', lineHeight: 1.6 }}>
                         <span style={{ color: 'var(--gentle-green)', marginTop: 2 }}>●</span>
                         {s}
                       </li>
@@ -227,7 +227,7 @@ export function ProfileView() {
                         key={p.pattern}
                         style={{
                           fontFamily: 'var(--font-agent)',
-                          fontSize: 14,
+                          fontSize: 'var(--text-ui)',
                           color: 'var(--bark)',
                           padding: '14px 18px',
                           background: 'rgba(139, 115, 85, 0.06)',
@@ -242,7 +242,7 @@ export function ProfileView() {
                             fontFamily: 'var(--font-ui)',
                             fontWeight: 600,
                             textTransform: 'uppercase',
-                            fontSize: 10,
+                            fontSize: 'var(--text-meta)',
                             letterSpacing: '0.06em',
                             display: 'block',
                             marginBottom: 3,
@@ -263,7 +263,7 @@ export function ProfileView() {
                 <ProfileSection title="Framework Insights">
                   <ul className="flex flex-col gap-2" style={{ listStyle: 'none', padding: 0 }}>
                     {profile!.frameworkInsights.map((f) => (
-                      <li key={f} className="flex items-start gap-2" style={{ fontFamily: 'var(--font-body)', fontSize: 16, color: 'var(--manuscript)', lineHeight: 1.6 }}>
+                      <li key={f} className="flex items-start gap-2" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-body)', color: 'var(--manuscript)', lineHeight: 1.6 }}>
                         <span style={{ color: 'var(--dusk-blue)', marginTop: 2 }}>●</span>
                         {f}
                       </li>
@@ -277,7 +277,7 @@ export function ProfileView() {
                 <ProfileSection title="Growth Areas">
                   <ul className="flex flex-col gap-2" style={{ listStyle: 'none', padding: 0 }}>
                     {profile!.growthAreas.map((g) => (
-                      <li key={g} className="flex items-start gap-2" style={{ fontFamily: 'var(--font-body)', fontSize: 16, color: 'var(--manuscript)', lineHeight: 1.6 }}>
+                      <li key={g} className="flex items-start gap-2" style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-body)', color: 'var(--manuscript)', lineHeight: 1.6 }}>
                         <span style={{ color: 'var(--amber)', marginTop: 2 }}>●</span>
                         {g}
                       </li>

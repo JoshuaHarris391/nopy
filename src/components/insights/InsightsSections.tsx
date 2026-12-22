@@ -36,12 +36,12 @@ export function MoodDistribution({ summary }: { summary: WindowSummary }) {
   return (
     <div className="flex flex-col gap-2" data-testid="mood-distribution">
       {summary.distribution.map((item) => (
-        <div key={item.label} className="flex items-center gap-3" style={{ fontFamily: 'var(--font-ui)', fontSize: 13.5 }}>
+        <div key={item.label} className="flex items-center gap-3" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)' }}>
           <span style={{ width: 90, color: 'var(--manuscript)', flexShrink: 0, textTransform: 'capitalize' }}>{item.label}</span>
           <div style={{ flex: 1, height: 8, background: 'var(--warm-cream)', borderRadius: 4, overflow: 'hidden' }}>
             <div style={{ width: `${item.percentage}%`, height: '100%', background: item.color, borderRadius: 4, transition: 'width 0.4s ease' }} />
           </div>
-          <span style={{ width: 36, textAlign: 'right', color: 'var(--sage)', fontSize: 13.5 }}>{item.percentage}%</span>
+          <span style={{ width: 36, textAlign: 'right', color: 'var(--sage)', fontSize: 'var(--text-label)' }}>{item.percentage}%</span>
         </div>
       ))}
     </div>
@@ -161,13 +161,13 @@ const FLAG_STYLE: Record<'monitor' | 'concern', React.CSSProperties> = {
 export function SafetyTable({ rows }: { rows: SafetyRow[] }) {
   if (rows.length === 0) return null
   return (
-    <table data-testid="safety-table" style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'var(--font-ui)', fontSize: 13.5 }}>
+    <table data-testid="safety-table" style={{ width: '100%', borderCollapse: 'collapse', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)' }}>
       <tbody>
         {rows.map((r) => (
           <tr key={r.entryId} style={{ borderTop: '1px solid rgba(212, 201, 184, 0.35)' }}>
             <td style={{ padding: '8px 6px 8px 0', color: 'var(--sage)', whiteSpace: 'nowrap' }}>{r.date}</td>
             <td style={{ padding: '8px 6px' }}>
-              <span style={{ ...FLAG_STYLE[r.flag], fontSize: 11, padding: '1px 7px', borderRadius: 10 }}>{r.flag}</span>
+              <span style={{ ...FLAG_STYLE[r.flag], fontSize: 'var(--text-meta)', padding: '1px 7px', borderRadius: 10 }}>{r.flag}</span>
             </td>
             <td style={{ padding: '8px 6px', color: 'var(--manuscript)' }}>
               <Link to={`/journal/${r.entryId}`} style={{ color: 'var(--ink)', fontWeight: 500 }}>{r.title}</Link>
@@ -193,7 +193,7 @@ export function CoverageHint({ summary }: { summary: WindowSummary }) {
     <div
       data-testid="coverage-hint"
       style={{
-        fontFamily: 'var(--font-ui)', fontSize: 12.5, color: 'var(--sage)', marginBottom: 20,
+        fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)', marginBottom: 20,
         padding: '8px 12px', background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
       }}
     >

@@ -19,7 +19,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
           isAgent
             ? {
                 fontFamily: 'var(--font-body)',
-                fontSize: 20,
+                fontSize: 'var(--text-body)',
                 lineHeight: 1.8,
                 color: 'var(--manuscript)',
                 fontWeight: 400,
@@ -29,7 +29,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
                 borderRadius: 8,
                 padding: '20px 24px',
                 fontFamily: 'var(--font-body)',
-                fontSize: 18,
+                fontSize: 'var(--text-body)',
                 lineHeight: 1.7,
                 color: 'var(--ink)',
               }
@@ -42,7 +42,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
       <div
         style={{
           fontFamily: 'var(--font-ui)',
-          fontSize: 10.5,
+          fontSize: 'var(--text-meta)',
           color: 'var(--stone)',
           marginTop: 6,
         }}

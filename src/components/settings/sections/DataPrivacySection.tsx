@@ -8,7 +8,7 @@ import { hasFileSystem, pickJournalDirectory, grantFsScope, slugify } from '../.
 import { switchJournal as runJournalSwitch } from '../../../services/journalSwitch'
 
 const buttonStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-ui)', fontSize: 12, padding: '6px 12px',
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', padding: '6px 12px',
   border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
   background: 'transparent', color: 'var(--ink)',
   transition: 'all var(--transition-gentle)',
@@ -89,7 +89,7 @@ export function DataPrivacySection() {
       )}
 
       {status && (
-        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--gentle-green)', padding: '8px 0' }}>
+        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--gentle-green)', padding: '8px 0' }}>
           {status}
         </div>
       )}

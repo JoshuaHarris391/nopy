@@ -35,7 +35,7 @@ export interface ChartFrameProps {
   children: (s: Scales) => ReactNode
 }
 
-const AXIS_FONT = { fill: 'var(--sage)', fontSize: 10, fontFamily: 'var(--font-ui)' } as const
+const AXIS_FONT = { fill: 'var(--sage)', fontSize: 12, fontFamily: 'var(--font-ui)' } as const
 
 export function ChartFrame({ id, domain, yTicks, yFormat, xTicks = [], ariaLabel, empty, height = CHART_H, leftPad = 40, children }: ChartFrameProps) {
   const pad = { top: 16, right: 16, bottom: 28, left: leftPad }
@@ -69,7 +69,7 @@ export function ChartFrame({ id, domain, yTicks, yFormat, xTicks = [], ariaLabel
         <text key={i} x={scales.xFrac(t.frac)} y={height - 6} textAnchor="middle" {...AXIS_FONT}>{t.label}</text>
       ))}
       {empty ? (
-        <text data-testid="chart-empty" x={plot.left + plot.width / 2} y={plot.top + plot.height / 2} textAnchor="middle" fill="var(--sage)" fontSize={13} fontFamily="var(--font-ui)">
+        <text data-testid="chart-empty" x={plot.left + plot.width / 2} y={plot.top + plot.height / 2} textAnchor="middle" fill="var(--sage)" fontSize={12} fontFamily="var(--font-ui)">
           {empty}
         </text>
       ) : children(scales)}

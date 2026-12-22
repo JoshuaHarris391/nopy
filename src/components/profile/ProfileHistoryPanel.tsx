@@ -7,7 +7,7 @@ import { ConfirmDialog } from '../ui/ConfirmDialog'
 import type { ProfileVersionMeta } from '../../types/profile'
 
 const pill: React.CSSProperties = {
-  fontFamily: 'var(--font-ui)', fontSize: 10.5, padding: '1px 7px', borderRadius: 10,
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', padding: '1px 7px', borderRadius: 10,
   background: 'var(--warm-cream)', border: '1px solid rgba(212, 201, 184, 0.6)', color: 'var(--bark)', whiteSpace: 'nowrap',
 }
 
@@ -42,11 +42,11 @@ export function ProfileHistoryPanel() {
         style={{
           width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
-          padding: '8px 12px', cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--ink)',
+          padding: '8px 12px', cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)',
         }}
       >
         <span>Generated profiles ({versions.length})</span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--sage)', fontSize: 12 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--sage)', fontSize: 'var(--text-meta)' }}>
           The selected profile feeds Context and Chat
           <ChevronDown size={16} style={{ transition: 'transform 200ms ease-out', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }} />
         </span>
@@ -65,7 +65,7 @@ export function ProfileHistoryPanel() {
                 style={{
                   padding: '10px 12px', borderTop: '1px solid rgba(212, 201, 184, 0.35)',
                   background: selected ? 'rgba(91, 127, 94, 0.08)' : 'transparent',
-                  fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--manuscript)',
+                  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--manuscript)',
                 }}
               >
                 <span style={{ fontWeight: 500, color: 'var(--ink)', minWidth: 150 }}>
@@ -87,7 +87,7 @@ export function ProfileHistoryPanel() {
                       data-testid="history-use"
                       disabled={generating}
                       onClick={() => selectVersion(v.id)}
-                      style={{ ...pill, cursor: generating ? 'not-allowed' : 'pointer', padding: '3px 10px', fontSize: 12 }}
+                      style={{ ...pill, cursor: generating ? 'not-allowed' : 'pointer', padding: '3px 10px', fontSize: 'var(--text-meta)' }}
                     >
                       Use
                     </button>

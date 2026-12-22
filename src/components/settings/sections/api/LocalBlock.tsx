@@ -9,7 +9,7 @@ import { LocalOnboardingCard } from './LocalOnboardingCard'
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '9px 13px',
   border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
-  fontFamily: 'var(--font-mono)', fontSize: 12.5,
+  fontFamily: 'var(--font-mono)', fontSize: 'var(--text-label)',
   color: 'var(--ink)', background: 'var(--warm-cream)',
   outline: 'none', transition: 'border-color var(--transition-gentle)',
 }
@@ -17,7 +17,7 @@ const inputStyle: React.CSSProperties = {
 const selectStyle: React.CSSProperties = {
   ...inputStyle,
   fontFamily: 'var(--font-ui)',
-  fontSize: 13,
+  fontSize: 'var(--text-label)',
   cursor: 'pointer',
   width: 280,
 }
@@ -254,7 +254,7 @@ export function LocalBlock() {
         >
           <span
             style={{
-              fontFamily: 'var(--font-mono)', fontSize: 12.5,
+              fontFamily: 'var(--font-mono)', fontSize: 'var(--text-label)',
               color: ctxWarning ? 'var(--soft-coral)' : 'var(--ink)',
               fontWeight: ctxWarning ? 600 : 400,
             }}

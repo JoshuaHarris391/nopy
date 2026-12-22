@@ -38,7 +38,7 @@ export function ProviderToggle() {
             onClick={() => setProvider(value)}
             className="flex items-center gap-1.5 cursor-pointer"
             style={{
-              fontFamily: 'var(--font-ui)', fontSize: 12, padding: '6px 14px',
+              fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', padding: '6px 14px',
               border: 'none',
               borderLeft: idx === 0 ? 'none' : '1px solid var(--stone)',
               background: active ? 'var(--forest)' : 'transparent',

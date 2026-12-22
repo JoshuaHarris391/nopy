@@ -32,7 +32,7 @@ export function ChartLegend({ items, hidden, onToggle }: ChartLegendProps) {
         )
         const style: React.CSSProperties = {
           display: 'inline-flex', alignItems: 'center', gap: 6,
-          fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--manuscript)',
+          fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--manuscript)',
           textDecoration: off ? 'line-through' : 'none', opacity: off ? 0.6 : 1,
         }
         return onToggle ? (

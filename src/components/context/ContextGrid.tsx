@@ -72,7 +72,7 @@ function NewNoteTile({ onClick }: { onClick: () => void }) {
       onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--stone)'; e.currentTarget.style.color = 'var(--sage)' }}
     >
       <Plus size={22} strokeWidth={1.8} />
-      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 13, fontWeight: 500 }}>New note</span>
+      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', fontWeight: 500 }}>New note</span>
     </button>
   )
 }

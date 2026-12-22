@@ -25,10 +25,10 @@ export function ApiKeyField({
 
   return (
     <div style={{ marginBottom: 16 }}>
-      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 14, color: 'var(--manuscript)', marginBottom: 4 }}>
+      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--manuscript)', marginBottom: 4 }}>
         {label}
       </div>
-      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)', marginBottom: 8 }}>
+      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)', marginBottom: 8 }}>
         {description}
       </div>
       <div className="relative">
@@ -41,7 +41,7 @@ export function ApiKeyField({
           style={{
             width: '100%', padding: '9px 40px 9px 13px',
             border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
-            fontFamily: 'var(--font-mono)', fontSize: 12.5,
+            fontFamily: 'var(--font-mono)', fontSize: 'var(--text-label)',
             color: 'var(--ink)', background: 'var(--warm-cream)',
             outline: 'none', transition: 'border-color var(--transition-gentle)',
           }}

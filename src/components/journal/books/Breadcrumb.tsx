@@ -7,7 +7,7 @@ export interface Crumb {
 }
 
 const crumbFont: React.CSSProperties = {
-  fontFamily: 'var(--font-display)', fontSize: 20, letterSpacing: '-0.01em', lineHeight: 1,
+  fontFamily: 'var(--font-display)', fontSize: 'var(--text-title)', letterSpacing: '-0.01em', lineHeight: 1,
 }
 
 /**

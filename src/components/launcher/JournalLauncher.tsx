@@ -231,7 +231,7 @@ export function JournalLauncher({ onChosen }: JournalLauncherProps) {
               style={inputStyle}
             />
             {slug && (
-              <p style={{ ...bodyStyle, fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--icon-muted)' }}>
+              <p style={{ ...bodyStyle, fontFamily: 'var(--font-mono)', fontSize: 'var(--text-meta)', color: 'var(--icon-muted)' }}>
                 Folder: {slug}
               </p>
             )}
@@ -299,7 +299,7 @@ function PickerView({ headingId, recents, missing, highlightedPath, busy, onOpen
   return (
     <div className="flex flex-col" style={{ gap: 18 }}>
       <div className="flex flex-col" style={{ gap: 6, textAlign: 'center' }}>
-        <h2 id={headingId} style={{ ...headingStyle, fontFamily: 'var(--font-title)', fontSize: 26 }}>
+        <h2 id={headingId} style={{ ...headingStyle, fontFamily: 'var(--font-title)', fontSize: 'var(--text-h2)' }}>
           {hasRecents ? 'Open a journal' : 'Welcome to nopy'}
         </h2>
         <p style={bodyStyle}>
@@ -332,12 +332,12 @@ function PickerView({ headingId, recents, missing, highlightedPath, busy, onOpen
                 >
                   <BookOpen size={16} strokeWidth={1.8} style={{ flexShrink: 0, color: 'var(--forest)' }} />
                   <span className="flex flex-col" style={{ minWidth: 0, gap: 1 }}>
-                    <span style={{ fontFamily: 'var(--font-ui)', fontSize: 14, color: 'var(--ink)', fontWeight: 500 }}>
+                    <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--ink)', fontWeight: 500 }}>
                       {j.name}
                     </span>
                     <span
                       style={{
-                        fontFamily: 'var(--font-mono)', fontSize: 11,
+                        fontFamily: 'var(--font-mono)', fontSize: 'var(--text-meta)',
                         color: isMissing ? 'var(--soft-coral)' : 'var(--icon-muted)',
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                       }}
@@ -377,7 +377,7 @@ function PickerView({ headingId, recents, missing, highlightedPath, busy, onOpen
 
 function ErrorRow({ message }: { message: string }) {
   return (
-    <div className="flex items-center" style={{ gap: 8, color: 'var(--soft-coral)', fontFamily: 'var(--font-ui)', fontSize: 13 }}>
+    <div className="flex items-center" style={{ gap: 8, color: 'var(--soft-coral)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)' }}>
       <AlertTriangle size={15} strokeWidth={1.8} style={{ flexShrink: 0 }} />
       <span>{message}</span>
     </div>
@@ -385,27 +385,27 @@ function ErrorRow({ message }: { message: string }) {
 }
 
 const headingStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 600, color: 'var(--ink)', margin: 0,
+  fontFamily: 'var(--font-display)', fontSize: 'var(--text-title)', fontWeight: 600, color: 'var(--ink)', margin: 0,
 }
 
 const bodyStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-ui)', fontSize: 14, color: 'var(--manuscript)', lineHeight: 1.6, margin: 0,
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--manuscript)', lineHeight: 1.6, margin: 0,
 }
 
 const inputStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-ui)', fontSize: 14, padding: '8px 12px',
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', padding: '8px 12px',
   border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
   background: 'var(--warm-cream)', color: 'var(--ink)', outline: 'none',
 }
 
 const pathPreviewStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--ink)',
+  fontFamily: 'var(--font-mono)', fontSize: 'var(--text-meta)', color: 'var(--ink)',
   background: 'var(--warm-cream)', border: '1px solid var(--stone)',
   borderRadius: 'var(--radius-sm)', padding: '8px 12px', margin: 0,
   overflowWrap: 'anywhere',
 }
 
 const linkButtonStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--forest)',
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--forest)',
   background: 'transparent', border: 'none', padding: 0, textAlign: 'left', alignSelf: 'flex-start',
 }

@@ -100,7 +100,7 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
         aria-label="Edit entry date and time"
         onClick={() => setOpen((o) => !o)}
         style={{
-          fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)',
+          fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)',
           background: 'transparent', border: 'none', padding: 0,
           cursor: 'pointer', textAlign: 'left',
           transition: 'color var(--transition-gentle)',
@@ -147,7 +147,7 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
           >
             <label
               htmlFor="entry-time"
-              style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)' }}
+              style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)' }}
             >
               Time
             </label>
@@ -158,7 +158,7 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
               value={format(date, 'HH:mm')}
               onChange={(e) => commitTime(e.target.value)}
               style={{
-                fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--ink)',
+                fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)',
                 background: 'transparent', border: '1px solid var(--stone)',
                 borderRadius: 'var(--radius-sm)', padding: '4px 8px',
                 colorScheme: 'light dark', outline: 'none',

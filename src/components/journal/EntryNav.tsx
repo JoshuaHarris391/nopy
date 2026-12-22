@@ -33,7 +33,7 @@ export function EntryNav({ prev, next, location, disabled = false, onPrev, onNex
           title="Open this month"
           className="nopy-focus no-underline"
           style={{
-            fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 500, color: 'var(--sage)',
+            fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500, color: 'var(--sage)',
             padding: '4px 8px', minWidth: 64, textAlign: 'center', borderRadius: 'var(--radius-sm)',
             transition: 'color var(--transition-fast)',
           }}

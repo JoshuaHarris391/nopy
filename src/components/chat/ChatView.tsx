@@ -129,14 +129,14 @@ export function ChatView() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <MainHeader title="Chat">
           {activeSession && (
-            <span style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)' }}>
+            <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)' }}>
               {activeSession.messages.length} messages
             </span>
           )}
           {showTokenUsage && activeSession?.usage && (
             <span
               title={`Estimated tokens billed for this conversation, cache-adjusted (reads ~0.1×, writes ~1.25×). Raw: ${usageBreakdown(activeSession.usage)}`}
-              style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)' }}
+              style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)' }}
             >
               {formatUsage(activeSession.usage)}
             </span>

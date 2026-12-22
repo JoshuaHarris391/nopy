@@ -10,7 +10,7 @@ interface IndexLimitInputProps {
 const inputStyle: React.CSSProperties = {
   width: 72, padding: '6px 10px',
   border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
-  fontFamily: 'var(--font-ui)', fontSize: 13,
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)',
   color: 'var(--ink)', background: 'var(--warm-cream)', outline: 'none',
 }
 
@@ -54,7 +54,7 @@ export function IndexLimitInput({ value, onChange }: IndexLimitInputProps) {
       />
       <label
         className="flex items-center"
-        style={{ gap: 6, fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--ink)', cursor: 'pointer' }}
+        style={{ gap: 6, fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)', cursor: 'pointer' }}
       >
         <input
           type="checkbox"

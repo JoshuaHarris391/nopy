@@ -14,7 +14,7 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
       <h3
         style={{
           fontFamily: 'var(--font-display)',
-          fontSize: 18,
+          fontSize: 'var(--text-body)',
           fontWeight: 500,
           color: 'var(--ink)',
           marginBottom: 8,
@@ -25,7 +25,7 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
       <p
         style={{
           fontFamily: 'var(--font-ui)',
-          fontSize: 14,
+          fontSize: 'var(--text-ui)',
           color: 'var(--sage)',
           maxWidth: 320,
           marginBottom: action ? 20 : 0,
