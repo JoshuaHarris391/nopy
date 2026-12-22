@@ -25,7 +25,7 @@ export function ApiSection() {
   const setJournalIndexLimit = useSettingsStore((s) => s.setJournalIndexLimit)
 
   return (
-    <SettingsSection title="AI Provider">
+    <SettingsSection id="provider" title="AI Provider">
       <div style={{ marginBottom: 12 }}>
         <ProviderToggle />
       </div>

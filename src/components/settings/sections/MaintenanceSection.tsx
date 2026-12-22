@@ -78,7 +78,7 @@ export function MaintenanceSection() {
   const named = needing.slice(0, 3).map((t) => `"${t || 'Untitled'}"`).join(', ') + (needing.length > 3 ? ` and ${needing.length - 3} more` : '')
 
   return (
-    <SettingsSection title="Maintenance">
+    <SettingsSection id="insights" title="Maintenance">
       <SettingsRow
         label="Profile generation"
         description="Incremental revises the selected profile with new entries only (cheaper, faster). Full rewrites it from every entry in scope (slower, costs more). Also set from the Profile page." 

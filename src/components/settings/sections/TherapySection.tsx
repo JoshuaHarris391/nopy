@@ -10,7 +10,7 @@ export function TherapySection() {
   const current = THERAPIES[therapyType]
 
   return (
-    <SettingsSection title="Therapy">
+    <SettingsSection id="companion-style" title="Therapy">
       <SettingsRow
         label="Therapy Type"
         description={current?.description ?? 'Select the therapeutic frame used by the chat agent.'}

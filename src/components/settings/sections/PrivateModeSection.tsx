@@ -21,7 +21,7 @@ export function PrivateModeSection() {
   }
 
   return (
-    <SettingsSection title="Private mode">
+    <SettingsSection id="private-mode" title="Private mode">
       <div
         style={{
           display: 'flex',

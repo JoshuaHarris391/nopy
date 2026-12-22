@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { MainHeader } from '../ui/MainHeader'
 import { useRememberedScroll } from '../../hooks/usePageMemory'
+import { useSettingsAnchor } from './useSettingsAnchor'
 import { AppearanceSection } from './sections/AppearanceSection'
 import { PrivateModeSection } from './sections/PrivateModeSection'
 import { TherapySection } from './sections/TherapySection'
@@ -14,6 +15,7 @@ export function SettingsView() {
   const privateMode = useSettingsStore((s) => s.privateMode)
   const scrollRef = useRef<HTMLDivElement>(null)
   const { onScroll } = useRememberedScroll(scrollRef)
+  useSettingsAnchor(scrollRef)
 
   return (
     <>

@@ -61,7 +61,7 @@ export function DataPrivacySection() {
   }, [switchJournal, flashStatus])
 
   return (
-    <SettingsSection title="Data & Privacy">
+    <SettingsSection id="journal" title="Data & Privacy">
       <SettingsRow
         label="Journal"
         description={journalPath || (canPickDirectory ? 'Not set — entries stored in browser only' : 'Run the desktop app to save entries as local files')}
