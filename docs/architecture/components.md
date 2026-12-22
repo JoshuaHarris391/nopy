@@ -24,7 +24,7 @@ All shared presentational components live in `src/components/ui/`. These are sma
 | `MainHeader` | `MainHeader.tsx` | `title?`, `leading?` (replaces the title, e.g. a breadcrumb), `back?: { label, onBack }` (always show the arrow, run this), `hideBack?`, `children` (right-side actions) | Page-level header bar. Shows the back arrow itself on pages reached from inside content (see `navigationStore`) |
 | `BackButton` | `BackButton.tsx` | `label: string`, `onClick` | Icon-only `ArrowLeft` labelled "Back to {label}"; rendered by `MainHeader` |
 | `Tag` | `Tag.tsx` | `label: string` | Inline tag chip |
-| `MoodBar` | `MoodBar.tsx` | `value: number \| null`, `onChange: (v: number \| null) => void` | 10-segment mood picker |
+| `MoodBar` | `MoodBar.tsx` | `value: number \| null`, `onChange: (v: number \| null) => void` | Row of ten dots. Pressing the chosen one clears it (`null`). One Tab stop; arrow keys move focus without rating |
 | `ConfirmDialog` | `ConfirmDialog.tsx` | `open`, `title`, `body`, `confirmLabel`, `danger`, `onConfirm`, `onCancel` | Accessible confirmation modal with focus trap |
 | `SettingsRow` | `SettingsRow.tsx` | `label`, `description?`, `children` | "Label + description + control" row for settings |
 | `SettingsSection` | `SettingsSection.tsx` | `title`, `children` | Section wrapper with heading for settings |
