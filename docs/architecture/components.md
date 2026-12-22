@@ -45,6 +45,7 @@ All custom hooks live in `src/hooks/`. Each hook encapsulates a single reusable 
 | `useAutoResizeTextarea` | `useAutoResizeTextarea.ts` | `ref: RefObject<HTMLTextAreaElement>`, `content: string`, `fontSize: number` | `{ resize: () => void }` | Auto-resize a textarea to fit its content |
 | `useAnthropicModels` | `useAnthropicModels.ts` | `apiKey: string` | `{ models, loading }` | Fetch available Claude models for the settings model picker |
 | `useCancellableTask` | `useCancellableTask.ts` | `resultTimeout?: number` | `{ state, progress, result, error, run, abort }` | State machine for async tasks with AbortSignal support |
+| `useFold` | `useFold.ts` | `remembered: boolean`, `remember: (folded: boolean) => void` | `{ folded, setFolded, narrow }` | Fold a side panel: the writer's remembered choice in a wide window; folded at first below 1024px, where opening it is not remembered |
 | `useRememberedState` | `usePageMemory.ts` | `name: string`, `initial: T` | `[value, setValue]` | `useState` remembered per history entry, so history Back finds it and a fresh visit starts from `initial` |
 | `useRememberedScroll` | `usePageMemory.ts` | `ref: RefObject<HTMLElement>`, `ready?: boolean` | `{ onScroll }` | Restore a page's scroll container on Back (before paint, once `ready`); save on scroll and unmount |
 
