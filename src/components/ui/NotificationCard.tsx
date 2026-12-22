@@ -20,7 +20,7 @@ interface NotificationCardProps {
   onDismiss?: () => void
   /**
    * Renders a small spinning Loader2 icon next to the title. Used by
-   * AppShell's indexing + profile-gen cards so it's visually obvious
+   * NoticeStack's indexing + profile-gen cards so it's visually obvious
    * they're live work-in-progress (not a stale error or success message
    * stuck on screen).
    */
@@ -34,28 +34,22 @@ const ACCENT_COLOR: Record<NotificationAccent, string | null> = {
 }
 
 /**
- * Reusable card for the bottom-right notification stack rendered by
- * `AppShell`. Replaces the two near-identical inline divs that used to
- * live in AppShell.tsx for indexing + profile generation, and adds the
- * accent variants used by chat-error notifications. Same parchment +
- * stone visual language as before — neutral accent renders identically
- * to the old inline cards.
+ * One notice in the stack that `NoticeStack` shows under the page header.
+ * The stack's live regions announce it. While work is running only the title
+ * is announced: the counts change every few seconds and would never stop.
  */
 export function NotificationCard({ title, description, progress, accent = 'neutral', onDismiss, inProgress }: NotificationCardProps) {
   const accentColor = ACCENT_COLOR[accent]
   return (
     <div
-      role="status"
+      data-testid="notice"
       style={{
         background: 'var(--parchment)',
         border: '1px solid var(--stone)',
         borderLeft: accentColor ? `3px solid ${accentColor}` : '1px solid var(--stone)',
-        borderRadius: 'var(--radius-sm)',
-        padding: '14px 18px',
-        boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
-        minWidth: 280,
-        maxWidth: 340,
-        position: 'relative',
+        borderRadius: 'var(--radius-surface)',
+        padding: '12px 16px',
+        boxShadow: '0 2px 6px var(--shadow-warm-hover)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: description || progress ? 8 : 0 }}>
@@ -68,7 +62,7 @@ export function NotificationCard({ title, description, progress, accent = 'neutr
             aria-label="In progress"
           />
         )}
-        <div style={{ flex: 1, fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 600, color: 'var(--ink)' }}>
+        <div style={{ flex: 1, fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', fontWeight: 600, color: 'var(--ink)' }}>
           {title}
         </div>
         {onDismiss && (
@@ -76,8 +70,9 @@ export function NotificationCard({ title, description, progress, accent = 'neutr
             type="button"
             aria-label="Dismiss notification"
             onClick={onDismiss}
+            className="nopy-focus"
             style={{
-              background: 'none', border: 'none', padding: 2, cursor: 'pointer',
+              background: 'none', border: 'none', padding: 5, margin: '-5px -8px -5px 0', cursor: 'pointer',
               color: 'var(--sage)', display: 'inline-flex', alignItems: 'center',
               flex: '0 0 auto',
             }}
@@ -86,14 +81,16 @@ export function NotificationCard({ title, description, progress, accent = 'neutr
           </button>
         )}
       </div>
-      {description && (
-        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)', marginBottom: progress ? 8 : 0, lineHeight: 1.5 }}>
-          {description}
-        </div>
-      )}
-      {progress && (
-        <ProgressBar current={progress.current} total={progress.total} label={progress.label} />
-      )}
+      <div aria-live={inProgress ? 'off' : undefined}>
+        {description && (
+          <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)', marginBottom: progress ? 8 : 0, lineHeight: 1.5 }}>
+            {description}
+          </div>
+        )}
+        {progress && (
+          <ProgressBar current={progress.current} total={progress.total} label={progress.label} />
+        )}
+      </div>
     </div>
   )
 }
