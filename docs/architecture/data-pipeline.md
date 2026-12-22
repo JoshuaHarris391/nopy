@@ -72,7 +72,7 @@ Each file has a frontmatter block between `---` fences followed by the body. The
 
 **When the user types in the editor** → the EntryEditor saves 1.5 seconds after a pause, at least every 3 seconds while typing, and whenever the entry is left. A save calls `updateEntry()`, which updates in-memory state at once, then writes IndexedDB and the markdown file. See [Writing entries](#writing-entries).
 
-**When the user clicks "Update Index"** → unindexed entries are sent to the lightweight model one at a time, oldest first. Each response is parsed by a tolerant Zod schema, then checked locally (closed vocabularies, verbatim quotes, roster leakage, confidence floor) and repaired through up to three retries before the structured record is written into the entry's frontmatter. See [AI entry processing](#ai-entry-processing).
+**When the user clicks "Update Index"** → entries that were never indexed, have no usable record, or were rewritten since are sent to the lightweight model one at a time, oldest first. Each response is parsed by a tolerant Zod schema, then checked locally (closed vocabularies, verbatim quotes, roster leakage, confidence floor) and repaired through up to three retries before the structured record is written into the entry's frontmatter. See [AI entry processing](#ai-entry-processing).
 
 **When the user clicks "Generate Profile"** → the entries in the chosen **scope** run through a [six-phase pipeline](#profile-generation): index any never-indexed ones, compute local stats, compute a corpus report from the records, generate a summary profile (lightweight model), generate or revise the full clinical document (main model) from records only, then keep the result as a new version and select it. Raw entry text is never sent to the profile steps.
 
@@ -110,7 +110,7 @@ For the full disk I/O reference, see `docs/architecture/filesystem-layer.md`.
 
 ### What gets written
 
-`entryToMarkdown()` always writes `id`, `title`, `createdAt`, `updatedAt`, `tags`, `indexed` and `indexVersion`. `mood` (with `moodSource`), `summary`, `indexModel` and the nested `insight` record are written only when present. The one exception is a mood the writer cleared, written as `mood: null` with `moodSource: writer` so the next indexing run does not fill it in. For a v2-indexed entry `tags` holds the closed domains vocabulary; legacy entries keep their free-text tags until re-indexed.
+`entryToMarkdown()` always writes `id`, `title`, `createdAt`, `updatedAt`, `tags`, `indexed` and `indexVersion`. `mood` (with `moodSource`), `summary`, `indexModel`, `indexedHash` and the nested `insight` record are written only when present. The one exception is a mood the writer cleared, written as `mood: null` with `moodSource: writer` so the next indexing run does not fill it in. For a v2-indexed entry `tags` holds the closed domains vocabulary; legacy entries keep their free-text tags until re-indexed.
 
 ## Disk I/O
 
@@ -146,6 +146,7 @@ Disk I/O is owned entirely by `src/services/fs.ts`: entry writes (`saveEntryToDi
 | `indexed` | `boolean` (optional) | `false` |
 | `indexVersion` | `number` (optional) | derived on load, see above |
 | `indexModel` | `string \| null` (optional) | — |
+| `indexedHash` | `string \| null` (optional) | `null` when missing or unreadable; the entry then counts as current |
 | `insight` | `EntryInsightSchema \| null` (optional) | `null` on validation failure (`.catch`) |
 Every field is optional so that an empty frontmatter block (plain markdown imports) still parses successfully. UUID and ISO datetime formats are intentionally not enforced — legacy entries may have non-standard values, and `loadEntriesFromDisk` handles missing fields with its own fallbacks.
 
@@ -265,12 +266,12 @@ Disk wins on timestamp ties. External edits to a `.md` file are picked up on the
 
 ### AI entry processing
 
-When the user clicks "Update Index" (or Re-index on an entry, or "Re-index un-indexed entries" in Settings), the selected entries are sent to the lightweight model one at a time, oldest first:
+When the user clicks "Update Index" (or Re-index on an entry, or one of the two buttons in Settings), the [selected entries](#which-entries-an-update-covers) are sent to the lightweight model one at a time, oldest first:
 
 ```
 journalStore.processEntries(config, mode, onProgress, signal)
   └─ processAllEntries(entries, config, mode, onProgress, signal, { onRecord })
-       ├─ mode: 'unindexed' | 'stale' | 'needed' | 'all'
+       ├─ mode: 'needed' | 'unindexed' | 'all'
        └─ for each entry sequentially:
             hints = buildIndexHints(...)                 ← stated mood, people roster, recurring phrases
             processEntry(entry, config, signal, hints)
@@ -280,7 +281,7 @@ journalStore.processEntries(config, mode, onProgress, signal)
               └─ findRecordProblems(...) → repair retry (max 3)
             onRecord → journalStore.applyProcessedMetadata(this entry)
               ├─ writer's mood kept, cleared ones too; indexer mood refreshed
-              ├─ tags ← domains, summary, insight, indexVersion, indexModel
+              ├─ tags ← domains, summary, insight, indexVersion, indexModel, indexedHash
               ├─ IndexedDB write
               └─ disk write (frontmatter); the returned filename is stored in sourceFilename
 ```
@@ -290,6 +291,25 @@ Entries are processed **sequentially, not in parallel**, so the roster and recur
 Each entry is **saved as soon as its record comes back**, so a stopped run or a closed app keeps what was finished. A failure on one entry is recorded with its reason and the run continues; a provider error that would fail every entry (bad key, rate limit, no connection) stops the run. Nothing is swallowed: the outcome, including which entries failed and why, is shown to the writer. A record whose markdown file could not be written counts as a failure and is put in `lastError`, because the cache is rebuilt from disk when the journal is reopened.
 
 The full record shape, the hints, the guards and the repair loop are described in [`llm-pipeline.md`](llm-pipeline.md#entry-indexing).
+
+#### Which entries an update covers
+
+Updating is always something the writer asks for. The mode decides which entries a run reads:
+
+| Mode | Entries | Used by |
+|---|---|---|
+| `needed` | Every entry for which `needsInsight(entry)` is true | "Update Index", and "Re-index Un-indexed" in Settings |
+| `unindexed` | Entries that were never indexed | The first step of writing a profile |
+| `all` | Everything | "Force Update Index" in Settings |
+
+`needsInsight()` (`src/services/entryRecords.ts`) is true for an entry that has text and was never indexed, has a stale record (`isStaleIndex()`), or was rewritten since (`isInsightOutdated()`). Until such an entry is read again, its old record stays visible and in use.
+
+**The fingerprint.** `processEntry()` returns `indexedHash`, a short hash of the text it sent (`src/utils/contentHash.ts`), and it is stored with the record in memory and in the frontmatter. An entry is outdated when the hash of its text now is different. It is the hash of the text that was *sent*: if the writer typed more before the answer came back, the entry is outdated straight away.
+
+- Only the body counts. A change of title, mood or date does not, and neither does space at the end of a line or of the text.
+- An edit made in another program is caught on the next sync.
+- An entry with no fingerprint, because an older nopy indexed it or last saved it, counts as current.
+- The hash of an entry is worked out once per entry object and remembered, so asking about a whole journal is quick.
 
 #### Coercion rules
 

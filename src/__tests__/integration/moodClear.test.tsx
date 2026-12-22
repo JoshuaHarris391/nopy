@@ -71,7 +71,7 @@ describe('Rating the mood of an entry', () => {
 
     await useJournalStore.getState().applyProcessedMetadata(new Map([[ID, {
       mood: { value: 8, label: 'good' }, domains: ['work'], summary: 'A day at work.',
-      insight: makeInsight({ inferredMood: 8 }), indexModel: 'test',
+      insight: makeInsight({ inferredMood: 8 }), indexModel: 'test', indexedHash: 'test',
     }]]))
 
     expect(savedEntry()).toMatchObject({ mood: null, moodSource: 'writer', insight: { inferredMood: 8 } })

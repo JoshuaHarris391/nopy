@@ -28,6 +28,7 @@ function entryChanged(a: JournalEntry, b: JournalEntry): boolean {
     JSON.stringify(a.mood) !== JSON.stringify(b.mood) ||
     (a.moodSource ?? null) !== (b.moodSource ?? null) ||
     (a.indexVersion ?? 0) !== (b.indexVersion ?? 0) ||
+    (a.indexedHash ?? null) !== (b.indexedHash ?? null) ||
     JSON.stringify(a.insight ?? null) !== JSON.stringify(b.insight ?? null)
   )
 }
@@ -283,6 +284,7 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
         indexed: true,
         indexVersion: CURRENT_INDEX_VERSION,
         indexModel: meta.indexModel,
+        indexedHash: meta.indexedHash,
         updatedAt: now,
       }
     })

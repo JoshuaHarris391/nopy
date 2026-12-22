@@ -11,7 +11,7 @@ import type { LocalStatsSchema } from '../schemas/profile'
 import { EntryRecordCoercedSchema, CURRENT_INDEX_VERSION } from '../schemas/journal'
 import { ProfileResponseSchema } from '../schemas/profile'
 import {
-  finaliseRecord, buildIndexHints, isStaleIndex, fitRecordsToBudget, buildCorpusReport,
+  finaliseRecord, buildIndexHints, needsInsight, textFingerprint, fitRecordsToBudget, buildCorpusReport,
   type EntryRecord, type IndexHints, type CorpusReport,
 } from './entryRecords'
 import { estimateTokens } from '../utils/tokenEstimator'
@@ -20,17 +20,18 @@ import { entryTitle } from '../utils/entryTitle'
 /** One indexed entry's record plus the instrument that produced it. */
 export interface ProcessedEntry extends EntryRecord {
   indexModel: string
+  /** Fingerprint of the text that was sent, which the writer may have changed since. */
+  indexedHash: string
 }
 
 /** Which entries an indexing run should (re)process. */
-export type IndexRunMode = 'unindexed' | 'stale' | 'needed' | 'all'
+export type IndexRunMode = 'unindexed' | 'needed' | 'all'
 
 export function selectEntriesForIndexing(entries: JournalEntry[], mode: IndexRunMode): JournalEntry[] {
   switch (mode) {
     case 'unindexed': return entries.filter((e) => !e.indexed)
-    case 'stale': return entries.filter(isStaleIndex)
-    // Never indexed, or indexed without a usable record.
-    case 'needed': return entries.filter((e) => !e.indexed || isStaleIndex(e))
+    // Never indexed, indexed without a usable record, or rewritten since.
+    case 'needed': return entries.filter(needsInsight)
     case 'all': return entries
   }
 }
@@ -105,7 +106,7 @@ export async function processEntry(
       problems = findRecordProblems(record)
       if (problems.length === 0) {
         console.log('[entryProcessor] processEntry: parsed ok — mood:', record.mood.value, '/', record.mood.label, '| domains:', record.domains.join(','), '| quotes:', record.insight.quotes.length, '| people:', record.insight.people.length, '| safety:', record.insight.safety.flag, '| unclassified:', record.insight.unclassified.length)
-        return { ...record, indexModel: resolveModel(config, 'lightweight') }
+        return { ...record, indexModel: resolveModel(config, 'lightweight'), indexedHash: textFingerprint(entry) }
       }
       lastError = new Error(`Index record unusable after ${attempt + 1} attempt(s): ${problems.join('; ')}`)
     } catch (e) {

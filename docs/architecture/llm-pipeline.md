@@ -56,7 +56,7 @@ Indexing is the only place an entry's body is handed to a model. `processEntry()
 ```
 journalStore.processEntries(config, mode, onProgress, signal)
   └─ processAllEntries(entries, config, mode, onProgress, signal, { onRecord })
-       ├─ mode selects the batch: 'unindexed' | 'stale' | 'needed' (both) | 'all'
+       ├─ mode selects the batch: 'needed' | 'unindexed' | 'all'
        └─ for each entry, oldest first:
             hints = buildIndexHints(entries so far, entry)     ← roster, recurring phrases, stated mood
             processEntry(entry, config, signal, hints)
@@ -64,7 +64,7 @@ journalStore.processEntries(config, mode, onProgress, signal)
               ├─ parseLLMJson(response, EntryRecordCoercedSchema)   ← tolerant shape
               ├─ finaliseRecord(...)                                ← local guards (below)
               ├─ findRecordProblems(...)  → repair loop, up to 3 retries
-              └─ returns { mood, domains, summary, insight, indexModel }
+              └─ returns { mood, domains, summary, insight, indexModel, indexedHash }
             onRecord(entry.id, record)
               └─ journalStore.applyProcessedMetadata(...)           ← memory → IndexedDB → disk, for this entry
        returns { attempted, indexed, failed: [{ id, title, reason }] }
@@ -91,6 +91,7 @@ Each indexed entry stores, in its frontmatter (`src/schemas/journal.ts`, `EntryI
 | `insight.observations` | Up to three hedged hypotheses, each tagged `stated` or `inferred`. The only interpretive field. |
 | `insight.unclassified` | Raw terms that fit no vocabulary, kept for review rather than invented into a category. |
 | `indexVersion`, `indexModel` | Which schema/prompt version and which model produced the record. |
+| `indexedHash` | Fingerprint of the text the record was made from, so a later rewrite can be noticed. See [`data-pipeline.md`](./data-pipeline.md#which-entries-an-update-covers). |
 
 The system prompt (`buildEntryIndexSystemPrompt()` in `src/services/prompts/entryMetadata.ts`) interpolates every vocabulary from the zod enums, so the prompt cannot drift from what the parser accepts. It is byte-identical for every entry; per-entry material goes in the user message.
 

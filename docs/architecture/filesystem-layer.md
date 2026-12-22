@@ -54,6 +54,7 @@ mood:
 moodSource: writer
 summary: Argued with Maya about the move after she found the unopened contract; went quiet rather than answer.
 indexModel: <lightweight model id>
+indexedHash: 0a1b2c3d4e5f67
 insight:
   inferredMood: 4
   states:
@@ -85,7 +86,7 @@ After parsing, the raw object is validated by `FrontmatterEntrySchema` (`src/sch
 
 ### What gets written
 
-`entryToMarkdown()` always writes: `id`, `title`, `createdAt`, `updatedAt`, `tags`, `indexed`, `indexVersion`. `mood` (with `moodSource`), `summary`, `indexModel` and the nested `insight` record are written only when present, except that a mood the writer cleared is written as `mood: null` with `moodSource: writer`. The index therefore travels with the journal: copy the folder and the index comes with it, and a hand-edited frontmatter changes what the app sees on the next sync.
+`entryToMarkdown()` always writes: `id`, `title`, `createdAt`, `updatedAt`, `tags`, `indexed`, `indexVersion`. `mood` (with `moodSource`), `summary`, `indexModel`, `indexedHash` and the nested `insight` record are written only when present, except that a mood the writer cleared is written as `mood: null` with `moodSource: writer`. The index therefore travels with the journal: copy the folder and the index comes with it, and a hand-edited frontmatter changes what the app sees on the next sync.
 
 ---
 
@@ -97,7 +98,7 @@ After parsing, the raw object is validated by `FrontmatterEntrySchema` (`src/sch
 2. For each `.md` file, `readTextFile` loads the contents.
 3. `parseMarkdown()` splits the file into `{ frontmatter, content }` using the regex `/^---\n([\s\S]*?)\n---\n\n?([\s\S]*)$/` and `yaml.parse()`.
 4. `FrontmatterEntrySchema.safeParse(frontmatter)` validates. On failure, a warning is logged and the entry is treated as plain markdown (body preserved, metadata discarded).
-5. Missing fields get fallbacks: `id` → fresh UUID, `title` → the file name (only when the field is missing; an empty title stays empty), timestamps → date from filename or `now()`, `tags` → `[]`, `indexed` → `false`, `indexVersion` → `1` if indexed else `0`. An `insight` block that fails validation is dropped to `null` with a warning naming the file and the failing fields; the entry then shows as needing re-indexing.
+5. Missing fields get fallbacks: `id` → fresh UUID, `title` → the file name (only when the field is missing; an empty title stays empty), timestamps → date from filename or `now()`, `tags` → `[]`, `indexed` → `false`, `indexVersion` → `1` if indexed else `0`. An `insight` block that fails validation is dropped to `null` with a warning naming the file and the failing fields; the entry then shows as needing re-indexing. An `indexedHash` that is not text is dropped to `null`, and the entry counts as up to date.
 6. Result sorted by `createdAt` descending.
 
 **Plain markdown imports work transparently.** A `.md` file with no frontmatter passes the all-optional schema and gets assigned defaults.

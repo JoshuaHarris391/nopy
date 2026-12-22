@@ -39,6 +39,9 @@ export function entryToMarkdown(entry: JournalEntry): string {
   if (entry.indexModel) {
     frontmatter.indexModel = entry.indexModel
   }
+  if (entry.indexedHash) {
+    frontmatter.indexedHash = entry.indexedHash
+  }
   if (entry.insight) {
     frontmatter.insight = entry.insight
   }
@@ -331,6 +334,7 @@ export async function loadEntriesFromDisk(journalPath: string): Promise<JournalE
         // indexed one as the legacy summary-only shape (v1).
         indexVersion: hasFrontmatter ? (fm?.indexVersion ?? (fm?.indexed ? 1 : 0)) : 0,
         indexModel: hasFrontmatter ? (fm?.indexModel ?? null) : null,
+        indexedHash: hasFrontmatter ? (fm?.indexedHash ?? null) : null,
         sourceFilename: file.name,
       })
     } catch (e) {

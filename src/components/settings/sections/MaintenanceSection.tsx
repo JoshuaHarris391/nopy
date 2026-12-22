@@ -9,7 +9,7 @@ import { useSettingsStore, selectLlmConfig } from '../../../stores/settingsStore
 import { useJournalStore } from '../../../stores/journalStore'
 import { useIndexingStore } from '../../../stores/indexingStore'
 import { isLlmConfigured } from '../../../services/llm'
-import { isStaleIndex } from '../../../services/entryRecords'
+import { needsInsight } from '../../../services/entryRecords'
 import { entryTitle } from '../../../utils/entryTitle'
 import { selectStyle } from './styles'
 
@@ -61,7 +61,7 @@ export function MaintenanceSection() {
   const llmConfig = useSettingsStore(useShallow(selectLlmConfig))
   const profileGenerationMode = useSettingsStore((s) => s.profileGenerationMode)
   const setProfileGenerationMode = useSettingsStore((s) => s.setProfileGenerationMode)
-  const needing = useJournalStore(useShallow((s) => s.entries.filter((e) => !e.indexed || isStaleIndex(e)).map(entryTitle)))
+  const needing = useJournalStore(useShallow((s) => s.entries.filter(needsInsight).map(entryTitle)))
   const staleCount = needing.length
   const run = useIndexingStore((s) => s.run)
 

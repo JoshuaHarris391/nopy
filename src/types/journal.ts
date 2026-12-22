@@ -60,5 +60,11 @@ export interface JournalEntry {
   indexVersion?: number
   /** Model id that produced the index, for provenance. */
   indexModel?: string | null
+  /**
+   * Fingerprint of the text the record was made from (`utils/contentHash.ts`).
+   * Absent on entries indexed before it existed, which count as current. Ask
+   * `isInsightOutdated` rather than comparing it.
+   */
+  indexedHash?: string | null
   sourceFilename?: string // original filename on disk, used for overwriting/deleting
 }
