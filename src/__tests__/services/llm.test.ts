@@ -241,7 +241,7 @@ describe('streamChatResponse routing', () => {
     expect(veniceArgs[8]).toBe('session-42')
 
     await streamChatResponse(OPENAI, 'main', 'sys', [], 100, () => {}, () => {}, () => {}, 'session-42')
-    expect((openaiMocks.streamChatResponse.mock.calls[0] as unknown[]).length).toBe(8)
+    expect(openaiMocks.streamChatResponse.mock.calls[0]).not.toContain('session-42')
   })
 
   it('reports NO_MODEL_CONFIGURED via onError when openai + empty openaiModel', async () => {

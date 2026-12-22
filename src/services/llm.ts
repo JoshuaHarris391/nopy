@@ -217,6 +217,15 @@ export async function getResolvedModelLabel(config: LlmConfig, role: LlmModelRol
   }
 }
 
+/**
+ * One reply in a conversation, piece by piece.
+ *
+ * Aborting `signal` cancels the request, and nothing is reported after that:
+ * no words, no completion, no error. The providers do not agree on what a
+ * cancelled reply looks like. The OpenAI SDK ends the stream as if it had
+ * finished, the Anthropic SDK raises an event of its own, and a local server
+ * fails as if it could not be reached. Whoever aborts already knows.
+ */
 export async function streamChatResponse(
   config: LlmConfig,
   role: LlmModelRole,
@@ -232,7 +241,16 @@ export async function streamChatResponse(
    * the backend that already holds the cached prefix. Other providers ignore it.
    */
   promptCacheKey?: string,
+  signal?: AbortSignal,
 ): Promise<void> {
+  if (signal?.aborted) return
+  const unlessStopped = <A extends unknown[]>(report: (...args: A) => void) => (...args: A) => {
+    if (!signal?.aborted) report(...args)
+  }
+  onChunk = unlessStopped(onChunk)
+  onComplete = unlessStopped(onComplete)
+  onError = unlessStopped(onError)
+
   let model: string
   try {
     model = resolveModel(config, role)
@@ -243,24 +261,24 @@ export async function streamChatResponse(
   if (config.provider === 'local') {
     return localServer.streamChatResponse(
       config.localBaseUrl, model, system, messages, maxTokens,
-      onChunk, onComplete, onError,
+      onChunk, onComplete, onError, signal,
     )
   }
   if (config.provider === 'openai') {
     return openai.streamChatResponse(
       config.openaiApiKey, model, system, messages, maxTokens,
-      onChunk, onComplete, onError,
+      onChunk, onComplete, onError, signal,
     )
   }
   if (config.provider === 'venice') {
     return venice.streamChatResponse(
       config.veniceApiKey, model, system, messages, maxTokens,
-      onChunk, onComplete, onError, promptCacheKey,
+      onChunk, onComplete, onError, promptCacheKey, signal,
     )
   }
   return anthropic.streamChatResponse(
     config.apiKey, model, system, messages, maxTokens,
-    onChunk, onComplete, onError,
+    onChunk, onComplete, onError, signal,
   )
 }
 

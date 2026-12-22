@@ -1,17 +1,17 @@
 # 16 Replies
 
-**Status:** building. **Wave 3**, branch `feat/replies` into `ui-uplift`. Split from spec 10, which changes how the page looks and is built after this one.
+**Status:** built, ready for review. **Wave 3**, branch `feat/replies` into `ui-uplift`. Split from spec 10, which changes how the page looks and is built after this one.
 
 ## Progress
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. A reply stays in its own conversation | [ ] | |
-| 2. Private mode stops a reply, and nothing more is sent | [ ] | |
-| 3. A failed or stopped message can be sent again | [ ] | |
-| Docs updated | [ ] | |
-| "Done when" checked line by line | [ ] | |
-| Hand-over written | [ ] | |
+| 1. A reply stays in its own conversation | [x] | 5ad99a0 (tests), d32f4a5, 8d44e5e |
+| 2. Private mode stops a reply, and nothing more is sent | [x] | 7371e6d (tests), d51d7c1 |
+| 3. A failed or stopped message can be sent again | [x] | 87a934c |
+| Docs updated | [x] | with each step |
+| "Done when" checked line by line | [x] | |
+| Hand-over written | [x] | |
 
 ## Goal
 
@@ -82,4 +82,51 @@ Failing first for 1 and 2.
 
 ## Hand-over
 
-The builder writes this: choices made where the spec was silent, existing tests whose expectation changed and why, numbers from each check, and anything found and not fixed.
+### How it works
+
+- `chatStore` owns every reply, by conversation. `startReply()` adds the writer's message and an empty reply together and returns a `Reply` with a stop signal. `useChatSend` identifies the reply by that, never by what is open.
+- Changes to a stored conversation, and opening one, now run one at a time. A reply can finish in a conversation while it is being opened, and overlapping reads and writes would have lost it.
+- After a stop, `streamChatResponse` in `llm.ts` reports nothing more. This is needed: the OpenAI library, also used for Venice, ends a cancelled reply as if it were complete.
+
+### For spec 10
+
+- `needsReply(session)` from `chatStore` says when to offer "Try again"; `retry` from `useChatSend` does it.
+- On a message, `unfinished` is `'failed'` or `'stopped'`, and `error` is the text for the writer. `content` is only ever what the companion said.
+
+### Choices made where the spec was silent
+
+- A failed reply keeps the words that had arrived, with the error below. Before, the error replaced them.
+- A stopped reply with words says "This reply was cut short."
+- "Try again" is offered whenever the last message has no answer. That covers a reply stopped before its first word, an empty reply, and older conversations that end with the writer's message. It is hidden when no provider is set up.
+- Try again replaces a partly arrived reply straight away. If the new attempt gets nowhere, the earlier partial words are not brought back.
+- Pressing Try again is the only way to retry. Nothing is sent by itself.
+- If the writer writes something new after an unanswered message, both go to the provider as one message. Some local models refuse two in a row from the same side.
+- While a reply arrives, its conversation is saved every 5 seconds, which rewrites `chat.ndjson`, and once more when the window closes. A crash can lose about the last 7 seconds of a reply.
+- Closing the window now also writes any conversation changes still waiting for their 2 second delay.
+- v0.11 opens these files, and shows a reply that failed before its first word as an empty one. v0.11's own failed replies have no mark, so they stay as ordinary messages.
+
+### Also fixed
+
+A change made while `chat.ndjson` was being written was dropped from the file until the next change. Saving during replies would have made that common (1eb5ad4, bba0011).
+
+### Existing tests that changed
+
+- `chatStore.test.ts`: `addMessage` is gone, and the streaming actions take the reply they are for. The same behaviour is checked through `startReply`. Message counts are 2 where a lone message was added before, because a reply always comes with its question.
+- `llm.test.ts`: "forwards the routing hint to Venice only" checked that OpenAI got 8 arguments. It now gets a stop signal as well, so the test checks that the hint is not among them.
+- `anthropic.test.ts`: the stand-in stream accepts the `abort` event. No expectation changed.
+- `privateModeGuards.test.ts` is untouched.
+
+### Checks
+
+- `npx vitest run --maxWorkers=3`: 539 passed in 76 files. `npx tsc -b --noEmit` and `npx eslint src`: no problems.
+- `stopReply.test.ts` runs the real Anthropic and OpenAI libraries against a pretend connection, stopping before the first word, part-way, and as the last piece arrives, for all four providers.
+- In the running app, in a browser with a simulated disk and Anthropic connection: two replies at once; leaving and returning; deleting; switching journal (46 ms with a reply arriving); the real private mode switch during a reply and a title request; a message still being prepared; failing and trying again from an entry; opening a file saved part-way.
+- Failed, unanswered and stopped states looked at in light and dark at 1200 x 800 and 800 x 600.
+
+Not tried: the packaged Mac app, a real provider, OpenAI, Venice and LM Studio in the running app, LM Studio through Tauri's own connection, really quitting or crashing (the save that quitting triggers was called directly), and opening a new file in an actual v0.11.
+
+### Found and not fixed
+
+- Switching journal while the companion page is showing makes the page load the old journal's conversations once more. They are not shown or saved in the new journal, but their records stay in the app's own storage. This was there before.
+- A title that arrives after the writer has renamed the conversation replaces their title. This was there before.
+- The header says "1 messages" for a single message.

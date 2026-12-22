@@ -17,7 +17,7 @@ export function PrivateModeSection() {
 
   const toggle = () => {
     // Stop any index run or profile that is mid-flight so nothing else leaves
-    // the machine.
+    // the machine. chatStore watches the setting and stops replies itself.
     if (!on) {
       useIndexingStore.getState().abort()
       useProfileStore.getState().stopGenerating()

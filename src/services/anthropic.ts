@@ -89,17 +89,21 @@ export async function streamChatResponse(
   onChunk: (fullText: string) => void,
   onComplete: (fullText: string, usage?: ChatUsage) => void,
   onError: (error: Error) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   console.log('[anthropic] streamChatResponse: model', model, '| messages', messages.length, '| maxTokens', maxTokens)
   try {
     const client = getClient(apiKey)
     const cached = buildCachedRequest(system, messages)
-    const stream = client.messages.stream({
-      model,
-      max_tokens: maxTokens,
-      system: cached.system,
-      messages: cached.messages,
-    })
+    const stream = client.messages.stream(
+      {
+        model,
+        max_tokens: maxTokens,
+        system: cached.system,
+        messages: cached.messages,
+      },
+      { signal },
+    )
 
     let fullText = ''
 
@@ -135,6 +139,13 @@ export async function streamChatResponse(
 
     stream.on('error', (error) => {
       console.error('[anthropic] streamChatResponse: stream error —', error instanceof Error ? error.message : String(error))
+      onError(toLlmError(error))
+    })
+
+    // A cancelled request raises this instead of 'error', and an unhandled
+    // rejection when nobody listens.
+    stream.on('abort', (error) => {
+      console.log('[anthropic] streamChatResponse: stopped after', fullText.length, 'chars')
       onError(toLlmError(error))
     })
   } catch (error) {

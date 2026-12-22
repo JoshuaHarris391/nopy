@@ -102,7 +102,7 @@ export function ChatView() {
 
   const { scrollContainerRef, messagesEndRef, handleScroll, snapToBottom } = useChatScroll(activeSession?.messages)
 
-  const { handleSend, generatingTitleId } = useChatSend({
+  const { handleSend, retry, generatingTitleId } = useChatSend({
     llmConfig,
     ready,
     maxOutputTokens,
@@ -183,6 +183,7 @@ export function ChatView() {
           ready={ready}
           provider={llmConfig.provider}
           onNewSession={handleNewSession}
+          onRetry={retry}
           scrollContainerRef={scrollContainerRef}
           onScroll={handleScroll}
           messagesEndRef={messagesEndRef}

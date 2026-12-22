@@ -1,5 +1,6 @@
 import { MessageCircle } from 'lucide-react'
 import { ChatMessage } from './ChatMessage'
+import { needsReply } from '../../stores/chatStore'
 import type { ChatSession } from '../../types/chat'
 import type { LlmConfig } from '../../services/llm'
 
@@ -14,6 +15,7 @@ export function ChatMessageList({
   ready,
   provider,
   onNewSession,
+  onRetry,
   scrollContainerRef,
   onScroll,
   messagesEndRef,
@@ -22,6 +24,7 @@ export function ChatMessageList({
   ready: boolean
   provider: LlmConfig['provider']
   onNewSession: () => void
+  onRetry: () => void
   scrollContainerRef: React.RefObject<HTMLDivElement | null>
   onScroll: () => void
   messagesEndRef: React.RefObject<HTMLDivElement | null>
@@ -75,6 +78,20 @@ export function ChatMessageList({
                 <ChatMessage key={msg.id} message={msg} />
               ))}
             </div>
+            {ready && needsReply(session) && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="nopy-focus cursor-pointer"
+                style={{
+                  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', fontWeight: 500,
+                  marginTop: 12, padding: '6px 14px', borderRadius: 'var(--radius-sm)',
+                  background: 'transparent', color: 'var(--forest-text)', border: '1px solid var(--stone)',
+                }}
+              >
+                Try again
+              </button>
+            )}
             <div ref={messagesEndRef} />
           </>
         )}

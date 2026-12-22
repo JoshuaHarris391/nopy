@@ -136,21 +136,25 @@ export async function streamChatResponse(
   // the same backend, keeping the warm prefix cache alive. Optional — omitting
   // it only lowers the hit rate (requests may land on a cold server).
   promptCacheKey?: string,
+  signal?: AbortSignal,
 ): Promise<void> {
   console.log('[venice] streamChatResponse: model', model, '| messages', messages.length, '| maxTokens', maxTokens, '| cacheKey', promptCacheKey ? 'yes' : 'none')
   let fullText = ''
   try {
     const client = getClient(apiKey)
-    const stream = await client.chat.completions.create({
-      model,
-      messages: buildMessages(system, messages),
-      max_tokens: maxTokens,
-      stream: true,
-      // Ask for the trailing usage chunk; without it a streaming Venice reply
-      // carries no token/cache statistics at all.
-      stream_options: { include_usage: true },
-      ...(promptCacheKey ? { prompt_cache_key: promptCacheKey } : {}),
-    })
+    const stream = await client.chat.completions.create(
+      {
+        model,
+        messages: buildMessages(system, messages),
+        max_tokens: maxTokens,
+        stream: true,
+        // Ask for the trailing usage chunk; without it a streaming Venice reply
+        // carries no token/cache statistics at all.
+        stream_options: { include_usage: true },
+        ...(promptCacheKey ? { prompt_cache_key: promptCacheKey } : {}),
+      },
+      { signal },
+    )
     let usage: ChatUsage | undefined
     for await (const chunk of stream) {
       // The final chunk has empty `choices` and the whole request's usage.
@@ -161,6 +165,8 @@ export async function streamChatResponse(
         onChunk(fullText)
       }
     }
+    // The SDK ends a cancelled stream quietly, as if the reply were complete.
+    signal?.throwIfAborted()
     if (usage) {
       console.log(
         '[venice] streamChatResponse: cache —',

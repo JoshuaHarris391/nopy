@@ -363,7 +363,7 @@ describe('scheduleChatSave / flushChatSave', () => {
   it('debounces rapid scheduleChatSave calls into a single write', async () => {
     /**
      * The user typing in chat triggers many state mutations per second
-     * (addMessage, finalizeStreamingMessage, updateSessionTitle, etc.). Each
+     * (startReply, finalizeStreamingMessage, updateSessionTitle, etc.). Each
      * mutation calls scheduleChatSave. The 2-second debounce collapses the
      * burst into one disk write — without this, we'd hammer the disk on
      * every keystroke. The test pins the collapse behavior and confirms the
@@ -411,5 +411,35 @@ describe('scheduleChatSave / flushChatSave', () => {
 
     expect(vi.mocked(fsPlugin.writeTextFile)).toHaveBeenCalledTimes(1)
     expect(mockFs.files.get(NDJSON_PATH)).toContain('"id":"pending"')
+  })
+
+  it('keeps a change that arrives while the file is being written', async () => {
+    /**
+     * A conversation is saved every few seconds while a reply arrives, so the
+     * end of the reply can easily come while an earlier save is still writing.
+     * Finishing that write used to throw the newer change away, and the file
+     * kept half a reply until something else in the companion changed.
+     *
+     * Input: a save that takes a while; schedule a newer one before it ends;
+     * let both waits pass.
+     * Expected output: the file holds the newer conversation, and the two
+     * writes did not overlap.
+     */
+    vi.useFakeTimers()
+    let finishWriting = () => {}
+    vi.mocked(fsPlugin.writeTextFile).mockImplementationOnce(async (path, text) => {
+      await new Promise<void>((resolve) => { finishWriting = resolve })
+      mockFs.files.set(String(path), String(text))
+    })
+    scheduleChatSave([makeSession({ id: 'half-a-reply' })], JOURNAL)
+    await vi.advanceTimersByTimeAsync(2000)
+
+    scheduleChatSave([makeSession({ id: 'whole-reply' })], JOURNAL)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(vi.mocked(fsPlugin.writeTextFile)).toHaveBeenCalledTimes(1)
+    finishWriting()
+    await flushChatSave()
+
+    expect(mockFs.files.get(NDJSON_PATH)).toContain('"id":"whole-reply"')
   })
 })

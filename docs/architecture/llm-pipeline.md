@@ -9,6 +9,7 @@ How nopy uses Claude, OpenAI, Venice, or a local LM Studio model to index journa
 - [Entry indexing](#entry-indexing) — one structured record per entry, the only place raw text is read
 - [Profile generation](#profile-generation) — corpus report, record tiers, incremental revisions, versions
 - [Insights](#insights) — local time-series over the index, no model involved
+- [Private mode](#private-mode) — what turning it on stops
 - [Chat context assembly](#chat-context-assembly) — building the system prompt for conversations
 - [Therapy agent selection](#therapy-agent-selection) — swapping the chat agent's therapeutic frame (CBT, ACT, …)
 - [Shared utilities](#shared-utilities) — `parseLLMJson`, token limits, prompt templates
@@ -44,6 +45,8 @@ The dispatcher takes an `LlmConfig` slice from `settingsStore` and resolves a **
 Venice is OpenAI-compatible — same `{ model, messages, stream }` request and SSE response shape — so `src/services/venice.ts` is a thin specialisation of `src/services/openai.ts` that only pins the base URL (`https://api.venice.ai/api/v1`) and the provider-name error copy. Its dropdown merges a small curated model list into whatever the live `/models` response returns, so the supported models always appear even if the API listing omits them.
 
 **Prompt caching.** Anthropic caches only what we mark, so `anthropic.ts` places explicit `cache_control` breakpoints on the system block and the last message. Venice caches automatically for supported models and injects Anthropic's own markers server-side, so `venice.ts` needs no equivalent — it only sends `prompt_cache_key` (the chat session id, threaded through the dispatcher as an optional trailing argument) so the turns of one conversation keep landing on the backend that holds the warm prefix. Cached usage is read back the same way in both providers and accumulated onto `ChatSession.usage`: Venice requests set `stream_options: { include_usage: true }` and the trailing chunk's `usage` is mapped to `ChatUsage`, with `inputTokens` reduced to the *uncached* remainder because Venice (like OpenAI) reports `prompt_tokens` as a total that already includes cache reads and writes.
+
+**Stopping a reply.** `streamChatResponse` takes an `AbortSignal` as its last argument, after the Venice routing hint, and hands it to the provider. A signal that is already aborted sends nothing. After an abort the dispatcher reports nothing more: no text, no completion, no error. It has to be done there because the providers describe a cancelled reply differently: the OpenAI SDK, also used for Venice, ends the stream as if the reply were complete, the Anthropic SDK raises an `abort` event, and a local server fails as if it could not be reached. The other calls (`sendMessage`, `sendMessageStreaming`) also take a signal but report a cancelled request as an ordinary error, so their callers ask the signal, not the error.
 
 For the user-facing walk-through of local mode see [`local-llm-integration.md`](./local-llm-integration.md).
 
@@ -181,6 +184,21 @@ Each phase updates `phase` and `progress` for the UI, and `stopGenerating()` end
 
 ---
 
+## Private mode
+
+While private mode is on, nothing the writer has written is sent to a provider. Turning it on also ends what is under way:
+
+| Work | How it ends |
+|---|---|
+| A reply in a conversation, arriving or still being prepared | `chatStore` watches the setting and aborts it. Words that had arrived are kept and marked `unfinished: "stopped"`; a reply with none is removed. No error is shown. |
+| The request for a conversation's title | The same. The title is not used. |
+| One entry being indexed | `journalStore.reindexEntry` watches the setting |
+| An index run, or a profile being written | `PrivateModeSection` calls `indexingStore.abort()` and `profileStore.stopGenerating()` |
+
+New work is refused in the stores: `startReply`, `reindexEntry`, `processEntries` and `generateProfile`. Who owns a reply is described in [`state-management.md`](./state-management.md#chatstore).
+
+---
+
 ## Chat context assembly
 
 `assembleContext()` (`src/services/contextAssembler.ts`) builds the system prompt and message history for chat sessions. It is a **pure function** with clean ordering:
@@ -190,7 +208,7 @@ Each phase updates `phase` and `progress` for the UI, and `stopGenerating()` end
 3. **Journal index** — a markdown table of indexed entries (title, date, mood, tags, summary), capped by the `journalIndexLimit` setting. The structured `insight` record is not injected into chat.
 4. **Focused entry context** — if the user navigated to chat from a specific entry, that entry's full content is injected, as it reads when the message is sent (see [`data-pipeline.md`](./data-pipeline.md#conversations-and-their-entries)).
 5. **Session summary** — if the session has a rolling summary and the message count is high, the summary is prepended as synthetic user/assistant messages.
-6. **Message history** — the session's messages, truncated from the oldest when the token budget is exceeded.
+6. **Message history** — the session's messages, truncated from the oldest when the token budget is exceeded. A question that got no answer is followed by the writer's next one; `useChatSend` joins neighbours from the same side into one message, because some local models refuse two in a row.
 
 The function has explicit **token budgeting** — it estimates token usage and drops the oldest messages first when the history exceeds the budget. The token estimator is at `src/utils/tokenEstimator.ts`.
 
