@@ -5,6 +5,7 @@ The UI building blocks: shared primitives, custom hooks, and component organizat
 **Contents**
 
 - [UI primitives](#ui-primitives) — reusable components in `src/components/ui/`
+- [Page frame](#page-frame) — how a title and its content line up
 - [Custom hooks](#custom-hooks) — reusable logic in `src/hooks/`
 - [View components](#view-components) — page-level components
 - [Guidelines](#guidelines) — when to extract, how to size files
@@ -21,8 +22,9 @@ All shared presentational components live in `src/components/ui/`. These are sma
 | `MoodDot` | `MoodDot.tsx` | `value: number` | Colored circle indicating mood level |
 | `ProgressBar` | `ProgressBar.tsx` | `current: number`, `total: number` | Horizontal progress indicator |
 | `EmptyState` | `EmptyState.tsx` | `title: string`, `description: string` | Centered message for empty views |
-| `MainHeader` | `MainHeader.tsx` | `title?`, `leading?` (replaces the title, e.g. a breadcrumb), `back?: { label, onBack }` (always show the arrow, run this), `hideBack?`, `children` (right-side actions) | Page-level header bar. Shows the back arrow itself on pages reached from inside content (see `navigationStore`) |
-| `BackButton` | `BackButton.tsx` | `label: string`, `onClick` | Icon-only `ArrowLeft` labelled "Back to {label}"; rendered by `MainHeader` |
+| `MainHeader` | `MainHeader.tsx` | `width?: 'reading' \| 'wide'` (see [Page frame](#page-frame)), `title?`, `leading?` (replaces the title, e.g. a breadcrumb), `back?: { label, onBack }` (always show the arrow, run this), `hideBack?`, `children` (right-side actions) | Page-level header bar. Shows the back arrow itself on pages reached from inside content (see `navigationStore`) |
+| `PageBody` | `PageBody.tsx` | `width?`, `scrollRef?`, `onScroll?`, `style?` (the scroll area), `columnStyle?` (the column inside it), `children` | The scrolling part of a page, with its centred column |
+| `BackButton` | `BackButton.tsx` | `label: string`, `onClick`, `hanging?` (sit in the gutter) | Icon-only `ArrowLeft` labelled "Back to {label}"; rendered by `MainHeader` |
 | `Tag` | `Tag.tsx` | `label: string` | Inline tag chip |
 | `MoodBar` | `MoodBar.tsx` | `value: number \| null`, `onChange: (v: number \| null) => void` | 10-segment mood picker |
 | `ConfirmDialog` | `ConfirmDialog.tsx` | `open`, `title`, `body`, `confirmLabel`, `danger`, `onConfirm`, `onCancel` | Accessible confirmation modal with focus trap |
@@ -31,6 +33,30 @@ All shared presentational components live in `src/components/ui/`. These are sma
 | `CancellableActionButton` | `CancellableActionButton.tsx` | `state`, `progress`, `result`, `error`, `idleLabel`, `onRun`, `onAbort` | Button that shows progress and a "Stop" hover state |
 
 When adding a new UI element that will appear in more than one view, create it here rather than inlining it.
+
+---
+
+## Page frame
+
+A page is a `MainHeader` followed by a `PageBody`, both given the same `width`:
+
+```tsx
+const scrollRef = useRef<HTMLDivElement>(null)
+const { onScroll } = useRememberedScroll(scrollRef, loaded)
+
+<MainHeader width="reading" title="Insights">{buttons}</MainHeader>
+<PageBody width="reading" scrollRef={scrollRef} onScroll={onScroll}>{content}</PageBody>
+```
+
+- `reading` is `--content-max` (720px), for prose, forms and charts. `wide` is `--content-wide` (1000px), for tables and cards. `--page-gutter` is the space at the sides.
+- **The title and the content share a left edge.** The styled scrollbar takes room from the body and not from the header. So a framed `PageBody` always keeps that room, even on a short page. It measures the room into `--scrollbar-room`, and the header leaves the same on its right.
+- **The back arrow hangs in the gutter**, so it never moves the title. The title shortens with an ellipsis; buttons keep their size.
+- A page that needs its content to fill the height passes `style={{ display: 'flex', flexDirection: 'column' }}` and `columnStyle={{ flex: 1 }}`.
+- Without `width`, both keep the older layout: fixed 44px sides and no column. This is only for pages that have not moved over yet.
+
+**Notices** (`app/NoticeStack.tsx`) sit at the top right, under the header. The stack writes its height to `--notice-space`, and `MainHeader` leaves that much room beneath itself, so notices push the page down and never cover it. Every page needs a `MainHeader` for this to work. Errors are announced at once (`role="alert"`), everything else when the screen reader is free (`role="status"`).
+
+**Colours and sizes** are tokens in `src/index.css`. For text use `--sage-text`, `--bark-text`, `--coral-text` and `--green-text`; the plain Sage, Bark, Coral and Gentle Green are for lines and icons. `--on-accent` is text on Forest, and `--on-danger` is text on `--danger-fill`. `__tests__/design/contrast.test.ts` holds them all to 4.5:1.
 
 ---
 
