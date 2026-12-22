@@ -93,7 +93,7 @@ View components are page-level components rendered by the router. Each lives in 
 
 | View | Directory | Key files |
 |---|---|---|
-| Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryNav.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx` |
+| Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryPage.tsx`, `PagePreview.tsx`, `EntryNav.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx` |
 | Chat | `components/chat/` | `ChatView.tsx`, `ChatMessage.tsx`, `ChatInput.tsx`, `ChatSessionList.tsx`, `AgentAvatar.tsx` |
 | Profile | `components/profile/` | `ProfileView.tsx`, `MoodTimeline.tsx`, `LeafCatcherGame.tsx` |
 | Settings | `components/settings/` | `SettingsView.tsx`, `sections/AppearanceSection.tsx`, `sections/ApiSection.tsx`, `sections/DataPrivacySection.tsx`, `sections/MaintenanceSection.tsx` |
@@ -107,6 +107,12 @@ The list and search of every entry belongs to the journal, so its route sits out
 `useOptionalColumns` measures the table's own width, not the window's: Summary goes first, then Tags.
 
 Cards and untitled rows show the start of an entry through `plainText(markdown, length)` (`utils/plainText.ts`). It takes out the marks it is sure of and leaves the rest as typed, so it never hides words.
+
+### An open entry
+
+The entry being written and the previews on either side of it (`PagePreview`) are both an `EntryPage` with the styles in `entryPageStyles.ts`. A turned page lands exactly because they share these, so change them there and not in one of the two.
+
+The editor opens the companion with `{ talkAbout: entryId }` as route state. It saves first, which puts the words in the store before the companion looks for them.
 
 ### Links into Settings
 

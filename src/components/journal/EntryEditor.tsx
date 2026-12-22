@@ -1,3 +1,4 @@
+import { format, isToday, isYesterday } from 'date-fns'
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { useLocation, useParams, useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
@@ -10,12 +11,16 @@ import type { FlipDirection } from '../../hooks/usePageSwipe'
 import { Check, Trash2, Loader2, FolderOpen } from 'lucide-react'
 import { MainHeader } from '../ui/MainHeader'
 import { MoodBar } from '../ui/MoodBar'
+import { pageColumn } from '../ui/pageWidth'
 import { DateTimePicker } from '../ui/DateTimePicker'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { EditorToolbar, TEXT_SIZES } from './EditorToolbar'
 import { EntryNav } from './EntryNav'
+import { EntryPage } from './EntryPage'
+import { TITLE_STYLE, bodyStyle } from './entryPageStyles'
 import { PageCarousel, type PageCarouselHandle } from './PageCarousel'
 import { PagePreview } from './PagePreview'
+import { useChatStore } from '../../stores/chatStore'
 import { useJournalStore } from '../../stores/journalStore'
 import { useJournalNavStore } from '../../stores/journalNavStore'
 import { useNavigationStore, selectCanGoBack, selectPrevious, type NavigationState } from '../../stores/navigationStore'
@@ -26,11 +31,20 @@ import { isLlmConfigured } from '../../services/llm'
 import { hasFileSystem, revealEntryOnDisk } from '../../services/fs'
 import { clearFailedSaveNotice, noticeFailedSave } from '../../services/pendingSaves'
 import { getJournalIndex, getNeighbours, monthOf, monthPath } from '../../services/journalBooks'
+import { conversationForEntry } from '../../services/conversationLinks'
 import { labelForPath } from '../../services/routeLabels'
 import type { JournalEntry, MoodScore } from '../../types/journal'
 
 /** How long the page takes to settle after a turn: toolbar fade and textarea height glide. */
 const PAGE_SETTLE_MS = 700
+
+/** What the header calls the page: the day it belongs to. */
+function dayName(iso: string): string {
+  const date = new Date(iso)
+  if (isToday(date)) return 'Today'
+  if (isYesterday(date)) return 'Yesterday'
+  return format(date, 'd MMMM yyyy')
+}
 
 const isMonthPage = (pathname: string) => /^\/journal\/books\/\d{4}\/\d{1,2}$/.test(pathname)
 
@@ -132,6 +146,7 @@ export function EntryEditor() {
   const openedAtRef = useRef('')
   const flippingRef = useRef(false)
   const carouselRef = useRef<PageCarouselHandle | null>(null)
+  const titleRef = useRef<HTMLInputElement | null>(null)
   const leafRef = useRef<HTMLDivElement | null>(null)
   // Counts settled page turns. The toolbar is not part of the preview card,
   // so after a turn it remounts and fades in rather than popping.
@@ -140,6 +155,14 @@ export function EntryEditor() {
   useEffect(() => {
     if (!loaded) loadEntries()
   }, [loaded, loadEntries])
+
+  // Whether this entry has a conversation. The companion may not have been opened yet.
+  const chatLoaded = useChatStore((s) => s.loaded)
+  const loadSessionList = useChatStore((s) => s.loadSessionList)
+  const hasConversation = useChatStore((s) => conversationForEntry(s.sessions, draft.id) !== null)
+  useEffect(() => {
+    if (!chatLoaded && !privateMode) void loadSessionList()
+  }, [chatLoaded, privateMode, loadSessionList])
 
   /**
    * Save the open draft. It goes into the store before the first await, so
@@ -249,6 +272,14 @@ export function EntryEditor() {
     setShowDeleteConfirm(false)
     // A turned page starts at its top, matching the preview that glided in.
     if (leafRef.current) leafRef.current.scrollTop = 0
+    // A new page is ready for the first word. An entry opened to be read gives
+    // up the cursor left over from the page before it.
+    if (!currentId) {
+      textareaRef.current?.focus({ preventScroll: true })
+    } else {
+      textareaRef.current?.blur()
+      titleRef.current?.blur()
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageKey, currentId, entries, loaded, glideNextResize, navigate])
 
@@ -362,13 +393,13 @@ export function EntryEditor() {
   const backTarget = useNavigationStore((s) => resolveReturn(s, monthPath(monthOf(createdAt))).pathname)
   const backLabel = labelForPath(backTarget)
 
-  const handleStartSession = useCallback(() => {
+  const handleTalk = useCallback(() => {
     // Not `leaving`: a new page gets its address first, so Back from the
     // conversation returns to the entry.
     void autosave.flush()
-    navigate('/chat', { state: { entryTitle: entryTitle({ title, createdAt }), entryContent: content, entryDate: createdAt } })
+    navigate('/chat', { state: { talkAbout: draftRef.current.id } })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate, title, content, createdAt])
+  }, [navigate])
 
   const wordCount = content.split(/\s+/).filter(Boolean).length
   const readTime = Math.max(1, Math.ceil(wordCount / 200))
@@ -381,7 +412,7 @@ export function EntryEditor() {
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <MainHeader title={isNew ? 'New Entry' : 'Edit Entry'} back={{ label: backLabel, onBack: handleClose }}>
+      <MainHeader width="reading" title={dayName(createdAt)} back={{ label: backLabel, onBack: handleClose }}>
         {saving && (
           <div className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
             <Loader2 size={14} strokeWidth={2} className="animate-spin" />
@@ -446,26 +477,27 @@ export function EntryEditor() {
 
       {lastError && (
         <div
-          className="flex items-center justify-between"
           style={{
-            padding: '10px 44px',
+            padding: '10px calc(var(--page-gutter) + var(--scrollbar-room)) 10px var(--page-gutter)',
             background: 'color-mix(in srgb, var(--soft-coral) 12%, var(--parchment))',
             borderBottom: '1px solid color-mix(in srgb, var(--soft-coral) 30%, var(--stone))',
             fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--coral-text)',
           }}
         >
-          <span>{lastError}</span>
-          <button
-            onClick={clearLastError}
-            className="cursor-pointer"
-            style={{
-              background: 'none', border: 'none', color: 'var(--coral-text)',
-              fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500,
-              textDecoration: 'underline', padding: '2px 8px',
-            }}
-          >
-            Dismiss
-          </button>
+          <div className="flex items-center justify-between gap-4" style={pageColumn('reading')}>
+            <span>{lastError}</span>
+            <button
+              onClick={clearLastError}
+              className="cursor-pointer"
+              style={{
+                background: 'none', border: 'none', color: 'var(--coral-text)',
+                fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500,
+                textDecoration: 'underline', padding: '2px 8px',
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 
@@ -476,25 +508,42 @@ export function EntryEditor() {
         enabled={!!currentId && !showDeleteConfirm}
         onSwipe={(dir) => { void flip(dir) }}
       >
-      <div
-        ref={leafRef}
-        className="h-full overflow-y-auto"
-        style={{ padding: '36px 44px 0 44px', overflowX: 'hidden' }}
-      >
-        <div style={{ maxWidth: 'var(--content-max)', margin: '0 auto' }}>
+        <EntryPage
+          scrollRef={leafRef}
+          footer={
+            <EditorToolbar
+              key={turns}
+              fadeIn={turns > 0}
+              wordCount={wordCount}
+              readTime={readTime}
+              textSizeIndex={textSizeIndex}
+              onTextSizeChange={setTextSizeIndex}
+              onTalk={handleTalk}
+              canTalk={content.trim().length > 0}
+              hasConversation={hasConversation}
+              indexed={indexed}
+              reindexState={reindex.state}
+              canReindex={canReindex}
+              reindexReady={reindexReady}
+              onReindex={handleReindex}
+              privateMode={privateMode}
+            />
+          }
+        >
           <input
+            ref={titleRef}
             type="text"
             aria-label="Entry title"
             value={title}
             onChange={(e) => edit({ title: e.target.value })}
-            placeholder="What's on your mind today?"
-            style={{
-              fontFamily: 'var(--font-display)', fontSize: 'var(--text-h1)', fontWeight: 700,
-              color: 'var(--ink)', border: 'none', background: 'transparent',
-              width: '100%', outline: 'none', letterSpacing: '-0.015em',
-              padding: '0 0 8px', borderBottom: '2px solid transparent',
-              transition: 'border-color var(--transition-gentle)', caretColor: 'var(--forest)',
+            onKeyDown={(e) => {
+              // Enter that picks a word in a Japanese or Chinese keyboard is not a new line.
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              textareaRef.current?.focus()
             }}
+            placeholder="What's on your mind today?"
+            style={{ ...TITLE_STYLE, transition: 'border-color var(--transition-gentle)', caretColor: 'var(--forest)' }}
             onFocus={(e) => (e.target.style.borderBottomColor = 'var(--amber)')}
             onBlur={(e) => (e.target.style.borderBottomColor = 'transparent')}
           />
@@ -525,7 +574,7 @@ export function EntryEditor() {
                 el.selectionEnd === el.value.length
               if (!isAppending) return
               requestAnimationFrame(() => {
-                const scrollParent = el.closest('.overflow-y-auto')
+                const scrollParent = leafRef.current
                 if (!scrollParent) return
                 const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 28
                 const cursorY = el.offsetTop + el.scrollHeight - lineHeight
@@ -536,32 +585,9 @@ export function EntryEditor() {
               })
             }}
             placeholder="Begin writing..."
-            style={{
-              fontFamily: 'var(--font-body)', fontSize: TEXT_SIZES[textSizeIndex],
-              lineHeight: 1.8, color: 'var(--manuscript)', minHeight: 400,
-              outline: 'none', border: 'none', width: '100%',
-              background: 'transparent', resize: 'none',
-              caretColor: 'var(--forest)', overflow: 'hidden',
-            }}
+            style={{ ...bodyStyle(TEXT_SIZES[textSizeIndex]), caretColor: 'var(--forest)' }}
           />
-
-          <EditorToolbar
-            key={turns}
-            fadeIn={turns > 0}
-            wordCount={wordCount}
-            readTime={readTime}
-            textSizeIndex={textSizeIndex}
-            onTextSizeChange={setTextSizeIndex}
-            onStartSession={handleStartSession}
-            indexed={indexed}
-            reindexState={reindex.state}
-            canReindex={canReindex}
-            reindexReady={reindexReady}
-            onReindex={handleReindex}
-            privateMode={privateMode}
-          />
-        </div>
-      </div>
+        </EntryPage>
       </PageCarousel>
 
       <ConfirmDialog

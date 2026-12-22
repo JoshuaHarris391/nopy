@@ -9,7 +9,11 @@ interface EditorToolbarProps {
   readTime: number
   textSizeIndex: number
   onTextSizeChange: (index: number) => void
-  onStartSession: () => void
+  onTalk: () => void
+  /** False while nothing is written, so there is nothing to talk about. */
+  canTalk: boolean
+  /** The entry already has a conversation, which the button goes back to. */
+  hasConversation: boolean
   indexed: boolean
   reindexState: TaskState
   canReindex: boolean
@@ -17,7 +21,7 @@ interface EditorToolbarProps {
   onReindex: () => void
   /** Fade in on mount, e.g. after a page turn reveals the live editor under its preview. */
   fadeIn?: boolean
-  /** Journal-only mode: drop the index status, Index button and Start Session. */
+  /** Journal-only mode: drop the index status, Index button and companion button. */
   privateMode?: boolean
 }
 
@@ -26,7 +30,9 @@ export function EditorToolbar({
   readTime,
   textSizeIndex,
   onTextSizeChange,
-  onStartSession,
+  onTalk,
+  canTalk,
+  hasConversation,
   indexed,
   reindexState,
   canReindex,
@@ -49,12 +55,8 @@ export function EditorToolbar({
 
   return (
     <div
-      className="sticky bottom-0 flex justify-between items-center"
-      style={{
-        background: 'linear-gradient(to top, var(--parchment) 70%, transparent)',
-        padding: '20px 0 16px',
-        animation: fadeIn ? 'appIn 700ms ease-out 120ms both' : undefined,
-      }}
+      className="h-full flex justify-between items-center"
+      style={{ animation: fadeIn ? 'appIn 700ms ease-out 120ms both' : undefined }}
     >
       <div className="flex items-center gap-4" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
         <span>{wordCount} words</span>
@@ -161,12 +163,15 @@ export function EditorToolbar({
       </div>
       {!privateMode && (
         <Button
-          variant="primary"
-          onClick={onStartSession}
-          style={{ fontSize: 'var(--text-meta)', padding: '7px 14px' }}
+          variant="secondary"
+          onClick={onTalk}
+          disabled={!canTalk}
+          title={canTalk ? undefined : 'Write something first'}
+          className="nopy-focus"
+          style={canTalk ? undefined : { opacity: 0.5, cursor: 'default' }}
         >
           <MessageCircle size={13} strokeWidth={1.8} />
-          Start Session
+          {hasConversation ? 'Continue the conversation' : 'Talk it through'}
         </Button>
       )}
     </div>
