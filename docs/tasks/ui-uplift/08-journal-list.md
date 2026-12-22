@@ -46,3 +46,45 @@ Owns `components/index/*`, `components/journal/books/*`, `components/journal/Ent
 ## Done when
 
 The table reads well at 800 × 600, 1200 × 800 and 1720 × 1000.
+
+## Progress
+
+| Part | State |
+|---|---|
+| Plain-word previews on cards | Done |
+| Month page and shelf in the wide frame, Search button, Sync icon | Done |
+| All entries at `/journal/list`, in private mode, `/index` redirected | Done |
+| Table, year rows, columns that follow the space, row detail | Done |
+| Architecture docs | Done |
+
+## Hand-over
+
+**Choices made**
+- The year rows show whenever no year is chosen and the journal has more than one, even if a search finds entries from only one of them. The spec says "when more than one year is showing", but then nothing would say which year such a result is from.
+- A mood shows in private mode, also when the indexer estimated it. The month cards do the same today: `EntryCard` shows any mood and never asks about private mode.
+- In private mode a search does not look in tags or summaries, because a match could not be explained without showing them.
+- An entry with neither title nor text is called "Empty entry".
+- Numbers in a numbered list stay in previews ("1. Wake up"), and so does anything that only might be markdown, such as struck-out text. Line breaks are kept.
+- In the desktop app a click on a title with Command, Shift, Control or Option held opens the entry in place. In a browser it does what the browser does.
+- Dragging across a title drags the link, as links do; it neither selects text nor opens the entry. Text elsewhere in the row can be selected.
+- "Re-index" in the detail of an older record now opens Settings at the insights section.
+- `EntryEditor.tsx` has a one-word change: the return path it compares with is `/journal/list`.
+
+**Tests whose expectation changed**
+- `IndexInsight.test.tsx`: markers are looked for in the detail, not the row, as the spec moves them.
+- `backNavigation.test.tsx`: the new address, "Back to All entries", and the button names "Show/Hide details for ...".
+- `backNavigation.test.tsx` and `monthScrollRestore.test.tsx`: the scrolling element is now `.page-body`.
+
+**Checks**
+- Full suite: 76 files, 546 tests, all pass. `tsc` and `eslint src` are clean.
+- Looked at in Chromium with invented entries at 800 x 600, 1200 x 800 and 1720 x 1000. 9 rows fit at 1200 x 800. Nothing is cut off sideways, also with the sidebar opened at 800. The breadcrumb and the cards have the same left edge at all three sizes.
+- Not tried: the packaged Mac app, so Command-click there, and a screen reader.
+
+**Updating insights until spec 12**
+- "Re-index Un-indexed" in Settings covers never-included and rewritten entries: with two of the first and one of the second it named all three and asked for the `needed` run. No provider was called.
+
+**Found and not fixed**
+- The "Update Index" link on Insights (`InsightsSections.tsx:204`) now leads to a page without that button. It should go to `/settings#insights` until spec 12.
+- The month cards show tags in private mode, though the AI wrote them.
+- The text beside the Settings button lists never indexed, older and unreadable records, and leaves out rewritten ones.
+- The sidebar's "Index" works through the redirect, and Journal is the one shown as active (spec 13). "Open Index page" in Context has the old name (spec 11).
