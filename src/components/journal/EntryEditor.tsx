@@ -328,7 +328,7 @@ export function EntryEditor() {
       return
     }
     // Only the pages that list this entry know what to do with a reveal.
-    if (reveal && (target.pathname === month || target.pathname === '/index')) {
+    if (reveal && (target.pathname === month || target.pathname === '/journal/list')) {
       useJournalNavStore.getState().setRevealEntry(draftRef.current.id)
     }
     navigate(-1)

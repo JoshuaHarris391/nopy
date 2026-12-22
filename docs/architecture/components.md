@@ -97,8 +97,16 @@ View components are page-level components rendered by the router. Each lives in 
 | Chat | `components/chat/` | `ChatView.tsx`, `ChatMessage.tsx`, `ChatInput.tsx`, `ChatSessionList.tsx`, `AgentAvatar.tsx` |
 | Profile | `components/profile/` | `ProfileView.tsx`, `MoodTimeline.tsx`, `LeafCatcherGame.tsx` |
 | Settings | `components/settings/` | `SettingsView.tsx`, `sections/AppearanceSection.tsx`, `sections/ApiSection.tsx`, `sections/DataPrivacySection.tsx`, `sections/MaintenanceSection.tsx` |
-| Index | `components/index/` | `IndexView.tsx` |
+| All entries (`/journal/list`) | `components/index/` | `IndexView.tsx`, `EntryRow.tsx`, `EntryInsightPanel.tsx` (the row's detail), `useOptionalColumns.ts` |
 | Sidebar | `components/sidebar/` | `Sidebar.tsx`, `BottomNav.tsx` |
+
+### All entries
+
+The list and search of every entry belongs to the journal, so its route sits outside `PrivateModeGuard`. In private mode it hides Tags, Summary and the detail, and a search does not look in them. `/index`, its old address, redirects to it. A page opens it with the cursor in the search box by passing `SEARCH_STATE` (`components/index/searchState.ts`) as route state.
+
+`useOptionalColumns` measures the table's own width, not the window's: Summary goes first, then Tags.
+
+Cards and untitled rows show the start of an entry through `plainText(markdown, length)` (`utils/plainText.ts`). It takes out the marks it is sure of and leaves the rest as typed, so it never hides words.
 
 ### Links into Settings
 
