@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { marked } from 'marked'
 import { Button } from '../ui/Button'
 import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut'
+import { renderMarkdown } from '../../utils/renderMarkdown'
 
 interface ContextItemViewerProps {
   /** Card title, shown as the modal heading. */
@@ -80,7 +80,7 @@ export function ContextItemViewer({ title, markdown, fullPageLabel, control, onO
             lineHeight: 1.7,
             color: 'var(--manuscript)',
           }}
-          dangerouslySetInnerHTML={{ __html: marked.parse(markdown.trimStart()) as string }}
+          dangerouslySetInnerHTML={{ __html: renderMarkdown(markdown.trimStart()) }}
         />
 
         <div className="flex gap-2 justify-end" style={{ marginTop: 4 }}>

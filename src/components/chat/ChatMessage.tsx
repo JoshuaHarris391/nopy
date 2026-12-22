@@ -1,8 +1,6 @@
 import { format } from 'date-fns'
-import { marked } from 'marked'
+import { renderMarkdown } from '../../utils/renderMarkdown'
 import type { ChatMessage as ChatMessageType } from '../../types/chat'
-
-marked.setOptions({ breaks: true })
 
 interface ChatMessageProps {
   message: ChatMessageType
@@ -37,7 +35,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
       >
         {message.streaming && message.content === ''
           ? <TypingDots />
-          : <span dangerouslySetInnerHTML={{ __html: marked.parse(message.content) as string }} />}
+          : <span dangerouslySetInnerHTML={{ __html: renderMarkdown(message.content) }} />}
       </div>
       <div
         style={{

@@ -75,6 +75,12 @@ View components are page-level components rendered by the router. Each lives in 
 
 ---
 
+## Showing AI text
+
+Replies, profiles and context cards are markdown. `renderMarkdown()` in `src/utils/renderMarkdown.ts` is the only place where nopy turns text into HTML, and every component that shows markdown calls it. Only markdown's own formatting comes out: HTML in the text is shown as the characters typed, web and mail addresses become links that open outside nopy, and pictures are shown as their description, never loaded. `src/__tests__/utils/renderMarkdown.test.ts` fails if a file parses markdown or writes HTML any other way.
+
+---
+
 ## Guidelines
 
 ### File size
