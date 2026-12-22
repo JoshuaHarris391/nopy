@@ -3,11 +3,7 @@ import { createPortal, flushSync } from 'react-dom'
 import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut'
 import { caretLine } from '../../utils/caretLine'
 import { keepTabInside } from '../../utils/keepTabInside'
-
-/** Room kept between the panel and the window's edge. */
-const MARGIN = 8
-/** Space between the button and the panel. */
-const GAP = 6
+import { MARGIN, placePanel, type Band } from '../../utils/placePanel'
 
 /** What the button that opens the panel must be given: `<button {...button}>`. */
 export interface PopoverButton {
@@ -34,27 +30,12 @@ interface PopoverProps {
   children: (close: () => void) => ReactNode
 }
 
-interface Band { top: number; bottom: number }
-
 /** The line being written, in the window's own pixels, if focus came from a text. */
 function writingLine(from: HTMLElement | null): Band | null {
   if (!(from instanceof HTMLTextAreaElement)) return null
   const { top, bottom } = caretLine(from)
   const start = from.getBoundingClientRect().top
   return { top: start + top, bottom: start + bottom }
-}
-
-/** Below the button, or above it, or on whichever side of `avoid` has room. Always inside the window. */
-function place(button: DOMRect, width: number, height: number, align: 'start' | 'end', avoid: Band | null) {
-  const inside = (at: number, size: number, room: number) => Math.max(MARGIN, Math.min(at, room - size - MARGIN))
-  const spots = [button.bottom + GAP, button.top - GAP - height]
-  if (avoid) spots.push(avoid.bottom + GAP, avoid.top - GAP - height)
-  const fits = (top: number) =>
-    top === inside(top, height, window.innerHeight) && !(avoid && top < avoid.bottom && top + height > avoid.top)
-  return {
-    left: inside(align === 'end' ? button.right - width : button.left, width, window.innerWidth),
-    top: spots.find(fits) ?? inside(spots[0], height, window.innerHeight),
-  }
 }
 
 /**
@@ -83,7 +64,11 @@ export function Popover({ label, trigger, align = 'start', clearOfWriting = fals
 
     const putInPlace = () => {
       const avoid = clearOfWriting ? writingLine(cameFromRef.current) : null
-      const { top, left } = place(button.getBoundingClientRect(), panel.offsetWidth, panel.offsetHeight, align, avoid)
+      const { top, left } = placePanel({
+        button: button.getBoundingClientRect(), align, avoid,
+        width: panel.offsetWidth, height: panel.offsetHeight,
+        windowWidth: window.innerWidth, windowHeight: window.innerHeight,
+      })
       panel.style.top = `${top}px`
       panel.style.left = `${left}px`
     }

@@ -17,7 +17,7 @@ import { EditorToolbar } from './EditorToolbar'
 import { EntryMenu } from './EntryMenu'
 import { EntryNav } from './EntryNav'
 import { EntryPage } from './EntryPage'
-import { TITLE_STYLE, bodyStyle } from './entryPageStyles'
+import { BODY_MIN_HEIGHT, TITLE_STYLE, bodyStyle } from './entryPageStyles'
 import { PageCarousel, type PageCarouselHandle } from './PageCarousel'
 import { PagePreview } from './PagePreview'
 import { useChatStore } from '../../stores/chatStore'
@@ -32,6 +32,7 @@ import { isLlmConfigured } from '../../services/llm'
 import { revealEntryOnDisk } from '../../services/fs'
 import { clearFailedSaveNotice, noticeFailedSave } from '../../services/pendingSaves'
 import { getJournalIndex, getNeighbours, monthOf, monthPath } from '../../services/journalBooks'
+import { caretLine } from '../../utils/caretLine'
 import { conversationForEntry } from '../../services/conversationLinks'
 import { labelForPath } from '../../services/routeLabels'
 import type { JournalEntry, MoodScore } from '../../types/journal'
@@ -543,14 +544,15 @@ export function EntryEditor() {
                 el.selectionEnd === el.value.length
               if (!isAppending) return
               requestAnimationFrame(() => {
-                const scrollParent = leafRef.current
-                if (!scrollParent) return
+                const page = leafRef.current
+                if (!page) return
                 const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 28
-                const cursorY = el.offsetTop + el.scrollHeight - lineHeight
-                const visibleBottom = scrollParent.scrollTop + scrollParent.clientHeight
-                if (cursorY > visibleBottom - lineHeight * 2) {
-                  scrollParent.scrollTop = cursorY - scrollParent.clientHeight + lineHeight * 3
-                }
+                // An almost empty page is taller than its words, so the last
+                // line has to be looked for; after that it is the bottom.
+                const lastLine = el.offsetHeight > BODY_MIN_HEIGHT ? el.offsetHeight : caretLine(el).bottom
+                const below = el.getBoundingClientRect().top + lastLine - page.getBoundingClientRect().top
+                // The page stays put until the words come near its foot.
+                if (below > page.clientHeight - lineHeight) page.scrollTop += below - page.clientHeight + lineHeight * 2
               })
             }}
             placeholder="Begin writing..."

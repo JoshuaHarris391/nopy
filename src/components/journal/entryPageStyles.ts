@@ -12,9 +12,12 @@ export const TITLE_STYLE: CSSProperties = {
   padding: '0 0 8px', borderBottom: '2px solid transparent',
 }
 
+/** An empty page still has room to click into. */
+export const BODY_MIN_HEIGHT = 400
+
 export const bodyStyle = (size: number): CSSProperties => ({
   fontFamily: 'var(--font-body)', fontSize: size,
-  lineHeight: 1.8, color: 'var(--manuscript)', minHeight: 400,
+  lineHeight: 1.8, color: 'var(--manuscript)', minHeight: BODY_MIN_HEIGHT,
   outline: 'none', border: 'none', width: '100%',
   background: 'transparent', resize: 'none', overflow: 'hidden',
 })

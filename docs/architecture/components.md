@@ -43,7 +43,8 @@ When adding a new UI element that will appear in more than one view, create it h
 </Popover>
 ```
 
-- It opens below the button, or above when there is no room, and never leaves the window. `clearOfWriting` also keeps it off the line the writer was on.
+- It opens below the button, or above when there is no room, and never leaves the window. `clearOfWriting` also keeps it off the line the writer was on. `utils/placePanel.ts` decides where it goes.
+- A panel must be short enough to fit above or below any line of a 600px window, so 270px or less with `clearOfWriting`. `DateTimePicker` puts the time beside a smaller calendar in windows up to 760px tall for this.
 - Escape or a press outside closes it. Focus then goes back to where it was before the button was pressed, so someone who was writing goes on writing.
 - While it is open it is the top layer: Escape and the page-turning keys do not reach the page. Tab stays inside.
 - Focus starts on the panel, or on the control marked `data-first-focus`.
@@ -131,6 +132,8 @@ The entry being written and the previews on either side of it (`PagePreview`) ar
 Updating one entry's insights runs through `indexingStore.runEntry(id, task)`, with `journalStore.reindexEntry` as the task. The run belongs to the app, so its page can still show it and stop it after the writer has been elsewhere.
 
 The editor opens the companion with `{ talkAbout: entryId }` as route state. It saves first, which puts the words in the store before the companion looks for them.
+
+While someone writes at the end of an entry, the page scrolls only when the last line comes near the foot. An almost empty text area is taller than its words, so its height does not say where the last line is; `utils/caretLine.ts` does.
 
 ### Links into Settings
 

@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react'
 import { DayPicker } from 'react-day-picker'
 import { format } from 'date-fns'
 import { Popover } from './Popover'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 
 interface DateTimePickerProps {
   /** Current value as an ISO timestamp string. */
@@ -9,6 +11,13 @@ interface DateTimePickerProps {
   onChange: (iso: string) => void
   onOpenChange?: (open: boolean) => void
 }
+
+/** Smaller days, so that six weeks fit above or below any line of a 600px window. */
+const SHORT_WINDOW = {
+  '--rdp-day-width': '32px', '--rdp-day-height': '29px',
+  '--rdp-day_button-width': '30px', '--rdp-day_button-height': '28px',
+  '--rdp-nav-height': '32px', '--rdp-nav_button-height': '32px',
+} as CSSProperties
 
 /**
  * Inline date + time editor for entry metadata. Resting state renders the
@@ -27,6 +36,7 @@ interface DateTimePickerProps {
  */
 export function DateTimePicker({ value, onChange, onOpenChange }: DateTimePickerProps) {
   const date = new Date(value)
+  const short = useMediaQuery('(max-height: 760px)')
 
   // Combine a freshly picked day with the current time-of-day so changing the
   // date never resets the clock the user already set.
@@ -75,9 +85,10 @@ export function DateTimePicker({ value, onChange, onOpenChange }: DateTimePicker
       )}
     >
       {() => (
-        <>
+        <div className={short ? 'flex' : undefined}>
           <DayPicker
             className="nopy-rdp"
+            style={short ? SHORT_WINDOW : undefined}
             mode="single"
             required
             selected={date}
@@ -85,11 +96,10 @@ export function DateTimePicker({ value, onChange, onOpenChange }: DateTimePicker
             onSelect={(day) => commitDate(day)}
           />
           <div
-            style={{
-              display: 'flex', alignItems: 'center', gap: 8,
-              borderTop: '1px solid var(--stone)',
-              paddingTop: 10, marginTop: 4,
-            }}
+            className="flex"
+            style={short
+              ? { flexDirection: 'column', gap: 6, borderLeft: '1px solid var(--stone)', padding: '6px 0 0 14px', marginLeft: 10 }
+              : { alignItems: 'center', gap: 8, borderTop: '1px solid var(--stone)', paddingTop: 10, marginTop: 4 }}
           >
             <label
               htmlFor="entry-time"
@@ -111,7 +121,7 @@ export function DateTimePicker({ value, onChange, onOpenChange }: DateTimePicker
               }}
             />
           </div>
-        </>
+        </div>
       )}
     </Popover>
   )
