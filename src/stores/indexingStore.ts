@@ -6,6 +6,8 @@ export type IndexingState = 'idle' | 'running' | 'done' | 'error'
 
 interface IndexingStore {
   state: IndexingState
+  /** Which button started the latest run, so only that button reports on it. Null when the caller did not say. */
+  job: string | null
   /** The entry being indexed now, plus how many are saved and failed so far. */
   progress: { current: number; total: number; title: string; indexed: number; failed: number }
   result: string | null
@@ -16,7 +18,7 @@ interface IndexingStore {
    * Not persisted.
    */
   failures: Record<string, string>
-  run: (task: (onProgress: IndexProgress, signal: AbortSignal) => Promise<IndexRunSummary>) => Promise<void>
+  run: (task: (onProgress: IndexProgress, signal: AbortSignal) => Promise<IndexRunSummary>, job?: string) => Promise<void>
   abort: () => void
 }
 
@@ -60,18 +62,19 @@ function summaryOf(e: unknown): IndexRunSummary | null {
 
 export const useIndexingStore = create<IndexingStore>()((set, get) => ({
   state: 'idle',
+  job: null,
   progress: { current: 0, total: 0, title: '', indexed: 0, failed: 0 },
   result: null,
   error: null,
   failures: {},
 
-  run: async (task) => {
+  run: async (task, job) => {
     if (controller) { get().abort(); return }
     if (resultTimer) { clearTimeout(resultTimer); resultTimer = null }
 
     controller = new AbortController()
     const signal = controller.signal
-    set({ state: 'running', result: null, error: null, failures: {}, progress: { current: 0, total: 0, title: '', indexed: 0, failed: 0 } })
+    set({ state: 'running', job: job ?? null, result: null, error: null, failures: {}, progress: { current: 0, total: 0, title: '', indexed: 0, failed: 0 } })
     const notify = useNotificationStore.getState().push
 
     const fail = (message: string, failed: IndexFailure[]) => {

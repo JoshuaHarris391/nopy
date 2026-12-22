@@ -129,6 +129,7 @@ Three entry failures in a row (`MAX_CONSECUTIVE_INDEX_FAILURES`) also stop the r
 - "Already up to date" appears only when no entry needed indexing.
 - A run with failures shows "N indexed, M failed" next to the button and a notification naming up to three failed entries and the first reason. The Index page marks those rows "not indexed", with the reason as the tooltip.
 - A run that indexed nothing ends in the error state with the reason.
+- There is one run at a time for the whole app. `job` records which button started it: in Settings, only that button shows progress, Stop and the outcome, and the other waits.
 
 ### Reading the provider's answer
 

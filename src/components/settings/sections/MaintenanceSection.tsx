@@ -1,6 +1,8 @@
+import { useId, type ReactNode } from 'react'
 import { Zap, RefreshCw } from 'lucide-react'
 import { SettingsSection } from '../../ui/SettingsSection'
 import { SettingsRow } from '../../ui/SettingsRow'
+import { Button } from '../../ui/Button'
 import { CancellableActionButton } from '../../ui/CancellableActionButton'
 import { useShallow } from 'zustand/react/shallow'
 import { useSettingsStore, selectLlmConfig } from '../../../stores/settingsStore'
@@ -10,24 +12,68 @@ import { isLlmConfigured } from '../../../services/llm'
 import { isStaleIndex } from '../../../services/entryRecords'
 import { selectStyle } from './styles'
 
+interface JobButtonProps {
+  /** The name this button's run is recorded under in the indexing store. */
+  job: string
+  label: string
+  icon: ReactNode
+  onRun: () => void
+}
+
+/**
+ * Every indexing run in the app shares one store. This button shows progress,
+ * Stop and the outcome only for a run it started itself; while any other run
+ * is going it waits, and says so.
+ */
+function JobButton({ job, label, icon, onRun }: JobButtonProps) {
+  const indexing = useIndexingStore()
+  const reasonId = useId()
+  const mine = indexing.job === job
+
+  if (indexing.state === 'running' && !mine) {
+    return (
+      <div className="flex items-center gap-3">
+        <Button variant="secondary" disabled aria-describedby={reasonId} style={{ opacity: 0.5, cursor: 'not-allowed' }}>
+          {icon}{label}
+        </Button>
+        <span id={reasonId} style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)' }}>
+          Available when the current update finishes.
+        </span>
+      </div>
+    )
+  }
+
+  return (
+    <CancellableActionButton
+      state={mine ? indexing.state : 'idle'}
+      result={indexing.result}
+      error={indexing.error}
+      idleLabel={label}
+      icon={icon}
+      onRun={onRun}
+      onAbort={indexing.abort}
+    />
+  )
+}
+
 export function MaintenanceSection() {
   const llmConfig = useSettingsStore(useShallow(selectLlmConfig))
   const profileGenerationMode = useSettingsStore((s) => s.profileGenerationMode)
   const setProfileGenerationMode = useSettingsStore((s) => s.setProfileGenerationMode)
   const needing = useJournalStore(useShallow((s) => s.entries.filter((e) => !e.indexed || isStaleIndex(e)).map((e) => e.title)))
   const staleCount = needing.length
-  const indexing = useIndexingStore()
+  const run = useIndexingStore((s) => s.run)
 
   // Hide the section until the active provider is configured — friendlier
   // to hide the button than show one that's guaranteed to fail.
   if (!isLlmConfigured(llmConfig)) return null
 
   const handleForceUpdate = () => {
-    indexing.run((onProgress, signal) => useJournalStore.getState().processEntries(llmConfig, 'all', onProgress, signal))
+    run((onProgress, signal) => useJournalStore.getState().processEntries(llmConfig, 'all', onProgress, signal), 'all')
   }
 
   const handleReindexStale = () => {
-    indexing.run((onProgress, signal) => useJournalStore.getState().processEntries(llmConfig, 'needed', onProgress, signal))
+    run((onProgress, signal) => useJournalStore.getState().processEntries(llmConfig, 'needed', onProgress, signal), 'needed')
   }
   const named = needing.slice(0, 3).map((t) => `"${t || 'Untitled'}"`).join(', ') + (needing.length > 3 ? ` and ${needing.length - 3} more` : '')
 
@@ -56,14 +102,11 @@ export function MaintenanceSection() {
               {staleCount === 1 ? '1 entry has' : `${staleCount} entries have`} no usable index record (never indexed, indexed with an older format, or a record that could not be read): {named}. Indexing gives the profile far richer evidence.
             </div>
           </div>
-          <CancellableActionButton
-            state={indexing.state}
-            result={indexing.result}
-            error={indexing.error}
-            idleLabel="Re-index Un-indexed"
+          <JobButton
+            job="needed"
+            label="Re-index Un-indexed"
             icon={<RefreshCw size={13} strokeWidth={1.8} />}
             onRun={handleReindexStale}
-            onAbort={indexing.abort}
           />
         </div>
       )}
@@ -75,14 +118,11 @@ export function MaintenanceSection() {
             Reprocess all entries with AI, overwriting existing metadata
           </div>
         </div>
-        <CancellableActionButton
-          state={indexing.state}
-          result={indexing.result}
-          error={indexing.error}
-          idleLabel="Force Update Index"
+        <JobButton
+          job="all"
+          label="Force Update Index"
           icon={<Zap size={13} strokeWidth={1.8} />}
           onRun={handleForceUpdate}
-          onAbort={indexing.abort}
         />
       </div>
     </SettingsSection>
