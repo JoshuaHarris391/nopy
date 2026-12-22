@@ -155,18 +155,39 @@ export async function hydrateEntryContext(
 let pendingTimer: ReturnType<typeof setTimeout> | null = null
 let pendingSessions: ChatSession[] | null = null
 let pendingPath: string | null = null
+// The file is written whole, so two writes must not overlap.
+let lastWrite: Promise<void> = Promise.resolve()
+
+function writePending(): Promise<void> {
+  const write = lastWrite.then(async () => {
+    const sessions = pendingSessions
+    const path = pendingPath
+    if (!sessions || !path) return
+    // Taken before writing, so that a change made meanwhile is a save of its own.
+    pendingSessions = null
+    pendingPath = null
+    try {
+      await saveChatToDisk(sessions, path)
+    } catch (e) {
+      // Still unsaved, unless something newer is already waiting.
+      if (!pendingSessions) {
+        pendingSessions = sessions
+        pendingPath = path
+      }
+      throw e
+    }
+  })
+  lastWrite = write.catch(() => {})
+  return write
+}
 
 export function scheduleChatSave(sessions: ChatSession[], journalPath: string): void {
   pendingSessions = sessions
   pendingPath = journalPath
   if (pendingTimer) clearTimeout(pendingTimer)
-  pendingTimer = setTimeout(async () => {
+  pendingTimer = setTimeout(() => {
     pendingTimer = null
-    if (pendingSessions && pendingPath) {
-      await saveChatToDisk(pendingSessions, pendingPath)
-      pendingSessions = null
-      pendingPath = null
-    }
+    writePending().catch((e) => console.warn('[chatPersistence] Could not save conversations:', e))
   }, 2000)
 }
 
@@ -175,9 +196,5 @@ export async function flushChatSave(): Promise<void> {
     clearTimeout(pendingTimer)
     pendingTimer = null
   }
-  if (pendingSessions && pendingPath) {
-    await saveChatToDisk(pendingSessions, pendingPath)
-    pendingSessions = null
-    pendingPath = null
-  }
+  await writePending()
 }
