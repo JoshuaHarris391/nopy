@@ -371,7 +371,9 @@ The migration is wrapped in a try/catch — if writing the new file fails, the l
 
 Every `chatStore` method that writes to IndexedDB also calls `_persistToDisk()`, which reads all full sessions from IDB and passes them to `scheduleChatSave()`. The save is **debounced by 2 seconds** — rapid sequential writes (e.g. `finalizeStreamingMessage` followed immediately by `updateSessionTitle`) collapse into a single disk write.
 
-`updateStreamingMessage` (the high-frequency, in-memory-only streaming update) does **not** trigger a disk write.
+`updateStreamingMessage` (the high-frequency, in-memory-only streaming update) does **not** trigger a disk write. While a reply arrives, the conversation is saved every 5 seconds, and once more when the window closes.
+
+**A reply that was cut short.** On disk, a reply still arriving is written as one that ended early: with its words and `"unfinished": "stopped"`, or left out when no word had arrived. If nopy closes then, the file already says what happened; if not, the finished reply replaces it. In IndexedDB it keeps its `streaming` flag, so `loadSession()` treats a `streaming` message that no reply is filling the same way. v0.11 ignores and keeps the `unfinished` field.
 
 The debounce module (`chatPersistence.ts`) exposes `flushChatSave()` to force an immediate write, used during journal switching.
 
@@ -400,7 +402,7 @@ The text goes into the system prompt as the "Current Session Focus". An edit to 
 When the user switches journals, the flow is:
 
 1. `flushChatSave()` — persist any pending writes to the **old** journal
-2. `chatStore.clear()` — wait for saves already under way, then wipe all `chat:session:*` and `chat:meta` from IndexedDB
+2. `chatStore.clear()` — stop replies that are arriving, keeping what had arrived, wait for saves already under way, then wipe all `chat:session:*` and `chat:meta` from IndexedDB
 3. (journal and profile stores clear as before)
 4. Set new journal path
 5. `loadSessionList()` — loads `chat.ndjson` from the **new** journal (or starts empty)

@@ -3,7 +3,10 @@ export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
   timestamp: string
+  /** Only while the reply is arriving. */
   streaming?: boolean
+  /** Set on a reply that ended early, holding whatever had arrived. */
+  unfinished?: 'stopped'
 }
 
 export interface ChatEntryContext {

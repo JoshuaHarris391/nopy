@@ -277,9 +277,10 @@ describe('A reply belongs to the conversation it was asked in', () => {
      *
      * Input: ask in two conversations. Delete one, then open another journal.
      * The provider goes on talking after both.
-     * Expected: both requests are cancelled. The deleted conversation is
-     * nowhere. The other is in its own journal with the words that had
-     * arrived, and the new journal has no conversations.
+     * Expected: both requests are cancelled, and what the provider said
+     * afterwards is nowhere. The deleted conversation is not in the file. The
+     * other is, with the words that had arrived, and the new journal has no
+     * conversations.
      */
     await openJournal(conversation('work', 'About work'), conversation('dad', 'About Dad'))
     renderApp()
@@ -300,7 +301,7 @@ describe('A reply belongs to the conversation it was asked in', () => {
     expect(disk.get(`${JOURNAL}/chat.ndjson`)).not.toContain('Should I call him?')
     expect((await saved('work')).slice(2)).toEqual(['Should I leave?', 'What would '])
     expect(chat().sessions).toEqual([])
-    expect(JSON.stringify([...idb.values()])).not.toMatch(/What (would|stops)/)
+    expect(JSON.stringify([...idb.values()])).not.toMatch(/you gain|stops you/)
     expect(requests).toHaveLength(2)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import type { ChatSession, ChatMessage, ChatEntryContext } from '../../types/chat'
+import type { ChatSession, ChatMessage, ChatEntryContext, ChatUsage } from '../../types/chat'
 import type { JournalEntry } from '../../types/journal'
 
 /**
@@ -57,6 +57,14 @@ function makeJournalEntry(overrides: Partial<JournalEntry> = {}): JournalEntry {
     indexed: false,
     ...overrides,
   }
+}
+
+/** Ask something in a conversation and receive a whole reply. */
+async function exchange(sessionId: string, answer: string, usage?: ChatUsage) {
+  const { startReply, updateStreamingMessage, finalizeStreamingMessage } = useChatStore.getState()
+  const reply = startReply(sessionId, makeMessage())!
+  updateStreamingMessage(reply, answer)
+  await finalizeStreamingMessage(reply, usage)
 }
 
 beforeEach(() => {
@@ -128,7 +136,7 @@ describe('createSession', () => {
   })
 })
 
-describe('addMessage', () => {
+describe('startReply', () => {
   it('appends to messages, updates messageCount and the 100-char preview, and persists', async () => {
     /**
      * The SessionPanel reads `messageCount` and `lastMessagePreview` from
@@ -139,25 +147,26 @@ describe('addMessage', () => {
      */
     const id = await useChatStore.getState().createSession()
     const longContent = 'A'.repeat(250)
-    await useChatStore.getState().addMessage(makeMessage({ role: 'assistant', content: longContent }))
+    await exchange(id, longContent)
 
     const state = useChatStore.getState()
-    expect(state.activeSession?.messages).toHaveLength(1)
-    expect(state.sessions[0].messageCount).toBe(1)
+    expect(state.activeSession?.messages).toHaveLength(2)
+    expect(state.sessions[0].messageCount).toBe(2)
     expect(state.sessions[0].lastMessagePreview).toHaveLength(100)
     expect(state.sessions[0].lastMessagePreview).toBe('A'.repeat(100))
 
     const persisted = idbStore.get(`chat:session:${id}`) as ChatSession
-    expect(persisted.messages).toHaveLength(1)
-    expect(persisted.messages[0].content).toBe(longContent)
+    expect(persisted.messages).toHaveLength(2)
+    expect(persisted.messages[1].content).toBe(longContent)
   })
 
-  it('is a no-op when there is no active session', async () => {
+  it('is a no-op when the conversation does not exist', async () => {
     /**
-     * Defensive: a stray addMessage from a unmounted view shouldn't create
-     * a phantom session. The store early-returns and leaves IDB untouched.
+     * Defensive: a stray message from an unmounted view, or for a deleted
+     * conversation, shouldn't create a phantom session. The store leaves IDB
+     * untouched.
      */
-    await useChatStore.getState().addMessage(makeMessage())
+    await exchange('gone', 'Hello')
     expect(useChatStore.getState().sessions).toHaveLength(0)
     expect(idbStore.size).toBe(0)
   })
@@ -171,25 +180,25 @@ describe('updateStreamingMessage', () => {
      * `streaming: true`. Without this guard, an LLM token chunk could
      * overwrite the user's prior message text mid-stream.
      */
-    await useChatStore.getState().createSession()
-    await useChatStore.getState().addMessage(makeMessage({ role: 'user', content: 'user said' }))
+    const id = await useChatStore.getState().createSession()
+    const finished = useChatStore.getState().startReply(id, makeMessage({ content: 'first question' }))!
+    useChatStore.getState().updateStreamingMessage(finished, 'first answer')
+    await useChatStore.getState().finalizeStreamingMessage(finished)
 
-    // Last message has no `streaming` flag — must be a no-op.
-    useChatStore.getState().updateStreamingMessage('SHOULD NOT APPEAR')
-    expect(useChatStore.getState().activeSession?.messages[0].content).toBe('user said')
+    // That reply no longer has the `streaming` flag — must be a no-op.
+    useChatStore.getState().updateStreamingMessage(finished, 'SHOULD NOT APPEAR')
+    expect(useChatStore.getState().activeSession?.messages[1].content).toBe('first answer')
 
-    // Add a streaming placeholder, then the update should land.
-    await useChatStore.getState().addMessage(makeMessage({ role: 'assistant', content: '', streaming: true }))
-    useChatStore.getState().updateStreamingMessage('partial')
+    // Ask again, then the update should land, and only on the new reply.
+    const reply = useChatStore.getState().startReply(id, makeMessage({ role: 'user', content: 'user said' }))!
+    useChatStore.getState().updateStreamingMessage(reply, 'partial')
     const messages = useChatStore.getState().activeSession?.messages ?? []
-    expect(messages).toHaveLength(2)
-    expect(messages[0].content).toBe('user said')
-    expect(messages[1].content).toBe('partial')
-    expect(messages[1].streaming).toBe(true)
+    expect(messages.map((m) => m.content)).toEqual(['first question', 'first answer', 'user said', 'partial'])
+    expect(messages[3].streaming).toBe(true)
   })
 
-  it('is a no-op when there is no active session', () => {
-    useChatStore.getState().updateStreamingMessage('orphan')
+  it('is a no-op when there is no such conversation', () => {
+    useChatStore.getState().updateStreamingMessage({ sessionId: 'gone', messageId: 'm', signal: new AbortController().signal }, 'orphan')
     expect(useChatStore.getState().activeSession).toBeNull()
   })
 })
@@ -204,14 +213,14 @@ describe('finalizeStreamingMessage', () => {
      * assistant message.
      */
     const id = await useChatStore.getState().createSession()
-    await useChatStore.getState().addMessage(makeMessage({ role: 'assistant', content: 'final', streaming: true }))
-    await useChatStore.getState().finalizeStreamingMessage()
+    await exchange(id, 'final')
 
     const session = useChatStore.getState().activeSession!
-    expect(session.messages[0].streaming).toBe(false)
+    expect(session.messages[1].content).toBe('final')
+    expect(session.messages.some((m) => m.streaming)).toBe(false)
 
     const persisted = idbStore.get(`chat:session:${id}`) as ChatSession
-    expect(persisted.messages[0].streaming).toBe(false)
+    expect(persisted.messages).toEqual(session.messages)
   })
 
   it('accumulates billed token usage across turns onto session.usage and persists it', async () => {
@@ -225,20 +234,17 @@ describe('finalizeStreamingMessage', () => {
     const id = await useChatStore.getState().createSession()
 
     // Turn 1 — first usage seen, session.usage starts from absent.
-    await useChatStore.getState().addMessage(makeMessage({ role: 'assistant', content: 'a', streaming: true }))
-    await useChatStore.getState().finalizeStreamingMessage({
+    await exchange(id, 'a', {
       inputTokens: 100, outputTokens: 20, cacheReadTokens: 0, cacheWriteTokens: 10,
     })
 
     // Turn 2 — adds on top, including a cache-read this time.
-    await useChatStore.getState().addMessage(makeMessage({ role: 'assistant', content: 'b', streaming: true }))
-    await useChatStore.getState().finalizeStreamingMessage({
+    await exchange(id, 'b', {
       inputTokens: 50, outputTokens: 30, cacheReadTokens: 80, cacheWriteTokens: 0,
     })
 
     // Turn 3 — finalized with no usage; totals must carry unchanged.
-    await useChatStore.getState().addMessage(makeMessage({ role: 'assistant', content: 'c', streaming: true }))
-    await useChatStore.getState().finalizeStreamingMessage()
+    await exchange(id, 'c')
 
     const session = useChatStore.getState().activeSession!
     expect(session.usage).toEqual({
@@ -255,15 +261,15 @@ describe('finalizeStreamingMessage', () => {
 })
 
 describe('end-to-end streaming contract', () => {
-  it('createSession → addMessage(user) → addMessage(assistant streaming) → updateStreamingMessage × N → finalize', async () => {
+  it('createSession → startReply(question) → updateStreamingMessage × N → finalize', async () => {
     /**
      * This is THE test the LM Studio refactor must keep green. Whichever
      * provider produces the token stream, the store sequence is fixed:
      *
-     *   addMessage(streaming:true)
-     *   updateStreamingMessage('Hel')
-     *   updateStreamingMessage('Hello')
-     *   finalizeStreamingMessage()
+     *   reply = startReply(conversation, question)
+     *   updateStreamingMessage(reply, 'Hel')
+     *   updateStreamingMessage(reply, 'Hello')
+     *   finalizeStreamingMessage(reply)
      *
      * After finalize: exactly two messages, the assistant's final content
      * matches the last token-chunk argument, the streaming flag is cleared,
@@ -271,12 +277,11 @@ describe('end-to-end streaming contract', () => {
      * this — by calling these exact mutations in this order — is correct.
      */
     const id = await useChatStore.getState().createSession()
-    await useChatStore.getState().addMessage(makeMessage({ role: 'user', content: 'hi' }))
-    await useChatStore.getState().addMessage(makeMessage({ role: 'assistant', content: '', streaming: true }))
+    const reply = useChatStore.getState().startReply(id, makeMessage({ role: 'user', content: 'hi' }))!
 
-    useChatStore.getState().updateStreamingMessage('Hel')
-    useChatStore.getState().updateStreamingMessage('Hello')
-    await useChatStore.getState().finalizeStreamingMessage()
+    useChatStore.getState().updateStreamingMessage(reply, 'Hel')
+    useChatStore.getState().updateStreamingMessage(reply, 'Hello')
+    await useChatStore.getState().finalizeStreamingMessage(reply)
 
     const session = useChatStore.getState().activeSession!
     expect(session.messages).toHaveLength(2)
@@ -333,8 +338,8 @@ describe('provider parity', () => {
     /**
      * The "end-to-end streaming contract" case above is the parity proof.
      * The chat store doesn't know which provider produced the tokens; it
-     * only sees `updateStreamingMessage(cumulativeText)` calls followed by
-     * `finalizeStreamingMessage()`. Both `services/anthropic.streamChatResponse`
+     * only sees `updateStreamingMessage(reply, cumulativeText)` calls followed
+     * by `finalizeStreamingMessage(reply)`. Both `services/anthropic.streamChatResponse`
      * and `services/localServer.streamChatResponse` are unit-tested to call
      * `onChunk(cumulativeText)` in arrival order and `onComplete(fullText)`
      * exactly once — see `services/anthropic.test.ts` and

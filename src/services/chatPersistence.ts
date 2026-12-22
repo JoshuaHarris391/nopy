@@ -1,5 +1,5 @@
 import { hasFileSystem, parseMarkdown, extractDateFromFilename } from './fs'
-import type { ChatSession, ChatEntryContext } from '../types/chat'
+import type { ChatSession, ChatMessage, ChatEntryContext } from '../types/chat'
 
 /**
  * Lines of a chat.ndjson that could not be read, by journal. Every save
@@ -15,7 +15,12 @@ function stripForDisk(session: ChatSession): Record<string, unknown> {
   return {
     ...rest,
     entryContextRef: session.entryContextRef ?? (entryContext ? undefined : null),
-    messages: session.messages.map((msg) => { const { streaming, ...rest } = msg; void streaming; return rest }),
+    // A reply still arriving is saved as one that ended early. If nopy closes
+    // now that is what it is, and if not, the finished reply replaces it.
+    messages: session.messages.flatMap(({ streaming, ...msg }): ChatMessage[] => {
+      if (!streaming) return [msg]
+      return msg.content.trim() ? [{ ...msg, unfinished: 'stopped' }] : []
+    }),
   }
 }
 
