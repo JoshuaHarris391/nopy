@@ -13,7 +13,7 @@ vi.mock('idb-keyval', () => ({
 import { EntryEditor } from '../../components/journal/EntryEditor'
 import { useJournalStore } from '../../stores/journalStore'
 import { useSettingsStore } from '../../stores/settingsStore'
-import { makeEntry } from '../fixtures/insight'
+import { makeEntry, makeInsight } from '../fixtures/insight'
 
 const ID = '11111111-1111-1111-1111-111111111111'
 const savedEntry = () => useJournalStore.getState().entries[0]
@@ -50,6 +50,31 @@ describe('Rating the mood of an entry', () => {
     expect(screen.queryByRole('radio', { checked: true })).toBeNull()
     fireEvent.keyDown(window, { key: 's', metaKey: true })
     await waitFor(() => expect(savedEntry().mood).toBeNull())
+  })
+
+  it('keeps a cleared mood empty when insights are updated afterwards', async () => {
+    /**
+     * Indexing estimates a mood for entries nobody rated. An entry whose mood
+     * the writer took away is different: they have said they do not want one.
+     * Both used to be saved the same way, so the next update put a mood back
+     * that the writer had just removed.
+     * Input: press 7 and save, press 7 again and save; then an update comes
+     * back with an estimate of 8.
+     * Expected: the entry still has no mood. The estimate is kept in the
+     * entry's own record, where it is labelled as an estimate.
+     */
+    for (const expected of [7, null]) {
+      fireEvent.click(screen.getByRole('radio', { name: '7 of 10, good' }))
+      fireEvent.keyDown(window, { key: 's', metaKey: true })
+      await waitFor(() => expect(savedEntry().mood?.value ?? null).toBe(expected))
+    }
+
+    await useJournalStore.getState().applyProcessedMetadata(new Map([[ID, {
+      mood: { value: 8, label: 'good' }, domains: ['work'], summary: 'A day at work.',
+      insight: makeInsight({ inferredMood: 8 }), indexModel: 'test',
+    }]]))
+
+    expect(savedEntry()).toMatchObject({ mood: null, moodSource: 'writer', insight: { inferredMood: 8 } })
   })
 
   it('moves through the dots with the arrow keys without rating anything', () => {
