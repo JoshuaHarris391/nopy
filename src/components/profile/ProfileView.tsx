@@ -9,9 +9,10 @@ import { LeafCatcherGame } from './LeafCatcherGame'
 import { Button } from '../ui/Button'
 import { RunButton } from '../ui/RunButton'
 import { SteadyLabel } from '../ui/SteadyLabel'
-import { EmptyProfile } from './EmptyProfile'
+import { AboutProfile, EmptyProfile } from './EmptyProfile'
 import { NextProfile } from './NextProfile'
 import { ProfileOverview } from './ProfileOverview'
+import { ProfileProgress } from './ProfileProgress'
 import { ProfileHistoryPanel } from './ProfileHistoryPanel'
 import { useProfileStore } from '../../stores/profileStore'
 import { useJournalStore } from '../../stores/journalStore'
@@ -19,6 +20,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
 import { isLlmConfigured } from '../../services/llm'
 import { applyProfileScope, needsInsight } from '../../services/entryRecords'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useRememberedScroll } from '../../hooks/usePageMemory'
 import type { PsychologicalProfile } from '../../types/profile'
 
@@ -38,7 +40,9 @@ export function ProfileView() {
   const profile = useProfileStore((s) => s.profile)
   const loaded = useProfileStore((s) => s.loaded)
   const loadProfile = useProfileStore((s) => s.loadProfile)
-  const running = useProfileStore((s) => s.generating)
+  const running = useProfileStore((s) => s.generating && !s.ending)
+  const lastError = useProfileStore((s) => s.lastError)
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const journalLoaded = useJournalStore((s) => s.loaded)
   const loadEntries = useJournalStore((s) => s.loadEntries)
   const entries = useJournalStore((s) => s.entries)
@@ -49,6 +53,7 @@ export function ProfileView() {
   const setBuildMode = useSettingsStore((s) => s.setProfileGenerationMode)
   const hasProvider = isLlmConfigured(llmConfig)
   const [showFullProfile, setShowFullProfile] = useState(false)
+  const [readingCurrent, setReadingCurrent] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const { onScroll } = useRememberedScroll(scrollRef, loaded && journalLoaded)
 
@@ -67,6 +72,8 @@ export function ProfileView() {
   const mainButtonRef = useRef<HTMLButtonElement>(null)
   const moveFocusRef = useRef(false)
   const hasProfile = profile !== null
+  // While a profile is written the page opens on the game. The one there is can be read instead.
+  const showGame = running && !reducedMotion && !(profile && readingCurrent)
   useEffect(() => {
     if (!moveFocusRef.current) return
     moveFocusRef.current = false
@@ -76,6 +83,7 @@ export function ProfileView() {
   const start = () => {
     moveFocusRef.current = !profile
     setShowFullProfile(false)
+    setReadingCurrent(false)
     void useProfileStore.getState().generateProfile(useJournalStore.getState().entries, llmConfig)
   }
   const stop = () => {
@@ -98,7 +106,7 @@ export function ProfileView() {
 
   let page: ReactNode = null
   if (loaded && journalLoaded && !profile) {
-    page = (
+    page = running ? <AboutProfile /> : (
       <EmptyProfile
         hasProvider={hasProvider}
         hasEntries={entries.some((e) => e.content.trim() !== '')}
@@ -155,7 +163,7 @@ export function ProfileView() {
         .profile-markdown hr { border: none; border-top: 1px solid var(--stone); margin: 24px 0; }
       `}</style>
       <MainHeader width="reading" title="Profile">
-        {profile?.fullProfile && !running && (
+        {profile?.fullProfile && !showGame && (
           <Button
             variant="secondary"
             style={{ padding: '6px 15px' }}
@@ -176,8 +184,20 @@ export function ProfileView() {
           />
         )}
       </MainHeader>
-      {running ? <LeafCatcherGame /> : (
+      {running && (
+        <ProfileProgress
+          canSwitch={!!profile && !reducedMotion}
+          readingCurrent={readingCurrent}
+          onSwitch={() => setReadingCurrent(!readingCurrent)}
+        />
+      )}
+      {showGame ? (
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', overflow: 'hidden' }}><LeafCatcherGame /></div>
+      ) : (
         <PageBody width="reading" scrollRef={scrollRef} onScroll={onScroll}>
+          {lastError && !running && (
+            <p data-testid="profile-error" style={{ marginBottom: 16, fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--coral-text)' }}>{lastError}</p>
+          )}
           {page}
         </PageBody>
       )}

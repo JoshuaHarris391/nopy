@@ -26,7 +26,7 @@ function versionLabel(v: ProfileVersionMeta, all: ProfileVersionMeta[]): string 
 export function ProfileHistoryPanel({ onRemoveLast }: { onRemoveLast: () => void }) {
   const versions = useProfileStore((s) => s.versions)
   const selectedId = useProfileStore((s) => s.profile?.id ?? null)
-  const generating = useProfileStore((s) => s.generating)
+  const generating = useProfileStore((s) => s.generating && !s.ending)
   const selectVersion = useProfileStore((s) => s.selectVersion)
   const deleteVersion = useProfileStore((s) => s.deleteVersion)
   const [open, setOpen] = useState(false)

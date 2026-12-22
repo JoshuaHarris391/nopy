@@ -22,6 +22,7 @@ const BASKET_DAMPING = 0.2
 const BASKET_SPRING = 0.5
 const LEAF_SPAWN_INTERVAL = 30
 
+/** Something to do with the mouse while a profile is written. It fills its parent and never takes the keyboard. */
 export function LeafCatcherGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stateRef = useRef({
@@ -59,7 +60,9 @@ export function LeafCatcherGame() {
       s.targetX = cx; s.targetY = cy
     }
     resize()
-    window.addEventListener('resize', resize)
+    // The room changes with the window, and also when a notice comes or goes above.
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize)
+    if (canvas.parentElement) observer?.observe(canvas.parentElement)
 
     const handleMove = (clientX: number, clientY: number) => {
       const rect = canvas.getBoundingClientRect()
@@ -245,7 +248,7 @@ export function LeafCatcherGame() {
 
     return () => {
       cancelAnimationFrame(raf)
-      window.removeEventListener('resize', resize)
+      observer?.disconnect()
       canvas.removeEventListener('mousemove', onMouse)
       canvas.removeEventListener('touchmove', onTouch)
     }
@@ -255,6 +258,7 @@ export function LeafCatcherGame() {
     <div className="flex-1 flex flex-col items-center justify-center" style={{ position: 'relative', width: '100%', height: '100%' }}>
       <canvas
         ref={canvasRef}
+        aria-hidden
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', cursor: 'none' }}
       />
       <div style={{ position: 'absolute', bottom: 16, left: '50%', transform: 'translateX(-50%)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>

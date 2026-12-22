@@ -8,11 +8,10 @@ import {
 import { PsychologicalProfileSchema } from '../schemas/profile'
 import { useSettingsStore } from './settingsStore'
 import { generateProfileFromEntries, generateFullProfile, computeLocalStats } from '../services/entryProcessor'
-import { buildCorpusReport, selectEntriesForFullProfile, isStaleIndex, applyProfileScope } from '../services/entryRecords'
+import { buildCorpusReport, selectEntriesForFullProfile, applyProfileScope } from '../services/entryRecords'
 import { CURRENT_INDEX_VERSION } from '../schemas/journal'
 import { getModelContextWindow } from '../services/models'
 import { useModelCatalogStore } from './modelCatalogStore'
-import { useJournalStore } from './journalStore'
 import { useNotificationStore } from './notificationStore'
 import { fetchModels, resolveModel } from '../services/llm'
 import type { LlmConfig } from '../types/settings'
@@ -81,7 +80,11 @@ interface ProfileState {
   /** Every kept generation, newest first. */
   versions: ProfileVersionMeta[]
   loaded: boolean
+  /** A profile is being written, or was until two seconds ago: `ending` says which. */
   generating: boolean
+  /** The run is over and only its closing words are still on screen. There is nothing left to stop. */
+  ending: boolean
+  /** Why the last save, removal or profile failed. Kept until the next one, so the Profile page can say it. */
   lastError: string | null
   phase: string
   progress: { current: number; total: number; title: string }
@@ -111,6 +114,7 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
   versions: [],
   loaded: false,
   generating: false,
+  ending: false,
   lastError: null,
   phase: '',
   progress: { current: 0, total: 0, title: '' },
@@ -253,12 +257,13 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
     if (settleTimer) { clearTimeout(settleTimer); settleTimer = null }
     const setPhase = (phase: string) => setState({ phase })
     const setProgress = (current: number, total: number, title: string) => setState({ progress: { current, total, title } })
-    setState({ generating: true, phase: '', progress: { current: 0, total: 0, title: '' } })
+    setState({ generating: true, ending: false, lastError: null, phase: '', progress: { current: 0, total: 0, title: '' } })
 
-    // The scope is applied once, here, so every step below (indexing, stats,
-    // corpus report, both LLM passes, the recorded counts) sees the same list.
+    // The scope is applied once, here, so every step below (stats, corpus
+    // report, both LLM passes, the recorded counts) sees the same list. It is
+    // written from the insights there are: updating them is up to the writer.
     const scope = useSettingsStore.getState().profileScope
-    let entries = applyProfileScope(allEntries, scope)
+    const entries = applyProfileScope(allEntries, scope)
     console.log('[profileStore] generateProfile: starting | scope', scope.kind, '| entries in scope', entries.length, 'of', allEntries.length)
 
     // Resolve display names for the lightweight + main roles so phase
@@ -290,38 +295,14 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
       mainLabel = 'main model'
     }
 
-    const staleCount = entries.filter(isStaleIndex).length
-    if (staleCount > 0) {
-      console.log('[profileStore] generateProfile:', staleCount, 'entries carry an older index; re-index from Settings for richer evidence')
-    }
     const mode = useSettingsStore.getState().profileGenerationMode
 
-    // Build dynamic step list based on what actually needs to happen
-    const unindexed = entries.filter((e) => !e.indexed)
-    const steps: string[] = []
-    if (unindexed.length > 0) steps.push('index')
-    steps.push('stats', 'summary', 'full', 'save')
+    const steps = ['stats', 'summary', 'full', 'save']
     const totalSteps = steps.length
     const stepNum = (id: string) => steps.indexOf(id) + 1
 
     try {
     // Looking up the model names above takes a request of its own.
-    stopIfAsked()
-
-    // Index unprocessed entries (inside the scope) via the lightweight model
-    if (unindexed.length > 0) {
-      const s = stepNum('index')
-      setPhase(`Step ${s}/${totalSteps} — Indexing ${unindexed.length} unprocessed entries...`)
-      // Same path as Update Index, limited to the entries in scope: each
-      // record is saved as it comes back, and a provider error stops
-      // generation here with its own message.
-      const run = await useJournalStore.getState().processEntries(config, 'unindexed', setProgress, signal, entries)
-      if (run.indexed > 0) {
-        entries = applyProfileScope(useJournalStore.getState().entries, scope)
-      }
-      console.log(`[profileStore] Step ${s}/${totalSteps}: indexed`, run.indexed, '| failed', run.failed.length)
-    }
-
     stopIfAsked()
 
     // Compute local stats
@@ -373,6 +354,7 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
     // A previous full profile survives a failed or skipped step so incremental
     // mode never loses the work it is meant to build on.
     let fullProfile: string | null = prior?.fullProfile ?? null
+    let fullTextError: string | null = null
     let analyzedEntryIds: string[] = prior?.analyzedEntryIds ?? []
     if (selection.isRevision && selection.entries.length === 0) {
       setPhase(`Step ${sFull}/${totalSteps} — Full profile up to date (no new entries)`)
@@ -396,6 +378,7 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
       } catch (e) {
         stopIfAsked()
         console.error(`[profileStore] Step ${sFull}/${totalSteps}: full profile generation failed —`, e)
+        fullTextError = e instanceof Error ? e.message : 'The reason is not known.'
         setPhase(`Step ${sFull}/${totalSteps} — Full profile generation failed, continuing...`)
       }
     }
@@ -424,6 +407,7 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
 
     await getState().addVersion(profile)
     console.log('[profileStore] generateProfile: complete | version', profile.id, '| entriesAnalyzed', profile.entriesAnalyzed, '| themes', profile.themes.length)
+    if (fullTextError) setState({ lastError: `The full text could not be written this time. ${fullTextError}` })
     setPhase('Profile generated successfully')
     } catch (e) {
       // A provider reports a cancelled request as an ordinary failure, so the
@@ -434,9 +418,9 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
       } else {
         console.error('[profileStore] generateProfile: failed —', e)
         const msg = e instanceof Error ? e.message : 'check console for details'
-        setState({ phase: `Generation failed — ${msg}` })
+        setState({ phase: `Generation failed — ${msg}`, lastError: `The profile could not be written. ${msg}` })
         // Same rationale as indexingStore: profile gen takes minutes; if
-        // the user navigated away the inline phase text is invisible.
+        // the user navigated away the page's own text is invisible.
         // A notice under the header ensures they see the failure.
         useNotificationStore.getState().push({
           kind: 'error',
@@ -446,7 +430,8 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
       }
     } finally {
       controller = null
-      settleTimer = setTimeout(() => { setState({ generating: false, phase: '' }); settleTimer = null }, 2000)
+      setState({ ending: true })
+      settleTimer = setTimeout(() => { setState({ generating: false, ending: false, phase: '' }); settleTimer = null }, 2000)
     }
   },
 
@@ -454,7 +439,7 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
     // A run belongs to the journal being left, and must not save into the next.
     getState().stopGenerating()
     const { versions } = getState()
-    setState({ profile: null, versions: [], loaded: false })
+    setState({ profile: null, versions: [], loaded: false, lastError: null })
     for (const v of versions) await del(versionKey(v.id))
     await del(HISTORY_KEY)
     await del(SELECTED_KEY)

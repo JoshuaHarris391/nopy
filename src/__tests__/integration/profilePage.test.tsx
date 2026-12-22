@@ -68,6 +68,19 @@ const finished: PsychologicalProfile = {
   entriesAnalyzed: 1, fullProfile: null, scope: { kind: 'all' },
 }
 
+/** What the model answers to the first of a profile's two requests. The second is the full text. */
+const overview = JSON.stringify({
+  summary: 'A new summary.', themes: [{ theme: 'home', frequency: 4, description: 'd' }],
+  cognitivePatterns: [], strengths: [], growthAreas: [], frameworkInsights: [], emotionalTrends: [],
+})
+/** Answer both requests of the run in progress, of which none has been answered yet. */
+async function finishWriting(fullText: string) {
+  await waitFor(() => expect(requests).toHaveLength(1))
+  requests[0].answer(overview)
+  await waitFor(() => expect(requests).toHaveLength(2))
+  requests[1].answer(fullText)
+}
+
 const openPage = () => render(<MemoryRouter><ProfileView /></MemoryRouter>)
 const button = (name: string | RegExp) => screen.queryByRole('button', { name })
 
@@ -82,7 +95,7 @@ beforeEach(async () => {
   })
   useJournalStore.setState({ entries: [makeEntry({ id: 'read' })], loaded: true, lastError: null })
   await useProfileStore.getState().clear()
-  useProfileStore.setState({ loaded: true, generating: false, lastError: null })
+  useProfileStore.setState({ loaded: true, generating: false, ending: false, lastError: null })
   useNotificationStore.setState({ items: [] })
 })
 afterEach(() => {
@@ -153,5 +166,136 @@ describe('Removing a profile', () => {
     await waitFor(() => expect([...files.keys()]).toEqual([]))
     expect(await useProfileStore.getState().loadProfileFromDisk()).toBe(false)
     expect([...idbStore.keys()].filter((key) => String(key) !== 'nopy-profile-history')).toEqual([])
+  })
+})
+
+describe('While a profile is being written', () => {
+  it('shows how far it is with something to do, and then the profile', async () => {
+    /**
+     * Writing takes minutes. The page shows a small game for the wait, and the
+     * writer has to see that something is happening and be able to end it. The
+     * store keeps the last words of a run on screen for two more seconds, and
+     * in that time there is nothing left to stop.
+     * Input: no profile; press "Write my profile"; stop; press it again and
+     * let the model answer.
+     * Expected: progress, Stop and the game while it runs, with the keyboard
+     * on Stop. After the stop, the page as before with the keyboard on its
+     * button. After the answer, the new profile, and no Stop or game.
+     */
+    openPage()
+    fireEvent.click(button('Write my profile')!)
+    expect(await screen.findByText(/^Step 2\/4/)).toBeInTheDocument()
+    expect(screen.getByTestId('game')).toBeInTheDocument()
+    expect(button('Stop')).toHaveFocus()
+
+    fireEvent.click(button('Stop')!)
+    await waitFor(() => expect(button('Write my profile')).toHaveFocus())
+    expect(screen.queryByTestId('game')).toBeNull()
+
+    requests.length = 0
+    fireEvent.click(button('Write my profile')!)
+    await finishWriting('# In full')
+    expect(await screen.findByText('A new summary.')).toBeInTheDocument()
+    await waitFor(() => expect(button('Generate')).toBeEnabled())
+    expect(useProfileStore.getState().generating).toBe(true)
+    expect(button('Stop')).toBeNull()
+    expect(screen.queryByTestId('game')).toBeNull()
+  })
+
+  it('keeps the profile there is readable, and the run going when the page is left', async () => {
+    /**
+     * A writer with a profile may want to read it while the next one is
+     * written, or go and write. The run belongs to the app, so the page only
+     * shows it, and shows it again on return.
+     * Input: a finished profile; press Generate; read the current one; leave
+     * the page and come back; let the model answer.
+     * Expected: it opens on the game; "Read the current one" shows the old
+     * profile with progress and Stop still there; back on the page the run is
+     * still shown, after one request; then the new profile takes over.
+     */
+    useProfileStore.setState({ profile: finished })
+    openPage()
+    fireEvent.click(button('Generate')!)
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(screen.getByTestId('game')).toBeInTheDocument()
+    expect(screen.queryByText('The finished profile.')).toBeNull()
+
+    fireEvent.click(button('Read the current one')!)
+    expect(screen.getByText('The finished profile.')).toBeInTheDocument()
+    expect(screen.queryByTestId('game')).toBeNull()
+    expect(screen.getByTestId('profile-progress')).toBeInTheDocument()
+    expect(button('Stop')).toBeInTheDocument()
+
+    cleanup()
+    openPage()
+    expect(screen.getByTestId('profile-progress')).toBeInTheDocument()
+    expect(requests).toHaveLength(1)
+
+    await finishWriting('# In full')
+    expect(await screen.findByText('A new summary.')).toBeInTheDocument()
+  })
+
+  it('shows progress without the game to someone who asked for less motion', async () => {
+    /**
+     * People can tell their computer that moving things on screen make them
+     * unwell. For them the page must not start an animation, and must still
+     * say how far the profile is.
+     * Input: reduced motion is on; press "Write my profile".
+     * Expected: progress and Stop, the text about what a profile is, no game.
+     */
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: query.includes('reduced-motion'), addEventListener: () => {}, removeEventListener: () => {},
+    }) as unknown as MediaQueryList)
+    openPage()
+    fireEvent.click(button('Write my profile')!)
+    expect(await screen.findByTestId('profile-progress')).toBeInTheDocument()
+    expect(button('Stop')).toBeInTheDocument()
+    expect(screen.getByText(/^A profile is the companion's reading/)).toBeInTheDocument()
+    expect(screen.queryByTestId('game')).toBeNull()
+    useProfileStore.getState().stopGenerating()
+    await waitFor(() => expect(button('Stop')).toBeNull())
+    matchMedia.mockRestore()
+  })
+
+  it('leaves entries that need updating alone, and says so beforehand', async () => {
+    /**
+     * Reading an entry sends its words to the provider and costs money, so it
+     * only happens when the writer asks for it. Writing a profile used to do
+     * it on the side, for every entry that had never been read.
+     * Input: one entry with insights and one without; press the button and let
+     * the model answer.
+     * Expected: the page says one entry needs updating and offers to do that
+     * first. The run sends its own two requests and nothing about the entry,
+     * which is still unread, and the profile says it is from one entry.
+     */
+    useJournalStore.setState({ entries: [makeEntry({ id: 'read' }), makeEntry({ id: 'unread', indexed: false, insight: null, indexVersion: 0 })] })
+    openPage()
+    expect(screen.getByTestId('needs-updating')).toHaveTextContent('1 entry needs updating. Update insights first')
+
+    fireEvent.click(button('Write my profile')!)
+    await finishWriting('# In full')
+    expect(await screen.findByTestId('profile-written')).toHaveTextContent(/from 1 entry$/)
+    expect(requests).toHaveLength(2)
+    expect(useJournalStore.getState().entries.find((e) => e.id === 'unread')!.indexed).toBe(false)
+  })
+
+  it('keeps saying why a profile could not be written', async () => {
+    /**
+     * The notice about a failure goes away by itself. A writer who comes back
+     * after a few minutes would find the page as if they had never asked.
+     * Input: a finished profile; press Generate; the provider refuses; leave
+     * the page and come back.
+     * Expected: the old profile is still there, with the reason above it.
+     */
+    useProfileStore.setState({ profile: finished })
+    openPage()
+    fireEvent.click(button('Generate')!)
+    await waitFor(() => expect(requests).toHaveLength(1))
+    requests[0].fail(new Error('The provider is not available.'))
+    await waitFor(() => expect(button('Stop')).toBeNull())
+    cleanup()
+    openPage()
+    expect(screen.getByTestId('profile-error')).toHaveTextContent(/^The profile could not be written\. .+/)
+    expect(screen.getByText('The finished profile.')).toBeInTheDocument()
   })
 })

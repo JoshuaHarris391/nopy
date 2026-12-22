@@ -238,17 +238,16 @@ Holds the **selected** `PsychologicalProfile` plus the list of every kept versio
 
 #### Profile generation
 
-`generateProfile()` is a six-phase pipeline:
+`generateProfile()` works from the records there are and never updates insights itself:
 
-1. **Index unprocessed entries** — delegates to `processAllEntries` (lightweight model) for any entry in scope where `indexed === false`. See [AI entry processing](#ai-entry-processing).
-2. **Local stats** — `computeLocalStats()` calculates average mood, journaling streak, average entry length, and reflection depth. No API call.
-3. **Corpus report and summary profile** — `buildCorpusReport()` computes monthly rollups, the people roster, recurring phrases, predictions and safety flags from the records (no call); `generateProfileFromEntries()` then sends that report plus brief records to the lightweight model and returns structured themes, cognitive patterns, strengths, growth areas, and emotional trends. Validated with `ProfileResponseSchema`.
-4. **Full profile** — `generateFullProfile()` sends the corpus report and rendered index records (never entry bodies) to the main model and returns a 2000–3500 word clinical markdown document; in incremental mode it sends the selected prior profile and only the records that profile has not seen. Not validated — the output is a free-form markdown string. The record tiers and budget fitting are described in [`llm-pipeline.md`](llm-pipeline.md#profile-generation).
-5. **Persist** — merges everything into a new `PsychologicalProfile` version (with `id`, `createdAt`, the `scope` it was generated from, and `basedOn` when it revised the selected version), keeps it under `nopy-profile-version:<id>` and `profiles/history/<id>.json` (+ `.md`), adds it to `nopy-profile-history`, then selects it: `nopy-profile`, `profiles/profile.json` and `profiles/psychological-profile.md` always hold the selected version, which is what Context and Chat inject. Earlier versions are never overwritten; the Profile page can put any of them back in use or delete the ones not in use. The one in use can be deleted when it is the only one, which removes the profile from IndexedDB and from the `profiles/` folder.
+1. **Local stats** — `computeLocalStats()` calculates average mood, journaling streak, average entry length, and reflection depth. No API call.
+2. **Corpus report and summary profile** — `buildCorpusReport()` computes monthly rollups, the people roster, recurring phrases, predictions and safety flags from the records (no call); `generateProfileFromEntries()` then sends that report plus brief records to the lightweight model and returns structured themes, cognitive patterns, strengths, growth areas, and emotional trends. Validated with `ProfileResponseSchema`.
+3. **Full profile** — `generateFullProfile()` sends the corpus report and rendered index records (never entry bodies) to the main model and returns a 2000–3500 word clinical markdown document; in incremental mode it sends the selected prior profile and only the records that profile has not seen. Not validated — the output is a free-form markdown string. The record tiers and budget fitting are described in [`llm-pipeline.md`](llm-pipeline.md#profile-generation).
+4. **Persist** — merges everything into a new `PsychologicalProfile` version (with `id`, `createdAt`, the `scope` it was generated from, and `basedOn` when it revised the selected version), keeps it under `nopy-profile-version:<id>` and `profiles/history/<id>.json` (+ `.md`), adds it to `nopy-profile-history`, then selects it: `nopy-profile`, `profiles/profile.json` and `profiles/psychological-profile.md` always hold the selected version, which is what Context and Chat inject. Earlier versions are never overwritten; the Profile page can put any of them back in use or delete the ones not in use. The one in use can be deleted when it is the only one, which removes the profile from IndexedDB and from the `profiles/` folder.
 
-   Before step 1 the entry list is narrowed by the Profile page's **scope** setting (all entries, newest N, or last N months), so indexing, stats, the corpus report and both LLM passes see the same scoped list. A revision is only attempted when the selected version was generated under the same scope.
+   Before step 1 the entry list is narrowed by the Profile page's **scope** setting (all entries, newest N, or last N months), so stats, the corpus report and both LLM passes see the same scoped list. A revision is only attempted when the selected version was generated under the same scope.
 
-Each phase updates `phase` and `progress` in the store so the UI can show a progress bar. The store owns the run: only one can be in progress, leaving the Profile page does not stop it, and `stopGenerating()` ends it from any page. A stopped run sends nothing more and saves no profile, so the selected version stays as it was; entries indexed before the stop are kept. Turning on private mode stops both the profile and any indexing. Switching journal stops the profile, so it cannot be saved into the next one.
+Each phase updates `phase` and `progress` in the store so the UI can show a progress bar. `generating` stays true for two seconds after a run, so that its last words can be read; `ending` is true for those two seconds, when there is nothing left to stop. `lastError` keeps the reason a run failed until the next one. The store owns the run: only one can be in progress, leaving the Profile page does not stop it, and `stopGenerating()` ends it from any page. A stopped run sends nothing more and saves no profile, so the selected version stays as it was. Turning on private mode stops both the profile and any indexing. Switching journal stops the profile, so it cannot be saved into the next one.
 
 ### `settingsStore`
 
@@ -310,7 +309,7 @@ Updating is always something the writer asks for. The mode decides which entries
 | Mode | Entries | Used by |
 |---|---|---|
 | `needed` | Every entry for which `needsInsight(entry)` is true | "Update insights" on Insights, "Re-index Un-indexed" in Settings |
-| `unindexed` | Entries that were never indexed | The first step of writing a profile |
+| `unindexed` | Entries that were never indexed | Nothing at present |
 | `all` | Everything | "Force Update Index" in Settings |
 
 `needsInsight()` (`src/services/entryRecords.ts`) is true for an entry that has text and was never indexed, has a stale record (`isStaleIndex()`), or was rewritten since (`isInsightOutdated()`). Until such an entry is read again, its old record stays visible and in use.

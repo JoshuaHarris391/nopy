@@ -18,6 +18,19 @@ function LinkButton({ to, children }: { to: string; children: string }) {
   )
 }
 
+/** What a profile is, and who decides about it. */
+export function AboutProfile({ children }: { children?: ReactNode }) {
+  return (
+    <div style={{ maxWidth: 480, margin: '0 auto', padding: '48px 0', textAlign: 'center' }}>
+      <div style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-body)', lineHeight: 1.7, color: 'var(--manuscript)' }}>
+        <p style={{ marginBottom: 12 }}>A profile is the companion's reading of your journal: the themes, strengths and patterns it sees.</p>
+        <p style={{ marginBottom: 24 }}>It is written only when you ask, and you can remove it at any time.</p>
+      </div>
+      {children}
+    </div>
+  )
+}
+
 interface EmptyProfileProps {
   hasProvider: boolean
   /** The journal has entries with words in them. */
@@ -33,7 +46,7 @@ interface EmptyProfileProps {
   writeRef: Ref<HTMLButtonElement>
 }
 
-/** What a profile is, before there is one, and the one thing to do next. */
+/** The page before there is a profile: what one is, and the one thing to do next. */
 export function EmptyProfile({ hasProvider, hasEntries, hasInsights, readyCount, needingCount, choices, onWrite, writeRef }: EmptyProfileProps) {
   let reason: string | null = null
   let action: ReactNode
@@ -55,17 +68,13 @@ export function EmptyProfile({ hasProvider, hasEntries, hasInsights, readyCount,
   const canWrite = hasProvider && hasInsights
 
   return (
-    <div style={{ maxWidth: 480, margin: '0 auto', padding: '48px 0', textAlign: 'center' }}>
-      <div style={{ fontFamily: 'var(--font-body)', fontSize: 'var(--text-body)', lineHeight: 1.7, color: 'var(--manuscript)' }}>
-        <p style={{ marginBottom: 12 }}>A profile is the companion's reading of your journal: the themes, strengths and patterns it sees.</p>
-        <p style={{ marginBottom: 24 }}>It is written only when you ask, and you can remove it at any time.</p>
-      </div>
+    <AboutProfile>
       <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}>
         {reason && <p style={{ marginBottom: 16 }}>{reason}</p>}
         {canWrite && choices && <div style={{ textAlign: 'left', marginBottom: 20 }}>{choices}</div>}
         {action}
         {canWrite && !choices && <NeedsUpdating count={needingCount} style={{ marginTop: 16 }} />}
       </div>
-    </div>
+    </AboutProfile>
   )
 }
