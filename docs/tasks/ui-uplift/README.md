@@ -18,6 +18,16 @@ The review ran in a browser with a simulated file system. It did not cover the p
 | Sharp or rounded cards? | Sharp, as DESIGN.MD asks, through one token (`--radius-surface`) so it can be reversed in one line. |
 | The leaf game? | Off the empty Profile page. It stays for the wait while a profile is written. |
 
+## How this is run
+
+| Question | Answer |
+|---|---|
+| Who builds? | Opus 5.6 subagents at medium effort, each in its own worktree. Owner, 23 December. |
+| How many at once? | Two, so each one can be checked properly. |
+| Where does it land? | `ui-uplift`, by merge commit, after the director has read the diff and re-run every check. Owner, 23 December. |
+| What needs the owner's word? | `main`, pushing, releases, and any paid AI request. None has been given. |
+| Who opens the real app? | The owner. Builders use a browser with a simulated disk and invented entries, never the real journal. |
+
 ## Three passes
 
 1. **Protect the writing.** Done when no way out of an entry loses a word.
@@ -28,23 +38,47 @@ The review ran in a browser with a simulated file system. It did not cover the p
 
 Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages in the same wave own different files, so they can be built side by side.
 
-| Wave | Spec | Branch | Pass |
-|---|---|---|---|
-| 1 | [01 Keep every word](01-keep-every-word.md) | `feat/keep-every-word` | 1 |
-| 1 | [02 Ask before losing](02-ask-before-losing.md) | `feat/ask-before-losing` | 1 |
-| 1 | [03 Honest status](03-honest-status.md) | `feat/honest-status` | 1 |
-| 1 | [04 Page frame](04-page-frame.md) | `feat/page-frame` | 2 |
-| 2 | [05 Type and contrast](05-type-and-contrast.md) | `feat/type-and-contrast` | 2 |
-| 2 | [06 Insight freshness](06-insight-freshness.md) | `feat/insight-freshness` | 1 |
-| 2 | [07 Conversation links](07-conversation-links.md) | `feat/conversation-links` | 3 |
-| 2 | [15 Save on quit](15-save-on-quit.md) | `feat/save-on-quit` | 1 |
-| 3 | [08 Journal list and cards](08-journal-list.md) | `feat/journal-list` | 2, 3 |
-| 3 | [09 Quiet editor](09-quiet-editor.md) | `feat/quiet-editor` | 3 |
-| 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 |
-| 3 | [11 What nopy reads, and Settings](11-context-and-settings.md) | `feat/context-and-settings` | 2, 3 |
-| 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 |
-| 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch` | 3 |
-| 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs` | all |
+| Wave | Spec | Branch | Pass | State |
+|---|---|---|---|---|
+| 1 | [01 Keep every word](01-keep-every-word.md) | `feat/keep-every-word` | 1 | Merged |
+| 1 | [02 Ask before losing](02-ask-before-losing.md) | `feat/ask-before-losing` | 1 | Merged |
+| 1 | [03 Honest status](03-honest-status.md) | `feat/honest-status` | 1 | Merged |
+| 1 | [04 Page frame](04-page-frame.md) | `feat/page-frame` | 2 | Merged |
+| 2 | [05 Type and contrast](05-type-and-contrast.md) | `feat/type-and-contrast` | 2 | Building |
+| 2 | [06 Insight freshness](06-insight-freshness.md) | `feat/insight-freshness` | 1 | Building |
+| 2 | [07 Conversation links](07-conversation-links.md) | `feat/conversation-links` | 3 | Merged |
+| 2 | [15 Save on quit](15-save-on-quit.md) | `feat/save-on-quit` | 1 | Merged; owner to try Cmd+Q in the real app |
+| 3 | [08 Journal list and cards](08-journal-list.md) | `feat/journal-list` | 2, 3 | Not started |
+| 3 | [09 Quiet editor](09-quiet-editor.md) | `feat/quiet-editor` | 3 | Not started |
+| 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 | Not started |
+| 3 | [11 What nopy reads, and Settings](11-context-and-settings.md) | `feat/context-and-settings` | 2, 3 | Not started |
+| 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 | Not started |
+| 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch` | 3 | Not started |
+| 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs` | all | Not started |
+
+## Plan log
+
+Newest first. "Director" marks a choice made without asking, which the owner can overrule.
+
+- **23 December, director:** from here on, two builders at a time instead of four.
+- **23 December, director:** spec 15 added. Cmd+Q ends the app on macOS without a chance to save, which spec 01 could not fix from the page.
+- **23 December, director:** notices and running work move into the sidebar when it is open (spec 13), because spec 04's notices push the page down while someone is writing.
+- **23 December, director:** a mood the writer cleared stays cleared, and private mode stops a profile being written (both spec 06).
+- **23 December, owner:** the plan is approved with three answers: reopen the last journal at launch, keep insight updates manual, regroup the sidebar. Everything else in the review goes ahead.
+
+## Open items
+
+Found and not fixed yet, each with where it will be dealt with.
+
+| Item | Where |
+|---|---|
+| Deleting an entry that has a conversation leaves a copy of its text in the journal's `chat.ndjson`, and the dialog does not say so | Owner to decide |
+| Opening another conversation while a reply is arriving can leave the first stuck, or mix the two replies | Spec 10 |
+| A first message that fails has no way to try again | Spec 10 |
+| Quit from the Dock's menu, logging out and shutting down skip the last save. At most about 3 seconds of typing | Not planned |
+| A save that fails while nopy is quitting is not announced, and a later sync may bring back the older text | Not planned |
+| A `chat.ndjson` that cannot be read at all loads as empty, and the next save replaces it | Not planned |
+| The packaged Mac app, real AI replies and a screen reader have not been tried | Owner, before release |
 
 ## Shared contracts
 

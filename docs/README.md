@@ -24,6 +24,10 @@ The top-level [README](../README.md) tells you what nopy is and how to run it. T
 
 The current one is the [UI uplift](tasks/ui-uplift/README.md): a plan and its specs for protecting the writing, settling the layout and shortening the path to the first word.
 
+## Dev log
+
+[`devlog/`](devlog/README.md) tells the story of the work day by day in plain language: what changed for the person using nopy, what was decided and why, and what is waiting on a decision.
+
 ## Keeping these true
 
 When a change alters how something is run, stored, or sent to a provider, update the relevant architecture doc in the same commit. A wrong doc costs more than a missing one.
