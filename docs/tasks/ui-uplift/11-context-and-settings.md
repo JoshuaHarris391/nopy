@@ -28,6 +28,7 @@ Context and the journal both have a "Shelf" and they mean different things. The 
 - The separate button for entries without insights goes. Insights has it (spec 12).
 - "Journal Index Entries" becomes "Recent entries to read".
 - With no provider, "Insights and profile" stays and says what it needs instead of vanishing.
+- Arriving at a section by link marks it quietly. The focus ring around its heading, from spec 03, makes the heading look like a button.
 - Each provider says in one line where text goes: "Runs on this computer" or "Sends text to OpenAI".
 
 ## Files
