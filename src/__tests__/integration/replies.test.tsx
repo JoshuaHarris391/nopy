@@ -82,6 +82,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => {}) }))
 
+import { PrivateModeGuard } from '../../app/PrivateModeGuard'
 import { ChatView } from '../../components/chat/ChatView'
 import { flushChatSave } from '../../services/chatPersistence'
 import { entryToMarkdown } from '../../services/fs'
@@ -148,13 +149,18 @@ function renderApp() {
       <MemoryRouter initialEntries={['/chat']}>
         <Links />
         <Routes>
-          <Route path="/chat" element={<ChatView />} />
+          <Route element={<PrivateModeGuard />}>
+            <Route path="/chat" element={<ChatView />} />
+          </Route>
+          <Route path="/journal" element={<p>The journal</p>} />
           <Route path="/elsewhere" element={<p>Another page</p>} />
         </Routes>
       </MemoryRouter>
     </StrictMode>,
   )
 }
+/** Private mode can be switched from anywhere, so the tests do not go through a page. */
+const setPrivateMode = (on: boolean) => useSettingsStore.getState().setPrivateMode(on)
 const press = async (name: string | RegExp) => {
   const button = await screen.findByRole('button', { name })
   await act(async () => { fireEvent.click(button) })
@@ -343,5 +349,105 @@ describe('A conversation saved part-way through a reply', () => {
     await screen.findByText('Why am I tired?')
     expect(await input()).toBeEnabled()
     await ask('Is it the coffee?')
+  })
+})
+
+describe('Turning on private mode', () => {
+  it('ends the reply that is arriving, and does not ask for a title', async () => {
+    /**
+     * Private mode promises that nothing is sent from that moment on. The
+     * first reply in a conversation is followed by a second request, for a
+     * title, holding the start of what was said. A reply that is stopped must
+     * not lead to that request, even when the provider had already finished
+     * and says so a moment later.
+     *
+     * Input: start a conversation; turn on private mode after the first words;
+     * the provider sends the rest anyway.
+     * Expected: the request is cancelled and no other is made. The words that
+     * had arrived are kept, in the page and the file. There is no notice,
+     * because the writer asked for this.
+     */
+    await openJournal()
+    renderApp()
+    await press('New conversation')
+    const reply = await ask('I had a hard day.')
+    await then(() => reply.say('That sounds '))
+
+    act(() => setPrivateMode(true))
+    expect(reply.cancelled()).toBe(true)
+    await then(() => { reply.say('tiring.'); reply.finish() })
+    await settle()
+    expect(requests).toHaveLength(1)
+    expect(await saved(chat().activeSessionId!)).toEqual(['I had a hard day.', 'That sounds '])
+    expect(useNotificationStore.getState().items).toEqual([])
+
+    act(() => setPrivateMode(false))
+    await press('Come back')
+    await screen.findByText('That sounds')
+    expect(await input()).toBeEnabled()
+  })
+
+  it('ends a title request, and a reply with no words yet leaves nothing behind', async () => {
+    /**
+     * The title request can itself be on its way when the switch is flipped,
+     * and so can a reply in another conversation that has not said anything.
+     *
+     * Input: let the first reply finish, so that its title is asked for. Ask in
+     * another conversation. Turn on private mode, then answer both.
+     * Expected: both requests are cancelled, the title is not used, and the
+     * second conversation ends with the writer's message, not an empty reply.
+     */
+    await openJournal(conversation('work', 'About work'))
+    renderApp()
+    await press('Start a conversation')
+    const first = chat().activeSessionId!
+    const reply = await ask('I had a hard day.')
+    await then(() => { reply.say('Tell me more.'); reply.finish() })
+    await waitFor(() => expect(requests).toHaveLength(2))
+    const title = requests[1]
+    expect(title.kind).toBe('title')
+    await open('work', 'About work')
+    const aboutWork = await ask('Should I leave?')
+
+    act(() => setPrivateMode(true))
+    expect([title.cancelled(), aboutWork.cancelled()]).toEqual([true, true])
+    await then(() => { title.finish('A hard day'); aboutWork.say('What would '); aboutWork.finish() })
+    await settle()
+    expect(chat().sessions.find((s) => s.id === first)!.title).toBe('New conversation')
+    expect((await saved('work')).slice(2)).toEqual(['Should I leave?'])
+    expect(requests).toHaveLength(3)
+    expect(useNotificationStore.getState().items).toEqual([])
+  })
+
+  it('stops a message that is still being prepared', async () => {
+    /**
+     * Before a message is sent, nopy reads the entry, the profile and the
+     * notes that go with it, which takes a moment. The switch can be flipped in
+     * that moment, and even flipped back.
+     *
+     * Input: send a message and turn private mode on and off again before
+     * anything has left the computer. Then turn it on and try to send.
+     * Expected: no request. The first message is kept, so that it can be sent
+     * again. The second is not added: nothing new starts in private mode.
+     */
+    useProfileStore.setState({ loaded: false })
+    await openJournal(conversation('work', 'About work'))
+    renderApp()
+    await open('work', 'About work')
+    const field = await input()
+    fireEvent.change(field, { target: { value: 'Should I leave?' } })
+    await act(async () => {
+      fireEvent.keyDown(field, { key: 'Enter' })
+      setPrivateMode(true)
+      setPrivateMode(false)
+    })
+    await settle()
+    expect(requests).toEqual([])
+    expect((await saved('work')).slice(2)).toEqual(['Should I leave?'])
+
+    act(() => setPrivateMode(true))
+    const question = { id: 'q', role: 'user' as const, content: 'Anyone there?', timestamp: '2026-12-02T10:00:00.000Z' }
+    expect(chat().startReply('work', question)).toBeNull()
+    expect((await saved('work')).slice(2)).toEqual(['Should I leave?'])
   })
 })
