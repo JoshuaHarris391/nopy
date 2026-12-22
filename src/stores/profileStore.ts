@@ -30,7 +30,7 @@ import type { LlmConfig } from '../types/settings'
  * `nopy-profile-version:<id>`, and profiles/history/<id>.json (+ .md) on
  * disk. Nothing is overwritten; the newest generation is selected
  * automatically and any version can be selected or deleted (except the one
- * in use).
+ * in use, unless it is the only one).
  */
 
 const SELECTED_KEY = 'nopy-profile'
@@ -61,6 +61,16 @@ export function toVersionMeta(profile: PsychologicalProfile): ProfileVersionMeta
   }
 }
 
+/** The copy of the selected version that `saveProfileToDisk` keeps beside the history. */
+async function deleteSelectedFromDisk(journalPath: string): Promise<void> {
+  if (!hasFileSystem() || !journalPath) return
+  const { remove, exists } = await import('@tauri-apps/plugin-fs')
+  for (const name of ['profile.json', 'psychological-profile.md']) {
+    const path = `${journalPath}/profiles/${name}`
+    if (await exists(path)) await remove(path)
+  }
+}
+
 function sortNewestFirst(versions: ProfileVersionMeta[]): ProfileVersionMeta[] {
   return [...versions].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
 }
@@ -83,7 +93,11 @@ interface ProfileState {
   /** Keep a new generation and select it. */
   addVersion: (profile: PsychologicalProfile) => Promise<void>
   selectVersion: (id: string) => Promise<void>
-  /** Refuses the selected version; returns whether anything was deleted. */
+  /**
+   * Refuses the selected version while there are others, so the companion is
+   * never left without one by accident. The only version can go, and with it
+   * every trace of the profile. Returns whether anything was deleted.
+   */
   deleteVersion: (id: string) => Promise<boolean>
   /** Write a new profile. Does nothing while one is already being written. */
   generateProfile: (entries: JournalEntry[], config: LlmConfig) => Promise<void>
@@ -201,18 +215,24 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
   },
 
   deleteVersion: async (id) => {
-    if (getState().profile?.id === id) {
+    const selected = getState().profile?.id === id
+    const versions = getState().versions.filter((v) => v.id !== id)
+    if (selected && versions.length > 0) {
       console.warn('[profileStore] deleteVersion: refusing to delete the selected version', id)
       return false
     }
-    const versions = getState().versions.filter((v) => v.id !== id)
+    const journalPath = useSettingsStore.getState().journalPath
     await del(versionKey(id))
     await set(HISTORY_KEY, versions)
-    setState({ versions })
+    if (selected) await del(SELECTED_KEY)
+    setState(selected ? { versions, profile: null } : { versions })
     try {
-      await deleteProfileVersionFromDisk(id, useSettingsStore.getState().journalPath)
+      await deleteProfileVersionFromDisk(id, journalPath)
+      if (selected) await deleteSelectedFromDisk(journalPath)
     } catch (e) {
       console.warn('[profileStore] Failed to remove profile version from disk:', e)
+      // Left in the folder, it would be back the next time the journal is opened.
+      if (selected) setState({ lastError: 'The profile could not be removed from your journal folder. Its files are in the folder called profiles.' })
     }
     return true
   },
