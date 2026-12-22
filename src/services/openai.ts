@@ -71,17 +71,21 @@ export async function streamChatResponse(
   // provider never passes it (the chat header's usage stat stays hidden).
   onComplete: (fullText: string, usage?: ChatUsage) => void,
   onError: (error: Error) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   console.log('[openai] streamChatResponse: model', model, '| messages', messages.length, '| maxTokens', maxTokens)
   let fullText = ''
   try {
     const client = getClient(apiKey)
-    const stream = await client.chat.completions.create({
-      model,
-      max_completion_tokens: maxTokens,
-      messages: buildMessages(system, messages),
-      stream: true,
-    })
+    const stream = await client.chat.completions.create(
+      {
+        model,
+        max_completion_tokens: maxTokens,
+        messages: buildMessages(system, messages),
+        stream: true,
+      },
+      { signal },
+    )
     for await (const chunk of stream) {
       const delta = chunk.choices[0]?.delta?.content
       if (delta) {
@@ -89,6 +93,8 @@ export async function streamChatResponse(
         onChunk(fullText)
       }
     }
+    // The SDK ends a cancelled stream quietly, as if the reply were complete.
+    signal?.throwIfAborted()
     console.log('[openai] streamChatResponse: complete —', fullText.length, 'chars received')
     onComplete(fullText)
   } catch (error) {

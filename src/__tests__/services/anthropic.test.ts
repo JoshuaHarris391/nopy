@@ -16,7 +16,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
  * factory throws "Cannot access 'X' before initialization".
  */
 const { AnthropicMock, mockState } = vi.hoisted(() => {
-  type EventName = 'text' | 'finalMessage' | 'error'
+  type EventName = 'text' | 'finalMessage' | 'error' | 'abort'
   type FakeStream = {
     on: (event: EventName, handler: (arg: unknown) => void) => FakeStream
     finalMessage: () => Promise<unknown>
@@ -30,6 +30,7 @@ const { AnthropicMock, mockState } = vi.hoisted(() => {
       text: [],
       finalMessage: [],
       error: [],
+      abort: [],
     }
     let resolveFinal: ((v: unknown) => void) | null = null
     let rejectFinal: ((e: unknown) => void) | null = null
