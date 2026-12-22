@@ -254,30 +254,64 @@ describe('Talking about an entry', () => {
     expect(lastPrompt()).toBe(edited)
   })
 
-  it('keeps the text of a deleted entry with its conversation, even after a restart', async () => {
+  it('forgets the text of an entry when the entry is deleted', async () => {
     /**
-     * chat.ndjson normally leaves the entry's text out, because the entry's own
-     * file has it. Opening a journal rebuilds everything from its files. So
-     * when an entry is deleted, its text has to go into chat.ndjson, or the
-     * conversation would forget what it was about at the next launch.
+     * A conversation holds a copy of its entry, so the companion can talk about
+     * it. Someone who deletes an entry from their journal expects its words to
+     * be gone, not to live on in a copy they were never told about. The
+     * conversation itself stays, with its messages, until it is deleted too.
      *
-     * Input: a conversation about an entry; delete the entry; open the journal
-     * again, as a restart does.
-     * Expected: the conversation is still there with the entry's name and text.
+     * Input: conversations about two entries. Delete the first while the
+     * companion is open. Then delete the second straight after a restart,
+     * before the companion has loaded its list. Then send a message.
+     * Expected: neither text is in the saved file, in the app's own storage, or
+     * in what is sent to the provider. Both conversations are still listed.
      */
     await openJournal(
-      makeEntry('mon', 'Monday', 'The only copy.', 'monday.md'),
-      makeEntry('tue', 'Tuesday', 'Still here.', 'tuesday.md'),
+      makeEntry('mon', 'Monday', 'Something I regret writing.', 'monday.md'),
+      makeEntry('tue', 'Tuesday', 'Another private thing.', 'tuesday.md'),
+      makeEntry('wed', 'Wednesday', 'Still here.', 'wednesday.md'),
     )
+    const stored = () => JSON.stringify([...idb.values()]) + [...disk.values()].join()
+    const { id: aboutTue } = await chat().openConversationForEntry(entry('tue'))
+    const { id: aboutMon } = await chat().openConversationForEntry(entry('mon'))
+    await flushChatSave()
+    expect(stored()).toContain('Something I regret writing.')
+
+    await journal().deleteEntry('mon')
+    await waitFor(() => expect(stored()).not.toContain('Something I regret writing.'))
+    expect(chat().activeSession).toMatchObject({ id: aboutMon, entryId: 'mon', entryContext: null })
+
+    useChatStore.setState({ sessions: [], activeSession: null, activeSessionId: null, loaded: false })
+    await journal().deleteEntry('tue')
+    await waitFor(() => expect(stored()).not.toContain('Another private thing.'))
+    expect(chat().sessions.map((s) => s.id).sort()).toEqual([aboutMon, aboutTue].sort())
+
+    await chat().loadSession(aboutMon)
+    renderApp('/chat')
+    await say('What was I saying?')
+    await waitFor(() => expect(streamChatResponse).toHaveBeenCalledTimes(1))
+    expect(lastPrompt()).not.toContain('Current Session Focus')
+    expect(lastPrompt()).not.toContain('Something I regret writing.')
+  })
+
+  it('finds its conversation again when a deleted entry is put back', async () => {
+    /**
+     * Entries are plain files, so a writer can restore one from the Trash or a
+     * backup. nopy recognises it by the id inside the file.
+     *
+     * Input: talk about an entry, delete it, put its file back, open the journal.
+     * Expected: talking about the entry opens the earlier conversation, and the
+     * companion has the text again.
+     */
+    const monday = makeEntry('mon', 'Monday', 'Back from the Trash.', 'monday.md')
+    await openJournal(monday, makeEntry('tue', 'Tuesday', 'Still here.', 'tuesday.md'))
     const { id } = await chat().openConversationForEntry(entry('mon'))
-    await chat().openConversationForEntry(entry('tue'))
     await journal().deleteEntry('mon')
 
-    await switchJournal(JOURNAL)
-    await chat().loadSession(id)
-    expect(chat().activeSession!.entryContext).toMatchObject({ title: 'Monday', content: 'The only copy.' })
-    // The entry that still exists has its text in its own file only.
-    expect(disk.get(CHAT_FILE)).not.toContain('Still here.')
+    await openJournal(monday)
+    expect(await chat().openConversationForEntry(entry('mon'))).toEqual({ id, created: false })
+    expect(chat().activeSession!.entryContext).toMatchObject({ title: 'Monday', content: 'Back from the Trash.' })
   })
 
   it('waits for a provider, then starts the conversation once', async () => {

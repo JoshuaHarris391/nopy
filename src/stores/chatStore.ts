@@ -147,26 +147,35 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     await linking
   }
 
-  // An entry has left the journal: its conversations keep the last text it had.
-  const keepCopies = async (entry: JournalEntry) => {
-    for (const s of getState().sessions.filter((m) => m.entryId === entry.id)) {
-      await patchSession(s.id, { entryContext: contextFromEntry(entry), entryDeleted: true })
+  // Deleting an entry deletes its words, so a conversation about it must not
+  // keep a copy. The link stays: an entry whose file is put back finds its
+  // conversation again, and the conversation its text.
+  const forgetMissingEntries = async () => {
+    // The companion may not have been opened yet since nopy started.
+    if (!getState().loaded) await getState().loadSessionList()
+    const started = generation
+    const { entries, loaded } = useJournalStore.getState()
+    if (!loaded) return
+    const present = new Set(entries.map((e) => e.id))
+    let forgot = false
+    for (const { id, entryId } of getState().sessions) {
+      if (!entryId || present.has(entryId)) continue
+      const active = getState().activeSession
+      const session = active?.id === id ? active : await get<ChatSession>(`chat:session:${id}`)
+      if (started !== generation) return
+      if (!session?.entryContext && !session?.entryContextRef) continue
+      await patchSession(id, { entryContext: null, entryContextRef: null })
+      forgot = true
     }
-    await commitSessions(getState().sessions)
+    if (forgot) await commitSessions(getState().sessions)
   }
 
   useJournalStore.subscribe((now, before) => {
-    if (now.entries === before.entries && now.loaded === before.loaded) return
-    const { sessions } = getState()
-    if (!now.loaded || sessions.length === 0) return
-    if (sessions.some((s) => s.entryId === undefined)) void ensureLinked()
+    if (!now.loaded || (now.entries === before.entries && before.loaded)) return
+    if (getState().sessions.some((s) => s.entryId === undefined)) void ensureLinked()
     if (!before.loaded) return
     const remaining = new Set(now.entries.map((e) => e.id))
-    for (const entry of before.entries) {
-      if (!remaining.has(entry.id) && sessions.some((s) => s.entryId === entry.id)) {
-        saveInTurn(() => keepCopies(entry))
-      }
-    }
+    if (before.entries.some((e) => !remaining.has(e.id))) saveInTurn(forgetMissingEntries)
   })
 
   // Opening is "look, then create if missing", so two calls must not overlap.
@@ -406,18 +415,22 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
       const ref = entry.sourceFilename ?? entryContextRef ?? null
       const same = !!entryContext && entryContext.id === next.id && entryContext.title === next.title
         && entryContext.content === next.content && entryContext.date === next.date
-      if (same && ref === entryContextRef && !session.entryDeleted) return
-      await patchSession(id, { entryContext: next, entryContextRef: ref, entryDeleted: undefined })
+      if (same && ref === entryContextRef) return
+      await patchSession(id, { entryContext: next, entryContextRef: ref })
       return
     }
 
-    // The entry is not in the journal. Keep the copy; without one, read the file.
+    // It was about an entry the journal no longer has.
+    if (entryId) {
+      if (entryContext || entryContextRef) await patchSession(id, { entryContext: null, entryContextRef: null })
+      return
+    }
+
+    // It was never matched to an entry. Keep the copy; without one, read the file.
     const journalPath = useSettingsStore.getState().journalPath
     if (entryContext || !entryContextRef || !journalPath) return
     const fromFile = await hydrateEntryContext(entryContextRef, journalPath)
-    // Another entry may have taken the file name since.
-    if (!fromFile || (entryId && fromFile.id && fromFile.id !== entryId)) return
-    await patchSession(id, { entryContext: fromFile })
+    if (fromFile) await patchSession(id, { entryContext: fromFile })
   },
 
   clear: async () => {

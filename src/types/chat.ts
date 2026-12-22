@@ -43,15 +43,10 @@ export interface ChatSession {
    * before the field existed, until chatStore has matched them to the journal.
    */
   entryId?: string | null
-  /** A copy of the entry. The journal's own text is used while the entry is there. */
+  /** A copy of the entry, brought up to date before each use. Removed when the entry is deleted. */
   entryContext?: ChatEntryContext | null
   /** The entry's file name when last seen. How conversations were linked before `entryId`. */
   entryContextRef?: string | null
-  /**
-   * Set when the entry is deleted. The copy above is then the only one left, so
-   * it is written to chat.ndjson, which otherwise leaves it out.
-   */
-  entryDeleted?: boolean
   /**
    * Cumulative billed token usage for the conversation. Absent on sessions
    * created before this feature, and on sessions run against providers that
