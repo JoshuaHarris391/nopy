@@ -13,7 +13,7 @@ import { MoodBar } from '../ui/MoodBar'
 import { pageColumn } from '../ui/pageWidth'
 import { DateTimePicker } from '../ui/DateTimePicker'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
-import { EditorToolbar, TEXT_SIZES } from './EditorToolbar'
+import { EditorToolbar } from './EditorToolbar'
 import { EntryMenu } from './EntryMenu'
 import { EntryNav } from './EntryNav'
 import { EntryPage } from './EntryPage'
@@ -137,9 +137,10 @@ export function EntryEditor() {
   const { title, content, createdAt } = draft
   const [saving, setSaving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
-  const [textSizeIndex, setTextSizeIndex] = useState(3)
+  const textSize = useSettingsStore((s) => s.entryTextSize)
+  const setTextSize = useSettingsStore((s) => s.setEntryTextSize)
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
-  const { glideNextResize } = useAutoResizeTextarea(textareaRef, content, [textSizeIndex])
+  const { glideNextResize } = useAutoResizeTextarea(textareaRef, content, [textSize])
   // Which page the draft was opened for. Opening runs only when the route
   // moves to a different page, never on every store change.
   const openPageRef = useRef<string | null>(null)
@@ -476,8 +477,8 @@ export function EntryEditor() {
 
       <PageCarousel
         ref={carouselRef}
-        prev={olderEntry && <PagePreview entry={olderEntry} textSizeIndex={textSizeIndex} />}
-        next={newerEntry && <PagePreview entry={newerEntry} textSizeIndex={textSizeIndex} />}
+        prev={olderEntry && <PagePreview entry={olderEntry} textSize={textSize} />}
+        next={newerEntry && <PagePreview entry={newerEntry} textSize={textSize} />}
         enabled={!!currentId && !showDeleteConfirm && !panelOpen}
         onSwipe={(dir) => { void flip(dir) }}
       >
@@ -487,8 +488,9 @@ export function EntryEditor() {
             <EditorToolbar
               key={turns}
               fadeIn={turns > 0}
-              textSizeIndex={textSizeIndex}
-              onTextSizeChange={setTextSizeIndex}
+              textSize={textSize}
+              onTextSizeChange={setTextSize}
+              onPanelChange={setPanelOpen}
               onTalk={handleTalk}
               canTalk={content.trim().length > 0}
               hasConversation={hasConversation}
@@ -552,7 +554,7 @@ export function EntryEditor() {
               })
             }}
             placeholder="Begin writing..."
-            style={{ ...bodyStyle(TEXT_SIZES[textSizeIndex]), caretColor: 'var(--forest)' }}
+            style={{ ...bodyStyle(textSize), caretColor: 'var(--forest)' }}
           />
         </EntryPage>
       </PageCarousel>

@@ -101,7 +101,7 @@ Holds one field, `pendingEntryId`: the entry the writer asked to talk about, unt
 
 ### `settingsStore`
 
-Simple settings (API key, preferred model, journal path, theme, sidebar collapse) persisted via Zustand's `persist` middleware to IndexedDB under the `nopy-settings` key.
+Simple settings (API key, preferred model, journal path, theme, entry text size, sidebar collapse) persisted via Zustand's `persist` middleware to IndexedDB under the `nopy-settings` key.
 
 This store is minimal and correct — don't overbuild it.
 

@@ -420,3 +420,32 @@ describe('The entry\'s menu', () => {
     expect(entries().map((e) => e.id)).toEqual([RAIN])
   })
 })
+
+describe('The size of the text', () => {
+  it('stays as chosen when another entry opens, and closing the panel gives the cursor back', async () => {
+    /**
+     * Someone who needs larger text needs it for every entry. The choice used
+     * to be forgotten each time an entry opened.
+     *
+     * Input: with the cursor in an entry, open "Text size", choose the largest
+     * and press Escape; open another entry.
+     * Expected: the text is 22 pixels in both, the size is in the settings,
+     * and after Escape the cursor is back in the text.
+     */
+    useSettingsStore.setState({ entryTextSize: 20 })
+    openAppAt(`/journal/${WALK}`)
+    body().focus()
+    press('Text size')
+    expect(screen.getAllByRole('radio', { name: /^(14|16|18|20|22)$/ })).toHaveLength(5)
+    expect(screen.getByRole('radio', { name: '20' })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: '22' }))
+    expect(body()).toHaveStyle({ fontSize: '22px' })
+    escape()
+    expect(document.activeElement).toBe(body())
+
+    follow('Open the rain')
+    await waitFor(() => expect(title()).toHaveValue('The rain'))
+    expect(body()).toHaveStyle({ fontSize: '22px' })
+    expect(useSettingsStore.getState().entryTextSize).toBe(22)
+  })
+})

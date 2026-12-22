@@ -53,6 +53,10 @@ export interface LlmConfig {
   veniceLightweightModel: string
 }
 
+/** The sizes an entry's text can be shown at, in pixels. */
+export const TEXT_SIZES: readonly number[] = [14, 16, 18, 20, 22]
+export const DEFAULT_TEXT_SIZE = 20
+
 export interface UserSettings {
   apiKey: string
   preferredModel: string
@@ -104,6 +108,8 @@ export interface UserSettings {
    */
   recentJournals: RecentJournal[]
   theme: 'light' | 'dark' | 'system'
+  /** How large an entry's text is, one of `TEXT_SIZES`. */
+  entryTextSize: number
   therapyType: TherapyType
   provider: LlmProvider
   localBaseUrl: string

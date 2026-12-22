@@ -24,7 +24,6 @@ const RULES: Rule[] = [
     name: 'text in Stone',
     pattern: /(?<![\w-])color\s*[:=][^,;]*var\(--stone\)/,
     allowed: [
-      { file: 'journal/EditorToolbar.tsx', text: 'textSizeIndex ===', why: 'a switched-off button that holds only an icon' },
       { file: 'journal/EntryNav.tsx', text: 'inert ?', why: 'a switched-off button that holds only an icon' },
       { file: 'journal/books/Breadcrumb.tsx', text: 'aria-hidden', why: 'the mark between two links, not something to read' },
     ],
