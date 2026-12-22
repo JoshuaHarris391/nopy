@@ -31,6 +31,18 @@
   --shadow-warm-hover: rgba(44, 62, 44, 0.12);
   --shadow-warm-deep: rgba(44, 62, 44, 0.18);
 
+  /* Text colours: the same hues as Sage, Bark, Coral and Gentle Green, deep
+     enough to read (4.5:1) on Parchment and Warm Cream. The originals are for
+     lines, icons and decoration. Checked by __tests__/design/contrast.test.ts. */
+  --sage-text: #4F6E4F;
+  --bark-text: #7A6448;
+  --coral-text: #99563C;
+  --green-text: #457245;
+  /* Text on a Forest fill, and the danger button's fill with its text. */
+  --on-accent: #FFFFFF;
+  --danger-fill: var(--coral-text);
+  --on-danger: #FFFFFF;
+
   --font-display: 'p22-mackinac-pro', 'Lora', Georgia, serif;
   --font-heading: 'p22-mackinac-pro', 'Lora', Georgia, serif;
   --font-body: 'Source Serif 4', Charter, Georgia, serif;
@@ -40,7 +52,26 @@
 
   --sidebar-width: 221px;
   --font-title: 'freight-text-pro', 'Lora', Georgia, serif;
+
+  /* The page frame (MainHeader and PageBody): reading and wide columns. */
   --content-max: 720px;
+  --content-wide: 1000px;
+  --page-gutter: 44px;
+  /* Drawn by ::-webkit-scrollbar below; the header leaves the same room. */
+  --scrollbar-width: 6px;
+
+  /* The type scale. */
+  --text-meta: 12px;
+  --text-label: 13px;
+  --text-ui: 14px;
+  --text-body: 18px;
+  --text-title: 20px;
+  --text-h2: 24px;
+  --text-h1: 32px;
+  --text-display: 44px;
+
+  /* Cards, panels and dialogs are cut; things a person presses are rounded. */
+  --radius-surface: 0px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -90,6 +121,13 @@
   --shadow-warm-hover: rgba(0, 0, 0, 0.3);
   --shadow-warm-deep: rgba(0, 0, 0, 0.4);
   --cover-dim: rgba(15, 20, 32, 0.32);
+  /* On the dark ground the original hues are already readable as text. */
+  --sage-text: var(--sage);
+  --bark-text: var(--bark);
+  --coral-text: var(--soft-coral);
+  --green-text: var(--gentle-green);
+  --on-accent: #0F1420;
+  --on-danger: #0F1420;
 }
 
 [data-theme="dark"] body::before {
