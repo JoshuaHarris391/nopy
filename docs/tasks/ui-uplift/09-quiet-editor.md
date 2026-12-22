@@ -49,3 +49,10 @@ Owns `components/journal/EntryEditor.tsx`, `EditorToolbar.tsx`, `EntryNav.tsx`, 
 ## Done when
 
 With the menu closed, the page shows the title, mood, date, text, and two controls.
+
+## Added after wave 2
+
+- At 800 × 600 the date picker covers most of the text. Keep it inside the window and off the line being written.
+- At 800 × 600, typing the first words scrolls the title and mood out of sight. The page should stay put until the text needs the room.
+- `ChatView.tsx` still accepts the old `entry*` route fields for this editor. Send `{ talkAbout: entryId }` instead, and remove those fields and their branch in `entryIdFromState`.
+- "Update insights for this entry" uses `isInsightOutdated` and `needsInsight` from `services/entryRecords.ts`.

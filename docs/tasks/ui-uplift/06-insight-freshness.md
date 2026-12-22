@@ -1,6 +1,6 @@
 # 06 Insight freshness
 
-**Status:** planned. **Wave 2**, branch `feat/insight-freshness`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 2**, branch `feat/insight-freshness`.
 
 ## Problem
 

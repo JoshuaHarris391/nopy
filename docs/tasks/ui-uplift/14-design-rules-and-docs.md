@@ -32,3 +32,8 @@ DESIGN.MD and the app disagree in several places. Where the app is the one that 
 ## Done when
 
 A new developer can read DESIGN.MD and find the app agreeing with it.
+
+## Added after wave 2
+
+- New colour tokens to document: `--forest-text`, `--bark-fill`, and `--monitor-*` and `--concern-*`, each with `text`, `fill` and `line`.
+- `src/__tests__/design/styleScan.test.ts` enforces the type scale and text colours. DESIGN.MD should say so and point to it.

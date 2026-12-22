@@ -45,3 +45,10 @@ Owns `components/profile/*`, `components/insights/**`, `ui/ProfileSection.tsx`, 
 ## Done when
 
 Both pages hold together at 800 × 600, and each says what it is for without any data.
+
+## Added after wave 2
+
+- A profile is written from the insight records there are. When some entries need updating (`needsInsight`), say how many beside the button and offer "Update insights first". Never update them without being asked.
+- "Revise" also reads entries that were rewritten and updated since the last profile. Today `selectEntriesForFullProfile` leaves out every entry it has seen before, so a rewritten one never reaches the full text.
+- At 800px the header overlaps itself: the "Selected" line runs under the title. At 1200px the title and button wrap.
+- The full profile is long reading, so it uses `--text-body`, not `--text-ui`.

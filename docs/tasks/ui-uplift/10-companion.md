@@ -1,6 +1,6 @@
 # 10 Companion
 
-**Status:** planned. **Wave 3**, branch `feat/companion`.
+**Status:** planned. **Wave 3**, branch `feat/companion`. Built after spec 16, which settles how replies behave.
 
 ## Problem
 
@@ -42,9 +42,8 @@
 - Below 1024px the conversation list opens over the page, closes on choosing, on Escape and on a click outside, and never covers its own toggle. As with the sidebar, that does not change the remembered choice: use `useFold`.
 - Folded, the list is out of reach of Tab and of screen readers. Today it is only 0px wide, so the keyboard still walks through it.
 
-**Replies stay in their own conversation**
-- A reply belongs to the conversation it was asked in, even when the writer opens another one while it arrives. Today the first can stay stuck as "writing" with its input disabled, and text can land in the wrong one. This is the first thing to fix, with a failing test first.
-- A message that failed offers "Try again", also when it was the first message of a conversation started from an entry.
+**Try again**
+- Spec 16 marks a reply that failed or was stopped and adds a plain "Try again". Give it the page's quiet button style, and say what happened in one short line.
 
 ## Files
 

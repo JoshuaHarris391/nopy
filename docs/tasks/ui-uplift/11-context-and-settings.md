@@ -45,3 +45,8 @@ Owns `components/context/*`, `components/settings/**`, `ui/SettingsRow.tsx`, `ui
 ## Done when
 
 No page says "tok", "inject" or "Shelf" outside the journal, and Settings lines up with the rest.
+
+## Added after wave 2
+
+- The sentence beside the count in `MaintenanceSection.tsx` says "never indexed". The count now includes rewritten entries too.
+- `--bark-fill` is the fill for a chosen theme chip, with `--on-accent` text.

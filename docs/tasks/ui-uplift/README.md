@@ -25,7 +25,8 @@ The review ran in a browser with a simulated file system. It did not cover the p
 | Who builds? | Opus 5.6 subagents at medium effort, each in its own worktree. Owner, 23 December. |
 | How many at once? | Two, so each one can be checked properly. |
 | Where does it land? | `ui-uplift`, by merge commit, after the director has read the diff and re-run every check. Owner, 23 December. |
-| What needs the owner's word? | `main`, pushing, releases, and any paid AI request. None has been given. |
+| What needs the owner's word? | `main`, releases, and any paid AI request. None has been given. |
+| Is anything pushed? | No. The repository is public, so pieces are checked and merged on this computer until the owner says otherwise. Owner, 23 December. |
 | Who opens the real app? | The owner. Builders use a browser with a simulated disk and invented entries, never the real journal. |
 
 ## Three passes
@@ -44,13 +45,14 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 1 | [02 Ask before losing](02-ask-before-losing.md) | `feat/ask-before-losing` | 1 | Merged |
 | 1 | [03 Honest status](03-honest-status.md) | `feat/honest-status` | 1 | Merged |
 | 1 | [04 Page frame](04-page-frame.md) | `feat/page-frame` | 2 | Merged |
-| 2 | [05 Type and contrast](05-type-and-contrast.md) | `feat/type-and-contrast` | 2 | Building |
-| 2 | [06 Insight freshness](06-insight-freshness.md) | `feat/insight-freshness` | 1 | Building |
+| 2 | [05 Type and contrast](05-type-and-contrast.md) | `feat/type-and-contrast` | 2 | Merged |
+| 2 | [06 Insight freshness](06-insight-freshness.md) | `feat/insight-freshness` | 1 | Merged |
 | 2 | [07 Conversation links](07-conversation-links.md) | `feat/conversation-links` | 3 | Merged |
 | 2 | [15 Save on quit](15-save-on-quit.md) | `feat/save-on-quit` | 1 | Merged; owner to try Cmd+Q in the real app |
-| 3 | [08 Journal list and cards](08-journal-list.md) | `feat/journal-list` | 2, 3 | Not started |
+| 3 | [08 Journal list and cards](08-journal-list.md) | `feat/journal-list` | 2, 3 | Building |
 | 3 | [09 Quiet editor](09-quiet-editor.md) | `feat/quiet-editor` | 3 | Not started |
-| 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 | Not started |
+| 3 | [16 Replies](16-replies.md) | `feat/replies` | 1, 3 | Building |
+| 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 | After 16 |
 | 3 | [11 What nopy reads, and Settings](11-context-and-settings.md) | `feat/context-and-settings` | 2, 3 | Not started |
 | 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 | Not started |
 | 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch` | 3 | Not started |
@@ -60,6 +62,11 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, owner:** when an entry is deleted, its text is taken out of its conversations. The conversations stay. Done in `feat/forget-deleted-entries`.
+- **23 December, owner:** nothing is pushed for now. Finished pieces are merged locally.
+- **23 December, director:** spec 10 split in two. How replies behave comes first (spec 16), how the page looks after (spec 10).
+- **23 December, director:** "Revise" on the profile will also read entries that were rewritten since the last one (spec 12).
+- **23 December, director:** writing a profile never updates out-of-date insights by itself. The page says how many need it and offers to (spec 12).
 - **23 December, director:** from here on, two builders at a time instead of four.
 - **23 December, director:** spec 15 added. Cmd+Q ends the app on macOS without a chance to save, which spec 01 could not fix from the page.
 - **23 December, director:** notices and running work move into the sidebar when it is open (spec 13), because spec 04's notices push the page down while someone is writing.
@@ -72,12 +79,14 @@ Found and not fixed yet, each with where it will be dealt with.
 
 | Item | Where |
 |---|---|
-| Deleting an entry that has a conversation leaves a copy of its text in the journal's `chat.ndjson`, and the dialog does not say so | Owner to decide |
-| Opening another conversation while a reply is arriving can leave the first stuck, or mix the two replies | Spec 10 |
-| A first message that fails has no way to try again | Spec 10 |
+| Turning on private mode does not stop a reply that is arriving, and can be followed by one more request for a title | Spec 16 |
+| Opening another conversation while a reply is arriving can leave the first stuck, or mix the two replies | Spec 16 |
+| A first message that fails has no way to try again | Spec 16 |
 | Quit from the Dock's menu, logging out and shutting down skip the last save. At most about 3 seconds of typing | Not planned |
 | A save that fails while nopy is quitting is not announced, and a later sync may bring back the older text | Not planned |
 | A `chat.ndjson` that cannot be read at all loads as empty, and the next save replaces it | Not planned |
+| A v0.11 conversation that matched no entry keeps the copy it had in the app's own storage, though not in the journal folder | Not planned |
+| Saving an entry in an older nopy drops its fingerprint and the mark that a mood was cleared | Not planned |
 | The packaged Mac app, real AI replies and a screen reader have not been tried | Owner, before release |
 
 ## Shared contracts
