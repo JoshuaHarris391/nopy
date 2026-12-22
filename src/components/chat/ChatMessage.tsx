@@ -43,7 +43,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
         style={{
           fontFamily: 'var(--font-ui)',
           fontSize: 'var(--text-meta)',
-          color: 'var(--stone)',
+          color: 'var(--sage-text)',
           marginTop: 6,
         }}
       >

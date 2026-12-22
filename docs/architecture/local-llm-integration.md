@@ -124,7 +124,7 @@ What's **not** guaranteed:
 
 `services/llm.ts` exports a single `LlmError` class with stable codes. Errors surface in **two places**:
 1. **Inline** — the assistant message placeholder is replaced with the user-facing copy so the chat history shows what happened in context.
-2. **Bottom-right notification card** — same fixed-position stack as the indexing / profile-generation progress cards (`AppShell` renders `NotificationCard` for each item in `useNotificationStore`). Coral left-border accent for errors. Auto-dismisses after 8 seconds; click `×` to dismiss earlier.
+2. **Notice under the page header** — same stack as the indexing / profile-generation progress cards (`NoticeStack` renders `NotificationCard` for each item in `useNotificationStore`). Coral left-border accent for errors. Auto-dismisses after 8 seconds; click `×` to dismiss earlier.
 
 | Code | When it fires | What the UI says |
 |---|---|---|

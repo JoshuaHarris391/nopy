@@ -11,14 +11,14 @@ export function MetricCard({ label, value, trend, testId }: { label: string; val
         transition: 'all var(--transition-gentle)',
       }}
     >
-      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', fontWeight: 600, marginBottom: 5 }}>
+      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage-text)', fontWeight: 600, marginBottom: 5 }}>
         {label}
       </div>
       <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-h2)', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.2 }}>
         {value}
       </div>
       {trend && (
-        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', marginTop: 3, color: 'var(--sage)' }}>
+        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', marginTop: 3, color: 'var(--sage-text)' }}>
           {trend}
         </div>
       )}

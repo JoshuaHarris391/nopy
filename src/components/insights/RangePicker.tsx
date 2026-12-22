@@ -6,7 +6,7 @@ const TAB_STYLE: React.CSSProperties = {
   borderRadius: 'var(--radius-sm)', cursor: 'pointer', border: '1px solid var(--stone)',
   background: 'transparent', color: 'var(--ink)', transition: 'all var(--transition-gentle)', userSelect: 'none',
 }
-const TAB_ACTIVE: React.CSSProperties = { ...TAB_STYLE, background: 'var(--forest)', color: 'white', border: '1px solid var(--forest)' }
+const TAB_ACTIVE: React.CSSProperties = { ...TAB_STYLE, background: 'var(--forest)', color: 'var(--on-accent)', border: '1px solid var(--forest)' }
 const NAV_BTN: React.CSSProperties = {
   background: 'transparent', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)', cursor: 'pointer',
   padding: '4px 6px', display: 'inline-flex', alignItems: 'center', color: 'var(--ink)', transition: 'all var(--transition-gentle)',

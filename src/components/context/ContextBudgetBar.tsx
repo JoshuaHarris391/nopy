@@ -28,6 +28,7 @@ export function ContextBudgetBar({ baseTokens, injectedTokens, window, windowSou
   const overWindow = used > window
   const overThreshold = used > threshold
   const accent = overWindow ? 'var(--soft-coral)' : overThreshold ? 'var(--amber)' : 'var(--forest)'
+  const accentText = overWindow ? 'var(--coral-text)' : overThreshold ? 'var(--bark-text)' : 'var(--forest-text)'
 
   const pct = (n: number) => `${Math.min(100, Math.max(0, (n / window) * 100))}%`
 
@@ -39,12 +40,12 @@ export function ContextBudgetBar({ baseTokens, injectedTokens, window, windowSou
 
   return (
     <div className="flex flex-col" style={{ gap: 6 }}>
-      <div className="flex items-center justify-between" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)' }}>
+      <div className="flex items-center justify-between" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
         <span>
           Context window · <span style={{ color: 'var(--manuscript)' }}>{window.toLocaleString()}</span> tokens
-          <span style={{ opacity: 0.7 }}> ({SOURCE_LABEL[windowSource]})</span>
+          <span> ({SOURCE_LABEL[windowSource]})</span>
         </span>
-        <span style={{ color: accent, fontWeight: 500 }}>{used.toLocaleString()} used</span>
+        <span style={{ color: accentText, fontWeight: 500 }}>{used.toLocaleString()} used</span>
       </div>
 
       {/* Track */}
@@ -67,9 +68,9 @@ export function ContextBudgetBar({ baseTokens, injectedTokens, window, windowSou
         />
       </div>
 
-      <div className="flex items-center justify-between" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: overThreshold ? accent : 'var(--sage)' }}>
+      <div className="flex items-center justify-between" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: overThreshold ? accentText : 'var(--sage-text)' }}>
         <span>{status}</span>
-        <span style={{ opacity: 0.7 }}>base {baseTokens.toLocaleString()} · context {injectedTokens.toLocaleString()}</span>
+        <span>base {baseTokens.toLocaleString()} · context {injectedTokens.toLocaleString()}</span>
       </div>
     </div>
   )

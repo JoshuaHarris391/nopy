@@ -34,7 +34,7 @@ export function ProfileScopeControl({ scope, onChange, disabled }: ProfileScopeC
 
   return (
     <div className="flex items-center" style={{ gap: 8 }}>
-      <label style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)' }} htmlFor="profile-scope-kind">Scope</label>
+      <label style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }} htmlFor="profile-scope-kind">Scope</label>
       <select
         id="profile-scope-kind"
         aria-label="Profile scope"

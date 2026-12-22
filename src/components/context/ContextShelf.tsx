@@ -73,7 +73,7 @@ function ShelfPlaceholder({ isOver }: { isOver: boolean }) {
         padding: '16px 24px',
         fontFamily: 'var(--font-ui)',
         fontSize: 'var(--text-label)',
-        color: isOver ? 'var(--forest)' : 'var(--sage)',
+        color: isOver ? 'var(--forest-text)' : 'var(--sage-text)',
         background: 'var(--warm-cream)',
       }}
     >
@@ -142,7 +142,7 @@ export function ShelfCardView({ item, order, onRemove, onEdit, onView, dragging 
           className="flex items-center justify-center"
           style={{
             minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9,
-            background: 'var(--forest)', color: 'white',
+            background: 'var(--forest)', color: 'var(--on-accent)',
             fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 600,
           }}
         >
@@ -179,7 +179,7 @@ export function ShelfCardView({ item, order, onRemove, onEdit, onView, dragging 
         {item.title}
       </div>
 
-      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: item.available ? 'var(--sage)' : 'var(--soft-coral)' }}>
+      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: item.available ? 'var(--sage-text)' : 'var(--coral-text)' }}>
         {item.available ? `~${item.tokenEstimate.toLocaleString()} tok` : 'no data yet'}
       </span>
     </div>

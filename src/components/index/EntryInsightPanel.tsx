@@ -7,14 +7,14 @@ import { hasStructuredIndex, isStaleIndex } from '../../services/entryRecords'
 
 const labelStyle: React.CSSProperties = {
   fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', textTransform: 'uppercase', letterSpacing: '0.06em',
-  color: 'var(--sage)', fontWeight: 600, marginBottom: 4,
+  color: 'var(--sage-text)', fontWeight: 600, marginBottom: 4,
 }
 const bodyStyle: React.CSSProperties = {
   fontFamily: 'var(--font-body)', fontSize: 'var(--text-ui)', color: 'var(--manuscript)', lineHeight: 1.65,
 }
 const chip: React.CSSProperties = {
   fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', padding: '0 6px', borderRadius: 8,
-  background: 'var(--warm-cream)', border: '1px solid rgba(212, 201, 184, 0.5)', color: 'var(--bark)', marginLeft: 6,
+  background: 'var(--warm-cream)', border: '1px solid rgba(212, 201, 184, 0.5)', color: 'var(--bark-text)', marginLeft: 6,
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -65,7 +65,7 @@ export function EntryInsightPanel({ entry }: { entry: JournalEntry }) {
       {entry.tags.length > 0 && (
         <div className="flex flex-wrap gap-1 mb-2 sm:hidden">
           {entry.tags.map((tag) => (
-            <span key={tag} style={{ fontSize: 'var(--text-meta)', padding: '1px 6px', background: 'var(--warm-cream)', border: '1px solid rgba(212, 201, 184, 0.5)', borderRadius: 10, color: 'var(--bark)', whiteSpace: 'nowrap' }}>{tag}</span>
+            <span key={tag} style={{ fontSize: 'var(--text-meta)', padding: '1px 6px', background: 'var(--warm-cream)', border: '1px solid rgba(212, 201, 184, 0.5)', borderRadius: 10, color: 'var(--bark-text)', whiteSpace: 'nowrap' }}>{tag}</span>
           ))}
         </div>
       )}
@@ -73,8 +73,8 @@ export function EntryInsightPanel({ entry }: { entry: JournalEntry }) {
       <Section title="Summary">{entry.summary || '—'}</Section>
 
       {!structured && entry.indexed && isStaleIndex(entry) && (
-        <div data-testid="legacy-note" style={{ ...bodyStyle, fontSize: 'var(--text-label)', color: 'var(--sage)', marginBottom: 14 }}>
-          Indexed with an older format. <Link to="/settings" style={{ color: 'var(--bark)', textDecoration: 'underline' }}>Re-index</Link> to see full detail.
+        <div data-testid="legacy-note" style={{ ...bodyStyle, fontSize: 'var(--text-label)', color: 'var(--sage-text)', marginBottom: 14 }}>
+          Indexed with an older format. <Link to="/settings" style={{ color: 'var(--bark-text)', textDecoration: 'underline' }}>Re-index</Link> to see full detail.
         </div>
       )}
 
@@ -118,7 +118,7 @@ export function EntryInsightPanel({ entry }: { entry: JournalEntry }) {
           {ins.focalEvent && (
             <Section title="Focal event">
               {[ins.focalEvent.trigger, ins.focalEvent.interpretation && `"${ins.focalEvent.interpretation}"`, ins.focalEvent.emotionBody, ins.focalEvent.behaviour, ins.focalEvent.outcome].filter(Boolean).join(' → ')}
-              {ins.focalEvent.alternativeView && <div style={{ color: 'var(--sage)' }}>Alternative view: {ins.focalEvent.alternativeView}</div>}
+              {ins.focalEvent.alternativeView && <div style={{ color: 'var(--sage-text)' }}>Alternative view: {ins.focalEvent.alternativeView}</div>}
             </Section>
           )}
           {ins.revelations.length > 0 && (
@@ -168,7 +168,7 @@ export function EntryInsightPanel({ entry }: { entry: JournalEntry }) {
             <button
               type="button"
               onClick={() => setShowRaw((v) => !v)}
-              style={{ background: 'none', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', padding: '4px 10px', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--bark)', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+              style={{ background: 'none', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', padding: '4px 10px', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--bark-text)', display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
               <Code size={12} strokeWidth={2} />{showRaw ? 'Hide raw index' : 'View raw index'}
             </button>
@@ -176,7 +176,7 @@ export function EntryInsightPanel({ entry }: { entry: JournalEntry }) {
               <button
                 type="button"
                 onClick={copy}
-                style={{ background: 'none', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', padding: '4px 10px', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--bark)', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                style={{ background: 'none', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', padding: '4px 10px', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--bark-text)', display: 'inline-flex', alignItems: 'center', gap: 5 }}
               >
                 {copied ? <Check size={12} strokeWidth={2} /> : <Copy size={12} strokeWidth={2} />}{copied ? 'Copied' : 'Copy'}
               </button>

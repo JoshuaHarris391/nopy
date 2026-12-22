@@ -9,8 +9,8 @@ const pill: React.CSSProperties = {
 }
 
 const SAFETY_STYLE: Record<'monitor' | 'concern', React.CSSProperties> = {
-  monitor: { background: 'rgba(212, 160, 60, 0.18)', color: '#8a5a12', border: '1px solid rgba(212, 160, 60, 0.5)' },
-  concern: { background: 'rgba(196, 72, 60, 0.16)', color: '#8f2a20', border: '1px solid rgba(196, 72, 60, 0.5)' },
+  monitor: { background: 'var(--monitor-fill)', color: 'var(--monitor-text)', border: '1px solid var(--monitor-line)' },
+  concern: { background: 'var(--concern-fill)', color: 'var(--concern-text)', border: '1px solid var(--concern-line)' },
 }
 
 /**
@@ -35,7 +35,7 @@ export function InsightMarkers({ entry }: { entry: JournalEntry }) {
   if (!entry.indexed) return null
   if (!hasStructuredIndex(entry)) {
     return isStaleIndex(entry)
-      ? <span data-testid="marker-legacy" style={{ ...pill, background: 'var(--warm-cream)', color: 'var(--sage)', border: '1px solid rgba(212, 201, 184, 0.5)' }} title="Indexed with an older format">legacy</span>
+      ? <span data-testid="marker-legacy" style={{ ...pill, background: 'var(--warm-cream)', color: 'var(--sage-text)', border: '1px solid rgba(212, 201, 184, 0.5)' }} title="Indexed with an older format">legacy</span>
       : null
   }
   const ins = entry.insight
@@ -51,7 +51,7 @@ export function InsightMarkers({ entry }: { entry: JournalEntry }) {
         </span>
       )}
       {top && (
-        <span data-testid="marker-emotion" style={{ ...pill, background: 'var(--warm-cream)', color: 'var(--bark)', border: '1px solid rgba(212, 201, 184, 0.5)' }}>
+        <span data-testid="marker-emotion" style={{ ...pill, background: 'var(--warm-cream)', color: 'var(--bark-text)', border: '1px solid rgba(212, 201, 184, 0.5)' }}>
           {top.label} {top.intensity}
         </span>
       )}
@@ -61,7 +61,7 @@ export function InsightMarkers({ entry }: { entry: JournalEntry }) {
         </span>
       )}
       {recurring > 0 && (
-        <span data-testid="marker-recurring" style={{ ...pill, color: 'var(--sage)' }} title={`${recurring} recurring phrase${recurring === 1 ? '' : 's'}`}>
+        <span data-testid="marker-recurring" style={{ ...pill, color: 'var(--sage-text)' }} title={`${recurring} recurring phrase${recurring === 1 ? '' : 's'}`}>
           <Repeat size={11} strokeWidth={2} />{recurring}
         </span>
       )}

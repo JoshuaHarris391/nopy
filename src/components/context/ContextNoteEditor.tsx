@@ -122,7 +122,7 @@ export function ContextNoteEditor({ note, onSave, onClose }: ContextNoteEditorPr
             placeholder="Tags, comma-separated (optional) — childhood, relationships"
             style={fieldStyle}
           />
-          <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)', margin: 0 }}>
+          <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)', margin: 0 }}>
             Tags help you organise — they are never sent to the model.
           </p>
 

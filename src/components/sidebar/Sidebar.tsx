@@ -125,7 +125,7 @@ export function Sidebar() {
                     fontWeight: 500,
                     letterSpacing: '1.5px',
                     textTransform: 'uppercase',
-                    color: 'var(--sage)',
+                    color: 'var(--sage-text)',
                     padding: '0 16px 8px',
                   }}
                 >
@@ -351,7 +351,7 @@ function StatusLink({ reducedMotion }: { reducedMotion: boolean }) {
         fontFamily: 'var(--font-ui)',
         fontSize: 'var(--text-label)',
         lineHeight: 1.25,
-        color: hovered ? 'var(--forest)' : 'var(--sage)',
+        color: hovered ? 'var(--forest-text)' : 'var(--sage-text)',
         transition: reducedMotion ? 'none' : 'color 200ms ease-out',
       }}
     >

@@ -35,12 +35,19 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
+/** The hex colour seen when a see-through `rgba()` token is laid over a background. */
+function washOver(tokens: Record<string, string>, name: string, background: string): string {
+  const [r, g, b, alpha] = (tokens[name].match(/[\d.]+/g) ?? []).map(Number)
+  const under = [1, 3, 5].map((i) => parseInt(hexOf(tokens, background).slice(i, i + 2), 16))
+  return '#' + [r, g, b].map((c, i) => Math.round(c * alpha + under[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('')
+}
+
 /** Each text token with every background it is written on. */
 const PAIRS: [text: string, backgrounds: string[]][] = [
-  ...['ink', 'manuscript', 'sage-text', 'bark-text', 'coral-text', 'green-text'].map(
+  ...['ink', 'manuscript', 'forest-text', 'sage-text', 'bark-text', 'coral-text', 'green-text'].map(
     (text): [string, string[]] => [text, ['parchment', 'warm-cream']],
   ),
-  ['on-accent', ['forest']],
+  ['on-accent', ['forest', 'bark-fill']],
   ['on-danger', ['danger-fill']],
 ]
 
@@ -64,5 +71,39 @@ describe('Text contrast', () => {
     )
 
     expect(tooFaint).toEqual([])
+  })
+
+  it.each(['light', 'dark'] as const)('the safety markers can be read in the %s theme', (theme) => {
+    /**
+     * An entry that mentions harm carries a small "monitor" or "concern"
+     * marker. It is the last thing in nopy that should be hard to read, and
+     * its dark red once sat almost unseen on the dark page. The marker's fill
+     * is a see-through wash, so what the eye sees depends on the page under it.
+     *
+     * Input: each marker's text on its wash, over both page backgrounds.
+     * Expected: at least 4.5 to 1 everywhere.
+     */
+    const tokens = themes[theme]
+    for (const marker of ['monitor', 'concern']) {
+      for (const page of ['parchment', 'warm-cream']) {
+        const ratio = contrast(hexOf(tokens, `${marker}-text`), washOver(tokens, `${marker}-fill`, page))
+        expect(ratio, `${marker} on --${page}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+
+  it.each(['light', 'dark'] as const)('the chosen day in the date picker can be read in the %s theme', (theme) => {
+    /**
+     * The date picker comes from a library, so its colours are set by a rule
+     * in index.css and not by a component. The chosen day is a filled square,
+     * and its number has to stand out from the fill.
+     *
+     * Input: the text and fill tokens named in the picker's selected-day rule.
+     * Expected: at least 4.5 to 1.
+     */
+    const rule = /\.rdp-selected \.rdp-day_button \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    const token = (property: string) => new RegExp(`(?:^|[\\s;])${property}: var\\(--([\\w-]+)\\)`).exec(rule)?.[1] ?? 'missing'
+
+    expect(contrast(hexOf(themes[theme], token('color')), hexOf(themes[theme], token('background')))).toBeGreaterThanOrEqual(4.5)
   })
 })

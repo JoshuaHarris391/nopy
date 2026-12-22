@@ -1,4 +1,4 @@
-import { MessageCircle, Leaf } from 'lucide-react'
+import { MessageCircle } from 'lucide-react'
 import { ChatMessage } from './ChatMessage'
 import type { ChatSession } from '../../types/chat'
 import type { LlmConfig } from '../../services/llm'
@@ -37,20 +37,10 @@ export function ChatMessageList({
         {!session ? (
           // Empty state
           <div className="flex flex-col items-center justify-center text-center" style={{ paddingTop: 120 }}>
-            <div
-              className="flex items-center justify-center"
-              style={{
-                width: 48, height: 48, borderRadius: 12,
-                background: 'linear-gradient(135deg, var(--bark), var(--amber))',
-                marginBottom: 16,
-              }}
-            >
-              <Leaf size={24} color="white" strokeWidth={1.8} />
-            </div>
             <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-body)', fontWeight: 500, color: 'var(--ink)', marginBottom: 8 }}>
               Start a conversation
             </h3>
-            <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--sage)', maxWidth: 320, marginBottom: 20 }}>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--sage-text)', maxWidth: 320, marginBottom: 20 }}>
               {ready
                 ? "Share what's on your mind. I'm here to listen and help you explore your thoughts."
                 : provider === 'local'
@@ -68,7 +58,7 @@ export function ChatMessageList({
                 style={{
                   fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', fontWeight: 500,
                   padding: '7px 16px', borderRadius: 'var(--radius-sm)',
-                  background: 'var(--forest)', color: 'white', border: 'none',
+                  background: 'var(--forest)', color: 'var(--on-accent)', border: 'none',
                   boxShadow: '0 2px 6px rgba(91, 127, 94, 0.22)',
                 }}
               >

@@ -103,7 +103,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
       </div>
       <div className="flex-1 overflow-y-auto">
         {activeSessions.length === 0 ? (
-          <div className="text-center" style={{ padding: '20px 24px', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)' }}>
+          <div className="text-center" style={{ padding: '20px 24px', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}>
             No conversations yet
           </div>
         ) : (
@@ -207,7 +207,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
 
 function SessionMeta({ session }: { session: ChatSessionMeta }) {
   return (
-    <span className="block" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)', marginTop: 2 }}>
+    <span className="block" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)', marginTop: 2 }}>
       {formatDistanceToNow(new Date(session.updatedAt), { addSuffix: true })}
       {session.messageCount > 0 && ` · ${session.messageCount} msgs`}
     </span>

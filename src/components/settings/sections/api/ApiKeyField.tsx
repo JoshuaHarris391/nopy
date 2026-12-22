@@ -28,7 +28,7 @@ export function ApiKeyField({
       <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--manuscript)', marginBottom: 4 }}>
         {label}
       </div>
-      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)', marginBottom: 8 }}>
+      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)', marginBottom: 8 }}>
         {description}
       </div>
       <div className="relative">

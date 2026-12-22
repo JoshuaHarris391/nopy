@@ -39,7 +39,7 @@ export function BottomNav() {
             end={item.to === '/'}
             className="flex flex-col items-center gap-1 no-underline"
             style={({ isActive }) => ({
-              color: isActive ? 'var(--ink)' : 'var(--sage)',
+              color: isActive ? 'var(--ink)' : 'var(--sage-text)',
               fontFamily: 'var(--font-ui)',
               fontSize: 'var(--text-meta)',
               fontWeight: isActive ? 600 : 400,

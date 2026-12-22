@@ -398,7 +398,7 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
         setState({ phase: `Generation failed — ${msg}` })
         // Same rationale as indexingStore: profile gen takes minutes; if
         // the user navigated away the inline phase text is invisible.
-        // Bottom-right notification ensures they see the failure.
+        // A notice under the header ensures they see the failure.
         useNotificationStore.getState().push({
           kind: 'error',
           title: 'Profile generation failed',

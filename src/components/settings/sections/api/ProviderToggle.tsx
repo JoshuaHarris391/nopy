@@ -42,7 +42,7 @@ export function ProviderToggle() {
               border: 'none',
               borderLeft: idx === 0 ? 'none' : '1px solid var(--stone)',
               background: active ? 'var(--forest)' : 'transparent',
-              color: active ? '#fff' : 'var(--ink)',
+              color: active ? 'var(--on-accent)' : 'var(--ink)',
               transition: 'all var(--transition-gentle)',
             }}
           >

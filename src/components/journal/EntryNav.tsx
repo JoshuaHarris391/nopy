@@ -33,12 +33,12 @@ export function EntryNav({ prev, next, location, disabled = false, onPrev, onNex
           title="Open this month"
           className="nopy-focus no-underline"
           style={{
-            fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500, color: 'var(--sage)',
+            fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500, color: 'var(--sage-text)',
             padding: '4px 8px', minWidth: 64, textAlign: 'center', borderRadius: 'var(--radius-sm)',
             transition: 'color var(--transition-fast)',
           }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest)')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage)')}
+          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest-text)')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage-text)')}
         >
           {format(new Date(location.year, location.month - 1, 1), 'MMM yyyy')}
         </Link>

@@ -91,7 +91,7 @@ export function MonthTabs({ year, months, selected, today, orientation, onSelect
           >
             <span>{name}</span>
             {vertical && !empty && (
-              <span style={{ fontSize: 'var(--text-meta)', fontWeight: 400, letterSpacing: 0, textTransform: 'none', color: 'var(--sage)', lineHeight: 1 }}>
+              <span style={{ fontSize: 'var(--text-meta)', fontWeight: 400, letterSpacing: 0, textTransform: 'none', color: 'var(--sage-text)', lineHeight: 1 }}>
                 {count}
               </span>
             )}
@@ -117,7 +117,7 @@ function tabVertical(active: boolean, empty: boolean): React.CSSProperties {
     border: '1px solid var(--stone)', borderLeft: 'none',
     borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
     background: active ? 'var(--parchment)' : empty ? 'transparent' : 'var(--warm-cream)',
-    color: active ? 'var(--ink)' : empty ? 'var(--sage)' : 'var(--manuscript)',
+    color: active ? 'var(--ink)' : empty ? 'var(--sage-text)' : 'var(--manuscript)',
     boxShadow: active ? 'inset -3px 0 0 var(--forest)' : 'none',
     opacity: empty ? 0.45 : 1,
     cursor: empty ? 'default' : 'pointer',
@@ -132,7 +132,7 @@ function tabHorizontal(active: boolean, empty: boolean): React.CSSProperties {
     borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap', flexShrink: 0,
     border: `1px solid ${active ? 'var(--forest)' : 'var(--stone)'}`,
     background: active ? 'var(--forest)' : 'transparent',
-    color: active ? 'white' : empty ? 'var(--sage)' : 'var(--ink)',
+    color: active ? 'var(--on-accent)' : empty ? 'var(--sage-text)' : 'var(--ink)',
     opacity: empty ? 0.45 : 1, cursor: empty ? 'default' : 'pointer', userSelect: 'none',
     transition: 'all var(--transition-fast)',
   }

@@ -65,11 +65,11 @@ function NewNoteTile({ onClick }: { onClick: () => void }) {
         background: 'transparent',
         border: '1.5px dashed var(--stone)',
         borderRadius: 'var(--radius-md)',
-        color: 'var(--sage)',
+        color: 'var(--sage-text)',
         transition: 'all var(--transition-gentle)',
       }}
-      onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--forest)'; e.currentTarget.style.color = 'var(--forest)' }}
-      onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--stone)'; e.currentTarget.style.color = 'var(--sage)' }}
+      onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--forest)'; e.currentTarget.style.color = 'var(--forest-text)' }}
+      onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--stone)'; e.currentTarget.style.color = 'var(--sage-text)' }}
     >
       <Plus size={22} strokeWidth={1.8} />
       <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', fontWeight: 500 }}>New note</span>

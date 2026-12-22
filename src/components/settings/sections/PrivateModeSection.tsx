@@ -43,7 +43,7 @@ export function PrivateModeSection() {
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--text-body)', fontWeight: 500, color: 'var(--ink)' }}>
             {on ? 'Private mode is on' : 'Private mode is off'}
           </div>
-          <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)', marginTop: 4, lineHeight: 1.5 }}>
+          <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)', marginTop: 4, lineHeight: 1.5 }}>
             Hides the companion, what it reads, insights and your profile, and pauses indexing. While it
             is on, nothing new is sent to an AI provider. Your journal is untouched.
           </div>

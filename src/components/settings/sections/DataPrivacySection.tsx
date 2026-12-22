@@ -89,7 +89,7 @@ export function DataPrivacySection() {
       )}
 
       {status && (
-        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--gentle-green)', padding: '8px 0' }}>
+        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--green-text)', padding: '8px 0' }}>
           {status}
         </div>
       )}

@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { MainHeader } from '../../ui/MainHeader'
 import { Button } from '../../ui/Button'
 import { EmptyState } from '../../ui/EmptyState'
@@ -33,7 +33,7 @@ export function BookshelfView() {
             Shelf
           </h1>
           {years > 0 && (
-            <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)' }}>
+            <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}>
               · {years} {years === 1 ? 'year' : 'years'} · {index.total.toLocaleString()} {index.total === 1 ? 'entry' : 'entries'}
             </span>
           )}
@@ -41,7 +41,6 @@ export function BookshelfView() {
 
         {loaded && years === 0 ? (
           <EmptyState
-            icon={<BookOpen size={48} strokeWidth={1.2} />}
             title="Your journal awaits"
             description="Start your first entry to begin building a record of your inner world."
             action={

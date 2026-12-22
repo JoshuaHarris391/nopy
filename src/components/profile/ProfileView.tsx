@@ -68,17 +68,17 @@ export function ProfileView() {
       <style>{`
         .profile-markdown h1 { font-family: var(--font-display); font-size: var(--text-h2); font-weight: 600; color: var(--ink); margin: 32px 0 16px; line-height: 1.3; }
         .profile-markdown h2 { font-family: var(--font-heading); font-size: var(--text-title); font-weight: 500; color: var(--ink); margin: 28px 0 12px; line-height: 1.4; }
-        .profile-markdown h3 { font-family: var(--font-heading); font-size: var(--text-body); font-weight: 500; color: var(--bark); margin: 20px 0 8px; line-height: 1.4; }
+        .profile-markdown h3 { font-family: var(--font-heading); font-size: var(--text-body); font-weight: 500; color: var(--bark-text); margin: 20px 0 8px; line-height: 1.4; }
         .profile-markdown p { margin: 0 0 14px; }
         .profile-markdown ul, .profile-markdown ol { margin: 0 0 14px; padding-left: 24px; }
         .profile-markdown li { margin-bottom: 4px; }
-        .profile-markdown blockquote { border-left: 3px solid var(--amber); padding: 8px 16px; margin: 16px 0; color: var(--bark); font-style: italic; background: var(--warm-cream); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+        .profile-markdown blockquote { border-left: 3px solid var(--amber); padding: 8px 16px; margin: 16px 0; color: var(--bark-text); font-style: italic; background: var(--warm-cream); border-radius: 0; }
         .profile-markdown strong { font-weight: 600; color: var(--ink); }
         .profile-markdown hr { border: none; border-top: 1px solid var(--stone); margin: 24px 0; }
       `}</style>
       <MainHeader title="Psychological Profile">
         {profile && (
-          <span data-testid="profile-selected-line" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)' }}>
+          <span data-testid="profile-selected-line" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
             Selected: {new Date(profile.createdAt ?? profile.updatedAt).toLocaleDateString()} · {profile.entriesAnalyzed} entries · {describeScope(profile.scope)}
           </span>
         )}
@@ -114,10 +114,10 @@ export function ProfileView() {
         {ready && !generating && (
           <div
             data-testid="scope-count"
-            style={{ maxWidth: 760, margin: '0 auto 12px', width: '100%', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)' }}
+            style={{ maxWidth: 760, margin: '0 auto 12px', width: '100%', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}
           >
             Next generation uses {inScope} of {indexedTotal} indexed {indexedTotal === 1 ? 'entry' : 'entries'} ({describeScope(scope)}).
-            {' '}<Link to="/insights" style={{ color: 'var(--bark)', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 3 }}><TrendingUp size={12} />Charts are in Insights</Link>
+            {' '}<Link to="/insights" style={{ color: 'var(--bark-text)', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 3 }}><TrendingUp size={12} />Charts are in Insights</Link>
           </div>
         )}
         {ready && !generating && staleCount > 0 && (
@@ -125,12 +125,12 @@ export function ProfileView() {
             data-testid="stale-index-hint"
             style={{
               maxWidth: 760, margin: '0 auto 20px', width: '100%',
-              fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage)',
+              fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)',
               padding: '8px 12px', background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
             }}
           >
             {staleCount === 1 ? '1 entry uses' : `${staleCount} entries use`} an older index.{' '}
-            <Link to="/settings" style={{ color: 'var(--bark)', textDecoration: 'underline' }}>Re-index in Settings</Link> for a richer profile.
+            <Link to="/settings" style={{ color: 'var(--bark-text)', textDecoration: 'underline' }}>Re-index in Settings</Link> for a richer profile.
           </div>
         )}
         {!generating && <ProfileHistoryPanel />}
@@ -188,10 +188,10 @@ export function ProfileView() {
                           fontFamily: 'var(--font-ui)',
                           fontSize: 'var(--text-label)',
                           padding: '5px 13px',
-                          background: i < 2 ? 'var(--bark)' : 'var(--warm-cream)',
-                          border: i < 2 ? '1px solid var(--bark)' : '1px solid var(--stone)',
+                          background: i < 2 ? 'var(--bark-fill)' : 'var(--warm-cream)',
+                          border: i < 2 ? '1px solid var(--bark-fill)' : '1px solid var(--stone)',
                           borderRadius: 20,
-                          color: i < 2 ? 'white' : 'var(--bark)',
+                          color: i < 2 ? 'var(--on-accent)' : 'var(--bark-text)',
                           fontWeight: 500,
                           cursor: 'default',
                           transition: 'all var(--transition-gentle)',
@@ -228,7 +228,7 @@ export function ProfileView() {
                         style={{
                           fontFamily: 'var(--font-agent)',
                           fontSize: 'var(--text-ui)',
-                          color: 'var(--bark)',
+                          color: 'var(--bark-text)',
                           padding: '14px 18px',
                           background: 'rgba(139, 115, 85, 0.06)',
                           borderRadius: 'var(--radius-sm)',
@@ -246,7 +246,6 @@ export function ProfileView() {
                             letterSpacing: '0.06em',
                             display: 'block',
                             marginBottom: 3,
-                            opacity: 0.65,
                           }}
                         >
                           {p.framework} Pattern

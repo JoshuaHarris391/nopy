@@ -8,7 +8,7 @@ import type { ProfileVersionMeta } from '../../types/profile'
 
 const pill: React.CSSProperties = {
   fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', padding: '1px 7px', borderRadius: 10,
-  background: 'var(--warm-cream)', border: '1px solid rgba(212, 201, 184, 0.6)', color: 'var(--bark)', whiteSpace: 'nowrap',
+  background: 'var(--warm-cream)', border: '1px solid rgba(212, 201, 184, 0.6)', color: 'var(--bark-text)', whiteSpace: 'nowrap',
 }
 
 function versionLabel(v: ProfileVersionMeta, all: ProfileVersionMeta[]): string {
@@ -46,7 +46,7 @@ export function ProfileHistoryPanel() {
         }}
       >
         <span>Generated profiles ({versions.length})</span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--sage)', fontSize: 'var(--text-meta)' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--sage-text)', fontSize: 'var(--text-meta)' }}>
           The selected profile feeds Context and Chat
           <ChevronDown size={16} style={{ transition: 'transform 200ms ease-out', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }} />
         </span>
@@ -77,7 +77,7 @@ export function ProfileHistoryPanel() {
                 {v.hasFullProfile && <span style={pill}>full profile</span>}
                 <span style={{ flex: 1 }} />
                 {selected ? (
-                  <span data-testid="history-in-use" style={{ ...pill, background: 'var(--forest)', color: 'white', border: '1px solid var(--forest)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <span data-testid="history-in-use" style={{ ...pill, background: 'var(--forest)', color: 'var(--on-accent)', border: '1px solid var(--forest)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <Check size={11} strokeWidth={2.5} /> In use
                   </span>
                 ) : (

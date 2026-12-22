@@ -14,7 +14,7 @@ export function SettingsRow({ label, description, descriptionFont = 'ui', childr
           <div style={{
             fontFamily: descriptionFont === 'mono' ? 'var(--font-mono)' : 'var(--font-ui)',
             fontSize: 'var(--text-meta)',
-            color: 'var(--sage)',
+            color: 'var(--sage-text)',
             marginTop: 2,
           }}>
             {description}

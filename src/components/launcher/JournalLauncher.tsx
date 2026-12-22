@@ -231,7 +231,7 @@ export function JournalLauncher({ onChosen }: JournalLauncherProps) {
               style={inputStyle}
             />
             {slug && (
-              <p style={{ ...bodyStyle, fontFamily: 'var(--font-mono)', fontSize: 'var(--text-meta)', color: 'var(--icon-muted)' }}>
+              <p style={{ ...bodyStyle, fontFamily: 'var(--font-mono)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
                 Folder: {slug}
               </p>
             )}
@@ -338,7 +338,7 @@ function PickerView({ headingId, recents, missing, highlightedPath, busy, onOpen
                     <span
                       style={{
                         fontFamily: 'var(--font-mono)', fontSize: 'var(--text-meta)',
-                        color: isMissing ? 'var(--soft-coral)' : 'var(--icon-muted)',
+                        color: isMissing ? 'var(--coral-text)' : 'var(--sage-text)',
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                       }}
                     >
@@ -377,7 +377,7 @@ function PickerView({ headingId, recents, missing, highlightedPath, busy, onOpen
 
 function ErrorRow({ message }: { message: string }) {
   return (
-    <div className="flex items-center" style={{ gap: 8, color: 'var(--soft-coral)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)' }}>
+    <div className="flex items-center" style={{ gap: 8, color: 'var(--coral-text)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)' }}>
       <AlertTriangle size={15} strokeWidth={1.8} style={{ flexShrink: 0 }} />
       <span>{message}</span>
     </div>
@@ -406,6 +406,6 @@ const pathPreviewStyle: React.CSSProperties = {
 }
 
 const linkButtonStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--forest)',
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--forest-text)',
   background: 'transparent', border: 'none', padding: 0, textAlign: 'left', alignSelf: 'flex-start',
 }

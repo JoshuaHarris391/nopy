@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { format } from 'date-fns'
-import { Search, BookOpen, Sparkles, ChevronDown } from 'lucide-react'
+import { Search, Sparkles, ChevronDown } from 'lucide-react'
 import { MainHeader } from '../ui/MainHeader'
 import { EmptyState } from '../ui/EmptyState'
 import { MoodDot } from '../ui/MoodDot'
@@ -129,7 +129,7 @@ export function IndexView() {
   return (
     <>
       <MainHeader title="Index">
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)' }}>
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
           {narrowed ? `${filtered.length} of ${entries.length}` : entries.length} {entries.length === 1 ? 'entry' : 'entries'}
         </span>
         {ready && (
@@ -148,7 +148,6 @@ export function IndexView() {
         <div>
           {loaded && entries.length === 0 ? (
             <EmptyState
-              icon={<BookOpen size={48} strokeWidth={1.2} />}
               title="No entries yet"
               description="Your journal index will appear here as you write entries."
             />
@@ -194,12 +193,12 @@ export function IndexView() {
               <table className="w-full table-auto" style={{ borderCollapse: 'separate', borderSpacing: 0, fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)' }}>
                 <thead>
                   <tr>
-                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Date</th>
-                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Title</th>
-                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Mood</th>
-                    <th className="hidden sm:table-cell text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Markers</th>
-                    <th className="hidden sm:table-cell text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Tags</th>
-                    <th className="hidden lg:table-cell text-left px-3 py-2 font-semibold w-full" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Summary</th>
+                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage-text)', borderBottom: '2px solid var(--stone)' }}>Date</th>
+                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage-text)', borderBottom: '2px solid var(--stone)' }}>Title</th>
+                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage-text)', borderBottom: '2px solid var(--stone)' }}>Mood</th>
+                    <th className="hidden sm:table-cell text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage-text)', borderBottom: '2px solid var(--stone)' }}>Markers</th>
+                    <th className="hidden sm:table-cell text-left px-3 py-2 font-semibold" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage-text)', borderBottom: '2px solid var(--stone)' }}>Tags</th>
+                    <th className="hidden lg:table-cell text-left px-3 py-2 font-semibold w-full" style={{ fontSize: 'var(--text-label)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage-text)', borderBottom: '2px solid var(--stone)' }}>Summary</th>
                     <th style={{ borderBottom: '2px solid var(--stone)', width: 40 }} />
                   </tr>
                 </thead>
@@ -212,7 +211,7 @@ export function IndexView() {
                         onClick={() => navigate(`/journal/${entry.id}`)}
                         className={`cursor-pointer transition-colors hover:bg-[var(--warm-cream)]${highlightId === entry.id ? ' entry-card--returned' : ''}`}
                       >
-                        <td className="px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)', color: 'var(--sage)', fontWeight: 500 }}>
+                        <td className="px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)', color: 'var(--sage-text)', fontWeight: 500 }}>
                           {format(new Date(entry.createdAt), dateFormat)}
                         </td>
                         <td className="px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)', fontWeight: 500, color: 'var(--ink)', minWidth: 300 }}>
@@ -237,7 +236,7 @@ export function IndexView() {
                                 style={{
                                   fontSize: 'var(--text-meta)', padding: '1px 6px', background: 'var(--warm-cream)',
                                   border: '1px solid rgba(212, 201, 184, 0.5)', borderRadius: 10,
-                                  color: 'var(--bark)', whiteSpace: 'nowrap',
+                                  color: 'var(--bark-text)', whiteSpace: 'nowrap',
                                 }}
                               >
                                 {tag}
@@ -245,7 +244,7 @@ export function IndexView() {
                             ))}
                           </div>
                         </td>
-                        <td className="hidden lg:table-cell px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)', color: 'var(--manuscript)', opacity: 0.7, fontSize: 'var(--text-ui)', lineHeight: 1.5 }}>
+                        <td className="hidden lg:table-cell px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)', color: 'var(--manuscript)', opacity: 0.75, fontSize: 'var(--text-ui)', lineHeight: 1.5 }}>
                           {entry.summary || '\u2014'}
                         </td>
                         <td className="px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)' }}>
@@ -275,7 +274,7 @@ export function IndexView() {
               </table>
 
               {filtered.length === 0 && narrowed && (
-                <div className="py-8 text-center" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--sage)' }}>
+                <div className="py-8 text-center" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--sage-text)' }}>
                   {search ? `No entries match "${search}"` : 'No entries'}
                   {year && ` in ${month ? `${monthLabel(Number(month))} ` : ''}${year}`}
                 </div>

@@ -44,11 +44,11 @@ export function ContextItemViewer({ title, markdown, fullPageLabel, control, onO
         .context-markdown h1 { font-family: var(--font-display); font-size: var(--text-h2); font-weight: 600; color: var(--ink); margin: 24px 0 14px; line-height: 1.3; }
         .context-markdown h2 { font-family: var(--font-heading); font-size: var(--text-title); font-weight: 500; color: var(--ink); margin: 22px 0 10px; line-height: 1.4; }
         .context-markdown h2:first-child { margin-top: 0; }
-        .context-markdown h3 { font-family: var(--font-heading); font-size: var(--text-ui); font-weight: 500; color: var(--bark); margin: 18px 0 8px; line-height: 1.4; }
+        .context-markdown h3 { font-family: var(--font-heading); font-size: var(--text-ui); font-weight: 500; color: var(--bark-text); margin: 18px 0 8px; line-height: 1.4; }
         .context-markdown p { margin: 0 0 12px; }
         .context-markdown ul, .context-markdown ol { margin: 0 0 12px; padding-left: 22px; }
         .context-markdown li { margin-bottom: 4px; }
-        .context-markdown blockquote { border-left: 3px solid var(--amber); padding: 8px 16px; margin: 14px 0; color: var(--bark); font-style: italic; background: var(--warm-cream); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+        .context-markdown blockquote { border-left: 3px solid var(--amber); padding: 8px 16px; margin: 14px 0; color: var(--bark-text); font-style: italic; background: var(--warm-cream); border-radius: 0; }
         .context-markdown strong { font-weight: 600; color: var(--ink); }
         .context-markdown hr { border: none; border-top: 1px solid var(--stone); margin: 20px 0; }
         .context-markdown table { border-collapse: collapse; width: 100%; margin: 0 0 12px; font-size: var(--text-label); }

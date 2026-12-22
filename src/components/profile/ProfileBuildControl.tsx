@@ -16,7 +16,7 @@ interface ProfileBuildControlProps {
 export function ProfileBuildControl({ mode, onChange, disabled }: ProfileBuildControlProps) {
   return (
     <div className="flex items-center" style={{ gap: 8 }}>
-      <label style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)' }} htmlFor="profile-build-mode">Build</label>
+      <label style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }} htmlFor="profile-build-mode">Build</label>
       <select
         id="profile-build-mode"
         aria-label="Profile build mode"

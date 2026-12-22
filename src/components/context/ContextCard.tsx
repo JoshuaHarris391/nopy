@@ -104,7 +104,7 @@ export function GridCardView({ item, onAdd, onEdit, onView, onDelete, dragging =
         className="flex-1"
         style={{
           fontFamily: 'var(--font-body)', fontSize: 'var(--text-label)', color: 'var(--manuscript)',
-          opacity: 0.7, lineHeight: 1.5, overflow: 'hidden',
+          opacity: 0.75, lineHeight: 1.5, overflow: 'hidden',
           display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical',
         }}
       >
@@ -112,7 +112,7 @@ export function GridCardView({ item, onAdd, onEdit, onView, onDelete, dragging =
       </div>
 
       <div className="flex items-center justify-between" style={{ marginTop: 10 }}>
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage)' }}>
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
           ~{item.tokenEstimate.toLocaleString()} tok
         </span>
         {onAdd && (
@@ -125,7 +125,7 @@ export function GridCardView({ item, onAdd, onEdit, onView, onDelete, dragging =
               gap: 4, fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500,
               padding: '4px 10px', borderRadius: 'var(--radius-sm)',
               background: disabled ? 'transparent' : 'var(--warm-cream)',
-              border: '1px solid var(--stone)', color: disabled ? 'var(--sage)' : 'var(--forest)',
+              border: '1px solid var(--stone)', color: disabled ? 'var(--sage-text)' : 'var(--forest-text)',
               cursor: disabled ? 'not-allowed' : 'pointer',
             }}
           >

@@ -12,7 +12,7 @@ export function Tag({ children }: TagProps) {
         background: 'var(--warm-cream)',
         border: '1px solid rgba(212, 201, 184, 0.7)',
         borderRadius: 20,
-        color: 'var(--bark)',
+        color: 'var(--bark-text)',
         fontWeight: 500,
         textTransform: 'uppercase',
         letterSpacing: '0.04em',
