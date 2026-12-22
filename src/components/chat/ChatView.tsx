@@ -4,9 +4,13 @@ import { useShallow } from 'zustand/react/shallow'
 import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
 import { useChatStore } from '../../stores/chatStore'
 import { useProfileStore } from '../../stores/profileStore'
+import { useJournalStore } from '../../stores/journalStore'
+import { usePendingEntryStore } from '../../stores/pendingEntryStore'
 import { useContextStore } from '../../stores/contextStore'
 import { useModelCatalogStore } from '../../stores/modelCatalogStore'
 import { isLlmConfigured } from '../../services/llm'
+import { talkAboutMessage } from '../../services/conversationLinks'
+import { useEnsureEntriesLoaded } from '../../hooks/useEnsureEntriesLoaded'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { MainHeader } from '../ui/MainHeader'
 import { formatUsage, usageBreakdown } from '../../utils/formatUsage'
@@ -15,6 +19,26 @@ import { ChatSessionPanel } from './ChatSessionPanel'
 import { ChatMessageList } from './ChatMessageList'
 import { useChatScroll } from './useChatScroll'
 import { useChatSend } from './useChatSend'
+
+/**
+ * What a page passes to open the companion on an entry. The entry* fields are
+ * what EntryEditor still sends; they go when the editor sends `talkAbout`.
+ */
+interface ChatRouteState {
+  talkAbout?: string
+  entryTitle?: string
+  entryContent?: string
+  entryDate?: string
+}
+
+/** The entry a route state asks about. Creation times rarely repeat; title and text settle it when they do. */
+function entryIdFromState(state: ChatRouteState): string | null {
+  if (state.talkAbout) return state.talkAbout
+  let matches = useJournalStore.getState().entries.filter((e) => e.createdAt === state.entryDate)
+  if (matches.length > 1) matches = matches.filter((e) => e.title === state.entryTitle)
+  if (matches.length > 1) matches = matches.filter((e) => e.content === state.entryContent)
+  return matches[0]?.id ?? null
+}
 
 export function ChatView() {
   const llmConfig = useSettingsStore(useShallow(selectLlmConfig))
@@ -31,7 +55,8 @@ export function ChatView() {
   const activeSessionId = useChatStore((s) => s.activeSessionId)
   const loaded = useChatStore((s) => s.loaded)
   const loadSessionList = useChatStore((s) => s.loadSessionList)
-  const createSession = useChatStore((s) => s.createSession)
+  const startConversation = useChatStore((s) => s.startConversation)
+  const openConversationForEntry = useChatStore((s) => s.openConversationForEntry)
   const loadSession = useChatStore((s) => s.loadSession)
   const updateSessionTitle = useChatStore((s) => s.updateSessionTitle)
   const deleteSession = useChatStore((s) => s.deleteSession)
@@ -42,7 +67,9 @@ export function ChatView() {
 
   const location = useLocation()
   const navigate = useNavigate()
-  const entryContextHandled = useRef(false)
+  const handledArrival = useRef<ChatRouteState | null>(null)
+  const entriesLoaded = useEnsureEntriesLoaded()
+  const pendingEntryId = usePendingEntryStore((s) => s.pendingEntryId)
 
   useEffect(() => {
     if (!loaded) loadSessionList()
@@ -84,30 +111,37 @@ export function ChatView() {
   })
 
   const handleNewSession = useCallback(async () => {
-    await createSession()
-  }, [createSession])
+    await startConversation()
+  }, [startConversation])
 
   const handleSelectSession = useCallback(async (id: string) => {
     await loadSession(id)
   }, [loadSession])
 
-  // Handle "Explore with nopy" entry context from router state
+  // Arriving from an entry: note which one, and drop the route state so that
+  // Back or a reload does not ask again.
   useEffect(() => {
-    const state = location.state as { entryTitle?: string; entryContent?: string; entryDate?: string } | null
-    if (!state?.entryContent || !ready || !loaded || entryContextHandled.current) return
-    entryContextHandled.current = true
+    const state = location.state as ChatRouteState | null
+    if (!entriesLoaded || !(state?.talkAbout || state?.entryContent) || handledArrival.current === state) return
+    handledArrival.current = state
     navigate('/chat', { replace: true, state: null })
+    usePendingEntryStore.getState().setPendingEntry(entryIdFromState(state))
+  }, [location.state, entriesLoaded, navigate])
 
-    const entryTitle = state.entryTitle || 'Untitled'
-    const visibleMessage = `Let's talk about "${entryTitle}"`
-    const entryContext = { title: entryTitle, content: state.entryContent, date: state.entryDate }
-
-    ;(async () => {
-      await createSession(entryContext)
-      // Let session state settle, then send
-      setTimeout(() => handleSend(visibleMessage), 100)
-    })()
-  }, [location.state, ready, loaded, navigate, createSession, handleSend])
+  // Open the conversation about that entry once a provider is ready, which may
+  // be on a later visit. A new one opens with a message; one being continued
+  // waits for the writer.
+  useEffect(() => {
+    if (!pendingEntryId || !ready || !loaded || !entriesLoaded) return
+    const entryId = usePendingEntryStore.getState().takePendingEntry()
+    const entry = useJournalStore.getState().entries.find((e) => e.id === entryId)
+    if (!entry) return
+    void (async () => {
+      const { id, created } = await openConversationForEntry(entry)
+      const active = useChatStore.getState().activeSession
+      if (created && active?.id === id) await handleSend(talkAboutMessage(active.entryContext?.title ?? entry.title))
+    })().catch((e) => console.error('[ChatView] Could not open the conversation about an entry:', e))
+  }, [pendingEntryId, ready, loaded, entriesLoaded, openConversationForEntry, handleSend])
 
   const isStreaming = activeSession?.messages.some((m) => m.streaming) ?? false
 
