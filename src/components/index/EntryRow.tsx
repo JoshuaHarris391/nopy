@@ -15,9 +15,9 @@ const twoLines: React.CSSProperties = {
 }
 
 /** The person has just marked some text in this row, so the click that ends it is not a wish to open the entry. */
-function isSelectingIn(row: Element | null): boolean {
+function isSelectingIn(row: Element): boolean {
   const selection = window.getSelection()
-  return !!row && !!selection && !selection.isCollapsed &&
+  return !!selection && !selection.isCollapsed &&
     (row.contains(selection.anchorNode) || row.contains(selection.focusNode))
 }
 
@@ -43,7 +43,7 @@ export function EntryRow({ entry, columns, columnCount, privateMode, expanded, o
   const titled = entry.title.trim() !== ''
   const name = rowTitle(entry)
 
-  const cell: React.CSSProperties = { borderBottom: open ? 'none' : '1px solid rgba(212, 201, 184, 0.35)' }
+  const cell: React.CSSProperties = { borderBottom: open ? 'none' : '1px solid color-mix(in srgb, var(--stone) 45%, transparent)' }
 
   // The link and the button inside the row answer for themselves.
   const handleRowClick = (e: React.MouseEvent<HTMLTableRowElement>) => {
@@ -52,11 +52,6 @@ export function EntryRow({ entry, columns, columnCount, privateMode, expanded, o
   }
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    // `detail` is 0 when the link is opened from the keyboard.
-    if (e.detail > 0 && isSelectingIn(e.currentTarget.closest('tr'))) {
-      e.preventDefault()
-      return
-    }
     // The desktop app has one window and no tabs, so a click with Command or
     // Shift held opens the entry here instead of loading the whole app again.
     if (hasFileSystem() && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) {
@@ -78,7 +73,6 @@ export function EntryRow({ entry, columns, columnCount, privateMode, expanded, o
         <td className="px-3 py-2.5 align-top" style={cell}>
           <Link
             to={path}
-            draggable={false}
             onClick={handleLinkClick}
             className="nopy-focus no-underline hover:underline"
             title={titled ? name : undefined}
@@ -126,7 +120,7 @@ export function EntryRow({ entry, columns, columnCount, privateMode, expanded, o
       </tr>
       {open && (
         <tr>
-          <td colSpan={columnCount} style={{ padding: 0, borderBottom: '1px solid rgba(212, 201, 184, 0.35)' }}>
+          <td colSpan={columnCount} style={{ padding: 0, borderBottom: '1px solid color-mix(in srgb, var(--stone) 45%, transparent)' }}>
             <EntryInsightPanel entry={entry} />
           </td>
         </tr>

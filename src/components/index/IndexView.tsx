@@ -197,8 +197,8 @@ export function IndexView() {
                     <HeaderCell width={76}>Date</HeaderCell>
                     <HeaderCell>Title</HeaderCell>
                     <HeaderCell width={76}>Mood</HeaderCell>
-                    {columns.tags && <HeaderCell width={214}>Tags</HeaderCell>}
-                    {columns.summary && <HeaderCell width="33%">Summary</HeaderCell>}
+                    {columns.tags && <HeaderCell width={204}>Tags</HeaderCell>}
+                    {columns.summary && <HeaderCell width="29%">Summary</HeaderCell>}
                     {!privateMode && <HeaderCell width={40}><span className="sr-only">Details</span></HeaderCell>}
                   </tr>
                 </thead>

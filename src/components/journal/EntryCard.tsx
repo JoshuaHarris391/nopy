@@ -144,7 +144,7 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
           className="flex items-center gap-4"
           style={{
             paddingTop: 10,
-            borderTop: '1px solid rgba(212, 201, 184, 0.4)',
+            borderTop: '1px solid color-mix(in srgb, var(--stone) 45%, transparent)',
           }}
         >
           <span className="flex items-center gap-1" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>

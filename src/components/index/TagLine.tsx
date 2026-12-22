@@ -1,6 +1,6 @@
 const chip: React.CSSProperties = {
   fontSize: 'var(--text-meta)', lineHeight: 1.5, padding: '1px 6px', background: 'var(--warm-cream)',
-  border: '1px solid rgba(212, 201, 184, 0.5)', borderRadius: 10,
+  border: '1px solid var(--stone)', borderRadius: 10,
   color: 'var(--bark-text)', whiteSpace: 'nowrap',
 }
 
