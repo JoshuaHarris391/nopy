@@ -2,6 +2,18 @@
 
 **Status:** planned. **Wave 3**, branch `feat/profile-and-insights`.
 
+## Progress
+
+| Step | Done | Commit |
+|---|---|---|
+| 1. Insights: the update button, the line about gaps, no streak | [ ] | |
+| 2. Profile: header, page row, empty page | [ ] | |
+| 3. Profile while it is being written | [ ] | |
+| 4. Revise reads rewritten entries | [ ] | |
+| Docs updated | [ ] | |
+| "Done when" checked line by line | [ ] | |
+| Hand-over written | [ ] | |
+
 ## Problem
 
 - The Profile header holds a title, a line of history, two selects and two buttons. It wraps at 1200px, and at 800px the title and date print over each other while "View Full Profile" runs off the window (`ProfileView.tsx:79`).
@@ -33,7 +45,7 @@
 
 ## Files
 
-Owns `components/profile/*`, `components/insights/**`, `ui/ProfileSection.tsx`, `ui/MetricCard.tsx`, `ui/CancellableActionButton.tsx`, and `computeJournalingStreak` with its tests if nothing else uses it.
+Owns `components/profile/*`, `components/insights/**`, `ui/ProfileSection.tsx`, `ui/MetricCard.tsx`, and `ui/CancellableActionButton.tsx`. For step 4, `selectEntriesForFullProfile` in `services/entryRecords.ts`, its one caller in `stores/profileStore.ts`, and `schemas/profile.ts`.
 
 ## Tests
 
@@ -46,9 +58,25 @@ Owns `components/profile/*`, `components/insights/**`, `ui/ProfileSection.tsx`, 
 
 Both pages hold together at 800 × 600, and each says what it is for without any data.
 
-## Added after wave 2
+## Read first
 
-- A profile is written from the insight records there are. When some entries need updating (`needsInsight`), say how many beside the button and offer "Update insights first". Never update them without being asked.
-- "Revise" also reads entries that were rewritten and updated since the last profile. Today `selectEntriesForFullProfile` leaves out every entry it has seen before, so a rewritten one never reaches the full text.
-- At 800px the header overlaps itself: the "Selected" line runs under the title. At 1200px the title and button wrap.
-- The full profile is long reading, so it uses `--text-body`, not `--text-ui`.
+- `ProfileView.tsx`: the empty page and the page while writing are the same branch today, which is why the game shows on both.
+- `profileStore.ts`: `generateProfile`, `stopGenerating`, `phase` and `progress`. The store owns the run; the page only shows it.
+- `services/entryRecords.ts`: `needsInsight` is the one rule for "needs updating". `CoverageHint` still counts in its own way (`unindexedCount`, `staleCount`) and links to two different pages. It should use the same rule and one button.
+- `hooks/useJournalIndex.ts` and `stores/indexingStore.ts`: how an update runs, reports progress and stops.
+
+## Settled since this was written
+
+- **Before writing a profile.** It is written from the insight records there are. When some entries need updating, the page says how many and offers "Update insights first". It never updates them unasked.
+- **Revise reads rewritten entries.** Today `selectEntriesForFullProfile` leaves out every entry it has seen before, so one that was rewritten and updated never reaches the full text. A profile should remember which text it read, by the entry's `indexedHash`, and read an entry again when that changed. Profiles saved before this have nothing to compare, so their entries count as read. Tell the model that these entries replace what it read before, in one line of the prompt.
+- **The streak goes from the page only.** `computeJournalingStreak` also feeds `journalingStreak` in a saved profile, so it stays, with its tests.
+- **Header.** At 800px the "Selected" line runs under the title, and at 1200px the title and button wrap. The full profile is long reading, so it uses `--text-body`.
+- **With a profile already there,** writing a new one opens on the game, as the owner asked for it there, with "Read the current one" beside the progress.
+
+## Out of scope
+
+What insights and profiles contain, beyond the one line above. The Settings page (spec 11). Work shown in the sidebar (spec 13). The charts' own design.
+
+## Hand-over
+
+The builder writes this: choices made where the spec was silent, existing tests whose expectation changed and why, numbers from each check, and anything found and not fixed.

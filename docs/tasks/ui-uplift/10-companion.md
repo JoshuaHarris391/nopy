@@ -1,6 +1,6 @@
 # 10 Companion
 
-**Status:** planned. **Wave 3**, branch `feat/companion`. Built after spec 16, which settles how replies behave.
+**Status:** planned. **Wave 3**, branch `feat/companion`. Built after spec 16, which settles how replies behave, and spec 09, which sends `{ talkAbout: entryId }`.
 
 ## Problem
 
@@ -48,6 +48,8 @@
 ## Files
 
 Owns `components/chat/*`. Reads from `services/contextResolver.ts` and `contextAssembler.ts`, and may move the "what fits" decision into a shared function there.
+
+Remove the old `entry*` route fields and their branch in `entryIdFromState`, once nothing sends them.
 
 ## Tests
 

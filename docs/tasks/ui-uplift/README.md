@@ -50,18 +50,20 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 2 | [07 Conversation links](07-conversation-links.md) | `feat/conversation-links` | 3 | Merged |
 | 2 | [15 Save on quit](15-save-on-quit.md) | `feat/save-on-quit` | 1 | Merged; owner to try Cmd+Q in the real app |
 | 3 | [08 Journal list and cards](08-journal-list.md) | `feat/journal-list` | 2, 3 | Building |
-| 3 | [09 Quiet editor](09-quiet-editor.md) | `feat/quiet-editor` | 3 | Not started |
+| 3 | [09 Quiet editor](09-quiet-editor.md) | `feat/quiet-editor` | 3 | Next, after 08 |
 | 3 | [16 Replies](16-replies.md) | `feat/replies` | 1, 3 | Building |
-| 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 | After 16 |
-| 3 | [11 What nopy reads, and Settings](11-context-and-settings.md) | `feat/context-and-settings` | 2, 3 | Not started |
-| 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 | Not started |
-| 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch` | 3 | Not started |
-| 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs` | all | Not started |
+| 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 | After 16 and 09 |
+| 3 | [11 What nopy reads, and Settings](11-context-and-settings.md) | `feat/context-and-settings` | 2, 3 | After 12 |
+| 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 | Next |
+| 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch` | 3 | After 08, 10 and 11 |
+| 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs` | all | Last |
 
 ## Plan log
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, director:** the order of the rest is 08 and 16, then 12 and 09, then 10 and 11, then 13, then 14. Settings may only lose its update button once Insights has one.
+- **23 December, director:** the streak goes from the Insights page only. Saved profiles still hold the number, and changing what a profile contains is out of scope.
 - **23 December, owner:** when an entry is deleted, its text is taken out of its conversations. The conversations stay. Done in `feat/forget-deleted-entries`.
 - **23 December, owner:** nothing is pushed for now. Finished pieces are merged locally.
 - **23 December, director:** spec 10 split in two. How replies behave comes first (spec 16), how the page looks after (spec 10).

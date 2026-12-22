@@ -1,6 +1,6 @@
 # 11 What nopy reads, and Settings
 
-**Status:** planned. **Wave 3**, branch `feat/context-and-settings`.
+**Status:** planned. **Wave 3**, branch `feat/context-and-settings`. Built after spec 12: this one takes the update button out of Settings, and Insights must have it first.
 
 ## Problem
 

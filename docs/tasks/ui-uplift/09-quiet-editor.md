@@ -2,6 +2,18 @@
 
 **Status:** planned. **Wave 3**, branch `feat/quiet-editor`.
 
+## Progress
+
+| Step | Done | Commit |
+|---|---|---|
+| 1. First word, header and footer | [ ] | |
+| 2. The details menu | [ ] | |
+| 3. Text size is remembered | [ ] | |
+| 4. Small windows | [ ] | |
+| Docs updated | [ ] | |
+| "Done when" checked line by line | [ ] | |
+| Hand-over written | [ ] | |
+
 ## Problem
 
 DESIGN.MD says the writer is the content. The editor's footer holds six things while someone writes, most about indexing. The header says "Edit Entry". Opening a new entry puts the cursor nowhere, so the first keystrokes do nothing. The text size resets every time an entry opens.
@@ -50,9 +62,25 @@ Owns `components/journal/EntryEditor.tsx`, `EditorToolbar.tsx`, `EntryNav.tsx`, 
 
 With the menu closed, the page shows the title, mood, date, text, and two controls.
 
-## Added after wave 2
+## Read first
 
-- At 800 × 600 the date picker covers most of the text. Keep it inside the window and off the line being written.
-- At 800 × 600, typing the first words scrolls the title and mood out of sight. The page should stay put until the text needs the room.
-- `ChatView.tsx` still accepts the old `entry*` route fields for this editor. Send `{ talkAbout: entryId }` instead, and remove those fields and their branch in `entryIdFromState`.
-- "Update insights for this entry" uses `isInsightOutdated` and `needsInsight` from `services/entryRecords.ts`.
+- `EntryEditor.tsx`: the comments on `Draft` and `persist`. A save writes the page it was asked to write, puts the words in the store before its first `await`, and never navigates while leaving. Nothing here may weaken that.
+- `hooks/useAutosave.ts` and `services/pendingSaves.ts`: every way out of an entry.
+- `DateTimePicker.tsx`: it already places itself, and closes on Escape and outside clicks. The new `Popover` takes that over.
+- `services/entryRecords.ts`: `isInsightOutdated` and `needsInsight`, for the insight status.
+
+## Settled since this was written
+
+- At 800 × 600 the date picker covers most of the text. It stays inside the window and off the line being written.
+- At 800 × 600, typing the first words scrolls the title and mood out of sight. The page stays put until the text needs the room.
+- `EntryEditor.tsx` sends `{ talkAbout: entryId }`. Leave the old route fields in `ChatView.tsx` alone; spec 10 removes them.
+- Escape closes the menu and nothing else. `useKeyboardShortcut` gives a key to the top layer only.
+- Updating one entry's insights can be stopped, and stops by itself when private mode goes on. The menu may be closed meanwhile, so the page still has to show that it is running.
+
+## Out of scope
+
+The companion page, the sidebar, and what a page turn looks like.
+
+## Hand-over
+
+The builder writes this: choices made where the spec was silent, existing tests whose expectation changed and why, numbers from each check, and anything found and not fixed.
