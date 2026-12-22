@@ -26,7 +26,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
               }
             : {
                 background: 'var(--warm-cream)',
-                borderRadius: 8,
+                borderRadius: 'var(--radius-surface)',
                 padding: '20px 24px',
                 fontFamily: 'var(--font-body)',
                 fontSize: 'var(--text-body)',

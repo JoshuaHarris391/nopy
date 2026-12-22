@@ -185,7 +185,7 @@ export function EntryInsightPanel({ entry }: { entry: JournalEntry }) {
           {showRaw && (
             <pre
               data-testid="raw-index"
-              style={{ marginTop: 8, maxHeight: 360, overflow: 'auto', fontFamily: 'var(--font-mono)', fontSize: 'var(--text-meta)', lineHeight: 1.5, background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)', padding: 10, color: 'var(--ink)' }}
+              style={{ marginTop: 8, width: 0, minWidth: '100%', maxHeight: 360, overflow: 'auto', fontFamily: 'var(--font-mono)', fontSize: 'var(--text-meta)', lineHeight: 1.5, background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-surface)', padding: 10, color: 'var(--ink)' }}
             >
               {raw}
             </pre>

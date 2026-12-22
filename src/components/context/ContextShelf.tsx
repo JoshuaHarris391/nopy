@@ -43,7 +43,7 @@ export function ContextShelf({ ids, byId, onRemove, onEdit, onView }: ContextShe
           margin: '0 -16px',
           minHeight: 116,
           background: isOver ? 'rgba(91, 127, 94, 0.08)' : 'transparent',
-          borderRadius: 'var(--radius-md)',
+          borderRadius: 'var(--radius-surface)',
           transition: 'background 150ms ease',
         }}
       >
@@ -69,7 +69,7 @@ function ShelfPlaceholder({ isOver }: { isOver: boolean }) {
       style={{
         minHeight: 92,
         border: '1.5px dashed var(--stone)',
-        borderRadius: 'var(--radius-md)',
+        borderRadius: 'var(--radius-surface)',
         padding: '16px 24px',
         fontFamily: 'var(--font-ui)',
         fontSize: 'var(--text-label)',
@@ -131,7 +131,7 @@ export function ShelfCardView({ item, order, onRemove, onEdit, onView, dragging 
         background: 'var(--parchment)',
         border: '1px solid var(--forest)',
         borderLeft: '3px solid var(--forest)',
-        borderRadius: 'var(--radius-md)',
+        borderRadius: 'var(--radius-surface)',
         padding: '12px 14px',
         cursor: onOpen ? 'pointer' : 'default',
         boxShadow: dragging ? '0 12px 26px var(--shadow-warm-deep)' : '0 1px 4px var(--shadow-warm)',

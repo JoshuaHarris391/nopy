@@ -92,7 +92,7 @@ export function ContextNoteEditor({ note, onSave, onClose }: ContextNoteEditorPr
           style={{
             gap: 14, maxWidth: 640, maxHeight: '85vh',
             background: 'var(--parchment)', border: '1px solid var(--stone)',
-            borderRadius: 'var(--radius-lg)', padding: '24px 28px',
+            borderRadius: 'var(--radius-surface)', padding: '24px 28px',
             boxShadow: '0 12px 40px var(--shadow-warm-deep)',
           }}
           onClick={(e) => e.stopPropagation()}

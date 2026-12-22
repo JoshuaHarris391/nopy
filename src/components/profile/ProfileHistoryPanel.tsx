@@ -41,7 +41,7 @@ export function ProfileHistoryPanel() {
         aria-expanded={open}
         style={{
           width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
+          background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-surface)',
           padding: '8px 12px', cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)',
         }}
       >
@@ -53,7 +53,7 @@ export function ProfileHistoryPanel() {
       </button>
 
       {open && (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, border: '1px solid var(--stone)', borderTop: 'none', borderRadius: '0 0 var(--radius-sm) var(--radius-sm)' }}>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, border: '1px solid var(--stone)', borderTop: 'none', borderRadius: 'var(--radius-surface)' }}>
           {versions.map((v) => {
             const selected = v.id === selectedId
             return (

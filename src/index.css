@@ -384,6 +384,7 @@ body::before {
 .nopy-rdp .rdp-weekday {
   color: var(--sage-text);
   font-weight: 600;
+  opacity: 1; /* the library fades it, which takes it below a readable contrast */
 }
 .nopy-rdp .rdp-chevron {
   fill: var(--forest);

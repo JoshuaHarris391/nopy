@@ -194,7 +194,7 @@ export function CoverageHint({ summary }: { summary: WindowSummary }) {
       data-testid="coverage-hint"
       style={{
         fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)', marginBottom: 20,
-        padding: '8px 12px', background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
+        padding: '8px 12px', background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-surface)',
       }}
     >
       State, emotion, body and domain charts only cover indexed entries.{' '}

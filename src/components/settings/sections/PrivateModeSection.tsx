@@ -30,7 +30,7 @@ export function PrivateModeSection() {
           padding: '20px 22px',
           border: `1px solid ${on ? 'var(--forest)' : 'var(--stone)'}`,
           background: on ? 'var(--warm-cream)' : 'transparent',
-          borderRadius: 'var(--radius-sm)',
+          borderRadius: 'var(--radius-surface)',
           transition: 'all var(--transition-gentle)',
         }}
       >

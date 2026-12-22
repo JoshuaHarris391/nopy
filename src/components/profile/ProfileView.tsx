@@ -72,7 +72,7 @@ export function ProfileView() {
         .profile-markdown p { margin: 0 0 14px; }
         .profile-markdown ul, .profile-markdown ol { margin: 0 0 14px; padding-left: 24px; }
         .profile-markdown li { margin-bottom: 4px; }
-        .profile-markdown blockquote { border-left: 3px solid var(--amber); padding: 8px 16px; margin: 16px 0; color: var(--bark-text); font-style: italic; background: var(--warm-cream); border-radius: 0; }
+        .profile-markdown blockquote { border-left: 3px solid var(--amber); padding: 8px 16px; margin: 16px 0; color: var(--bark-text); font-style: italic; background: var(--warm-cream); border-radius: var(--radius-surface); }
         .profile-markdown strong { font-weight: 600; color: var(--ink); }
         .profile-markdown hr { border: none; border-top: 1px solid var(--stone); margin: 24px 0; }
       `}</style>
@@ -126,7 +126,7 @@ export function ProfileView() {
             style={{
               maxWidth: 760, margin: '0 auto 20px', width: '100%',
               fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)',
-              padding: '8px 12px', background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
+              padding: '8px 12px', background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-surface)',
             }}
           >
             {staleCount === 1 ? '1 entry uses' : `${staleCount} entries use`} an older index.{' '}
@@ -167,7 +167,7 @@ export function ProfileView() {
                   color: 'var(--manuscript)',
                   padding: '22px 26px',
                   background: 'var(--warm-cream)',
-                  borderRadius: 'var(--radius-md)',
+                  borderRadius: 'var(--radius-surface)',
                   borderLeft: '3px solid var(--amber)',
                   marginBottom: 32,
                   fontStyle: 'italic',
@@ -231,7 +231,7 @@ export function ProfileView() {
                           color: 'var(--bark-text)',
                           padding: '14px 18px',
                           background: 'rgba(139, 115, 85, 0.06)',
-                          borderRadius: 'var(--radius-sm)',
+                          borderRadius: 'var(--radius-surface)',
                           lineHeight: 1.6,
                           fontWeight: 400,
                           borderLeft: '2px solid var(--amber)',

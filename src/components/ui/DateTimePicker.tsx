@@ -124,7 +124,7 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
             background: 'var(--parchment)',
             color: 'var(--ink)',
             border: '1px solid var(--stone)',
-            borderRadius: 'var(--radius-md)',
+            borderRadius: 'var(--radius-surface)',
             boxShadow: '0 12px 32px var(--shadow-warm-deep)',
             padding: 12,
             zIndex: 9999,

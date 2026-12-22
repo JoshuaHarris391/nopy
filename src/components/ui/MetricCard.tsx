@@ -6,7 +6,7 @@ export function MetricCard({ label, value, trend, testId }: { label: string; val
       style={{
         background: 'var(--parchment)',
         border: '1px solid var(--stone)',
-        borderRadius: 'var(--radius-sm)',
+        borderRadius: 'var(--radius-surface)',
         padding: '16px 18px',
         transition: 'all var(--transition-gentle)',
       }}

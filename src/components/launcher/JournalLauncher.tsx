@@ -190,7 +190,7 @@ export function JournalLauncher({ onChosen }: JournalLauncherProps) {
         className="flex flex-col"
         style={{
           background: 'var(--parchment)', border: '1px solid var(--stone)',
-          borderRadius: 'var(--radius-lg)', padding: '36px 40px',
+          borderRadius: 'var(--radius-surface)', padding: '36px 40px',
           maxWidth: 480, width: '100%', gap: 20,
           boxShadow: '0 12px 40px var(--shadow-warm-deep)',
         }}
@@ -324,7 +324,7 @@ function PickerView({ headingId, recents, missing, highlightedPath, busy, onOpen
                   style={{
                     flex: 1, minWidth: 0, gap: 10, padding: '10px 12px', textAlign: 'left',
                     border: `1px solid ${isHighlighted ? 'var(--forest)' : 'var(--stone)'}`,
-                    borderRadius: 'var(--radius-md)',
+                    borderRadius: 'var(--radius-surface)',
                     background: isHighlighted ? 'var(--warm-cream)' : 'transparent',
                     opacity: isMissing ? 0.6 : 1,
                     cursor: isMissing ? 'not-allowed' : 'pointer',
@@ -401,7 +401,7 @@ const inputStyle: React.CSSProperties = {
 const pathPreviewStyle: React.CSSProperties = {
   fontFamily: 'var(--font-mono)', fontSize: 'var(--text-meta)', color: 'var(--ink)',
   background: 'var(--warm-cream)', border: '1px solid var(--stone)',
-  borderRadius: 'var(--radius-sm)', padding: '8px 12px', margin: 0,
+  borderRadius: 'var(--radius-surface)', padding: '8px 12px', margin: 0,
   overflowWrap: 'anywhere',
 }
 

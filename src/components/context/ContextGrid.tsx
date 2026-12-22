@@ -31,7 +31,7 @@ export function ContextGrid({ draggable, staticItems, onNewNote, onAdd, onEdit, 
       style={{
         gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
         background: isOver ? 'rgba(91, 127, 94, 0.06)' : 'transparent',
-        borderRadius: 'var(--radius-md)',
+        borderRadius: 'var(--radius-surface)',
         transition: 'background 150ms ease',
       }}
     >
@@ -64,7 +64,7 @@ function NewNoteTile({ onClick }: { onClick: () => void }) {
         gap: 8,
         background: 'transparent',
         border: '1.5px dashed var(--stone)',
-        borderRadius: 'var(--radius-md)',
+        borderRadius: 'var(--radius-surface)',
         color: 'var(--sage-text)',
         transition: 'all var(--transition-gentle)',
       }}

@@ -40,7 +40,7 @@ export function NewJournalDialog({ onCreate, onCancel }: NewJournalDialogProps) 
         className="flex flex-col gap-4"
         style={{
           background: 'var(--parchment)', border: '1px solid var(--stone)',
-          borderRadius: 'var(--radius-lg)', padding: '28px 32px',
+          borderRadius: 'var(--radius-surface)', padding: '28px 32px',
           maxWidth: 440, width: '90%', boxShadow: '0 12px 40px var(--shadow-warm-deep)',
         }}
         onClick={(e) => e.stopPropagation()}

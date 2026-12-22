@@ -59,7 +59,7 @@ export function GridCardView({ item, onAdd, onEdit, onView, onDelete, dragging =
       style={{
         background: 'var(--parchment)',
         border: '1px solid var(--stone)',
-        borderRadius: 'var(--radius-md)',
+        borderRadius: 'var(--radius-surface)',
         padding: 16,
         cursor: onOpen ? 'pointer' : 'default',
         opacity: disabled ? 0.55 : 1,

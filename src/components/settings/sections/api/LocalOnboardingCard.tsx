@@ -51,7 +51,7 @@ export function LocalOnboardingCard({ status, loadedModels = [], onRefresh, refr
       style={{
         borderLeft: `3px solid ${status === 'not-running' ? 'var(--soft-coral)' : 'var(--amber)'}`,
         background: 'var(--warm-cream)',
-        borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
+        borderRadius: 'var(--radius-surface)',
         padding: '14px 18px',
         margin: '12px 0 16px',
       }}
@@ -64,7 +64,7 @@ export function LocalOnboardingCard({ status, loadedModels = [], onRefresh, refr
       </ol>
 
       {status === 'name-mismatch' && loadedModels.length > 0 && (
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--text-meta)', color: 'var(--bark-text)', margin: '0 0 10px', padding: '6px 8px', background: 'rgba(0,0,0,0.03)', borderRadius: 'var(--radius-sm)' }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--text-meta)', color: 'var(--bark-text)', margin: '0 0 10px', padding: '6px 8px', background: 'rgba(0,0,0,0.03)', borderRadius: 'var(--radius-surface)' }}>
           Loaded: {loadedModels.map((m) => m.id).join(', ')}
         </div>
       )}
