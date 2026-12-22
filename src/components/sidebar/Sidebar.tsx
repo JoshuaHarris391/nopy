@@ -325,6 +325,7 @@ function SettingsCogButton({ reducedMotion, folded = false }: { reducedMotion: b
       style={({ isActive }) => ({
         width: 28,
         height: 28,
+        flexShrink: 0,
         borderRadius: 'var(--radius-sm)',
         background: 'transparent',
         color: isActive || hovered ? 'var(--forest)' : 'var(--icon-muted)',
@@ -372,7 +373,7 @@ function StatusLink({ reducedMotion }: { reducedMotion: boolean }) {
           }}
         />
       )}
-      <span>{status}</span>
+      <span style={{ textWrap: 'balance' }}>{status}</span>
     </Link>
   )
 }
