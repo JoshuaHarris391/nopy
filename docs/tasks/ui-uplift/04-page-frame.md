@@ -1,6 +1,6 @@
 # 04 Page frame
 
-**Status:** planned. **Wave 1**, branch `feat/page-frame`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 1**, branch `feat/page-frame`.
 
 ## Problem
 

@@ -25,8 +25,9 @@ The sidebar lists six pages in an order that suits the code: Chat, Context, Prof
 
 **Work in the background**
 - Updating insights and writing a profile show in the sidebar above the status line: what is running, how far, and Stop. Folded, it is a small ring with the same words in its tooltip.
-- They leave the notice stack on windows 768px and wider. Below that, where there is no sidebar, they stay in the stack.
-- Finished and failed notices are still notices.
+- Notices show there too while the sidebar is open: results and errors stack above the status line, in the sidebar's width. Nothing on the page is covered, and nothing moves. Since spec 04 a notice pushes the page down, which would shift the text under someone who is writing.
+- With the sidebar folded, or on the web under 768px, notices stay where spec 04 put them, at the top right. Running work is the ring when folded and a notice under 768px.
+- They are announced to screen readers once, wherever they show.
 
 **Bottom bar** (web, under 768px)
 - Journal, Companion, Insights, Profile, Settings.
@@ -41,7 +42,7 @@ The sidebar lists six pages in an order that suits the code: Chat, Context, Prof
 
 ## Files
 
-Owns `components/sidebar/*`, `components/launcher/*`, `app/*`, `services/routeLabels.ts` apart from spec 08's two labels, and `services/journalSwitch.ts`.
+Owns `app/NoticeStack.tsx`, `components/ui/NotificationCard.tsx`, `components/sidebar/*`, `components/launcher/*`, `app/*`, `services/routeLabels.ts` apart from spec 08's two labels, and `services/journalSwitch.ts`.
 
 ## Tests
 

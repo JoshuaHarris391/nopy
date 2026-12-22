@@ -18,6 +18,8 @@ Context and the journal both have a "Shelf" and they mean different things. The 
 - Everything that works by dragging also works by buttons with names: "Read this", "Stop reading", "Move earlier", "Move later".
 - `wide` frame. Cards line up at 800 × 600.
 - If entries have no insights yet, that card says so and links to `/insights`.
+- The bin on a card can be reached by keyboard and touch. After a note is deleted, focus moves to its neighbour.
+- The item viewer and the new journal dialog keep Tab inside, with `keepTabInside`.
 
 **Settings**
 - `reading` frame. Labels and controls stay on one row down to 800 × 600, and stack below that.
@@ -30,7 +32,7 @@ Context and the journal both have a "Shelf" and they mean different things. The 
 
 ## Files
 
-Owns `components/context/*`, `components/settings/**`, `ui/SettingsRow.tsx`, `ui/SettingsSection.tsx`, `ui/IndexLimitInput.tsx`. Never print or log a key.
+Owns `components/context/*`, `components/settings/**`, `ui/SettingsRow.tsx`, `ui/SettingsSection.tsx`, `ui/IndexLimitInput.tsx`, `ui/NewJournalDialog.tsx`. Never print or log a key.
 
 ## Tests
 

@@ -27,13 +27,13 @@ Icons sit in empty states, and containers are rounded, both against DESIGN.MD.
 
 Two exceptions keep numbers: the writer's own text sizes in the editor, and SVG chart text, which uses 12 or 11 where 12 does not fit. The profile's inline markdown styles follow the table too.
 
-**Colours.** Text in Sage, Bark, Coral or Gentle Green uses the matching text token. Stone is never a text colour. Icons, lines and dots keep the original tokens. Text on Forest uses `--on-accent`, including the filled theme chips and any button not built from `Button`. The safety marker colours become tokens with a dark value.
+**Colours.** Text in Sage, Bark, Coral or Gentle Green uses the matching text token. Stone is never a text colour. Forest as text, such as a hovered link, is 4.23 on Parchment, so add `--forest-text` for it. The mood number beside the dots uses a readable colour too. Icons, lines and dots keep the original tokens. Text on Forest uses `--on-accent`, including the filled theme chips and any button not built from `Button`. The safety marker colours become tokens with a dark value.
 
 **Corners.** Cards, panels, dialogs, notices and banners use `--radius-surface`. Things a person presses or types into keep their rounding. Dots and avatars stay round. Something that is both a card and a link, such as an entry card, counts as a card.
 
 **Empty states.** `EmptyState` loses its icon. A title, a sentence and an optional action.
 
-This is a sweep: no layout, copy or behaviour changes beyond these.
+This is a sweep: no layout, copy or behaviour changes beyond these. Comments that still say notices sit at the bottom right are corrected on the way.
 
 ## Files
 

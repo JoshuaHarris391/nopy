@@ -8,6 +8,11 @@ Once an entry has been indexed it says "Indexed", in green, forever. Rewriting t
 
 Updating stays manual. This spec makes the button do the right entries and lets pages say how many there are.
 
+Two faults found while building spec 03 belong here, because they are about the same runs:
+
+- **A cleared mood comes back.** Clearing a mood saves the same thing as never having rated the entry, so the next run fills in its own estimate.
+- **Private mode does not stop a profile already being written.** It stops indexing, but the profile's stop control lives inside the Profile page, so text keeps going to the provider after the writer has said no.
+
 ## Behaviour
 
 - When an entry is indexed, a short fingerprint of its text is kept with the record as `indexedHash`, in the store and in the file's frontmatter.
@@ -19,11 +24,19 @@ Updating stays manual. This spec makes the button do the right entries and lets 
 - Old insight data stays visible until it is replaced.
 - What the indexer is asked, and what it extracts, does not change.
 
+**A cleared mood stays cleared**
+- Clearing keeps `moodSource: 'writer'` with an empty mood, in the store and in the file. The indexer's estimate is still kept in its own record, and is not used as the entry's mood.
+- An entry the writer never rated is still filled in, as today.
+
+**Stopping a profile**
+- The profile store owns its run: `stopGenerating()` works from any page, and leaving the Profile page does not stop it.
+- Turning on private mode stops indexing and profile writing. No further request is sent, and a half-written profile is not saved over a finished one.
+
 The fingerprint is a small synchronous string hash, computed once per entry object and remembered, so a list of a thousand entries stays quick.
 
 ## Files
 
-Owns `types/journal.ts`, `schemas/frontmatter.ts`, `services/entryRecords.ts`, `services/entryProcessor.ts`, `stores/journalStore.ts`, `utils/contentHash.ts` (new), and the frontmatter lines in `services/fs.ts`. In components, only the run mode passed by `IndexView.tsx` and `MaintenanceSection.tsx`. Labels change in specs 09, 11 and 12.
+Owns `types/journal.ts`, `schemas/frontmatter.ts`, `services/entryRecords.ts`, `services/entryProcessor.ts`, `stores/journalStore.ts`, `utils/contentHash.ts` (new), `stores/profileStore.ts`, and the frontmatter lines in `services/fs.ts`. In `EntryEditor.tsx`, only the line that works out `moodSource`; in `PrivateModeSection.tsx` and `ProfileView.tsx`, only the stop. In components, only the run mode passed by `IndexView.tsx` and `MaintenanceSection.tsx`. Labels change in specs 09, 11 and 12.
 
 ## Tests
 
@@ -32,6 +45,8 @@ Owns `types/journal.ts`, `schemas/frontmatter.ts`, `services/entryRecords.ts`, `
 - Save it to a file, load it back, and the answer is the same.
 - Load an entry indexed by v0.11 with no fingerprint: it is current.
 - Run an update over one current, one rewritten and one new entry: two are processed.
+- Clear a mood, then update insights: still no mood. Never set one: the estimate appears.
+- Start a profile that needs several requests, turn on private mode after the first: no second request, and the old profile is still there.
 
 ## Done when
 

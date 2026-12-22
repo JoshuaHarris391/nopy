@@ -39,7 +39,8 @@
 
 **Layout**
 - `reading` frame, with the header, strip, messages and input on one left edge.
-- Below 1024px the conversation list opens over the page, closes on choosing, on Escape and on a click outside, and never covers its own toggle. As with the sidebar, that does not change the remembered choice.
+- Below 1024px the conversation list opens over the page, closes on choosing, on Escape and on a click outside, and never covers its own toggle. As with the sidebar, that does not change the remembered choice: use `useFold`.
+- Folded, the list is out of reach of Tab and of screen readers. Today it is only 0px wide, so the keyboard still walks through it.
 
 ## Files
 

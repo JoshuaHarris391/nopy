@@ -54,7 +54,10 @@ Packages rely on these across branches. Changing one means updating this table a
 | `entryTitle(entry)` in `src/utils/entryTitle.ts`: the title, or the entry's date when it has none | 01 | all lists, chat, prompts |
 | Settings anchors: `/settings#appearance`, `#private-mode`, `#companion-style`, `#provider`, `#journal`, `#insights` | 03 | 10, 11, 12, 13 |
 | `<MainHeader width>` and `<PageBody width>` with `"reading"` (720px) or `"wide"` (1000px) | 04 | 08 to 12 |
-| Text tokens `--sage-text`, `--bark-text`, `--coral-text`, `--green-text`, `--on-accent`, `--on-danger` | 04 | everything after |
+| `useFold(remembered, remember)` in `src/hooks/useFold.ts`: a side panel that folds in narrow windows without changing the writer's choice | 04 | 10, 13 |
+| `useKeyboardShortcut(key, handler, enabled)`: only the top layer hears a key. `keepTabInside` holds Tab in a dialog | 02 | 09, 10, 11 |
+| `stopGenerating()` on the profile store | 06 | 12, 13 |
+| Text tokens `--forest-text` (05), `--sage-text`, `--bark-text`, `--coral-text`, `--green-text`, `--on-accent`, `--on-danger` | 04 | everything after |
 | Size tokens `--text-meta` 12, `--text-label` 13, `--text-ui` 14, `--text-body` 18, `--text-title` 20, `--text-h2` 24, `--text-h1` 32, `--text-display` 44 | 04 | everything after |
 | `--radius-surface: 0px` for cards, panels and dialogs | 04 | everything after |
 | `isInsightOutdated(entry)` and `needsInsight(entry)` in `services/entryRecords.ts` | 06 | 08, 09, 11, 12 |

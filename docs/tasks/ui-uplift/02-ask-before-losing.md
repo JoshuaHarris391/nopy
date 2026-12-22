@@ -1,6 +1,6 @@
 # 02 Ask before losing
 
-**Status:** planned. **Wave 1**, branch `feat/ask-before-losing`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 1**, branch `feat/ask-before-losing`.
 
 ## Problem
 

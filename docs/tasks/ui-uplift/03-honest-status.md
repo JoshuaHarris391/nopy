@@ -1,6 +1,6 @@
 # 03 Honest status
 
-**Status:** planned. **Wave 1**, branch `feat/honest-status`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 1**, branch `feat/honest-status`.
 
 ## Problem
 
