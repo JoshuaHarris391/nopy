@@ -34,3 +34,16 @@ Owns `src-tauri/src/lib.rs`, `src-tauri/Cargo.toml` only if a feature flag is ne
 ## Done when
 
 `docs/architecture/data-pipeline.md` lists each way of leaving and what it saves.
+
+## Steps for the owner
+
+The Quit item has been compiled, not tried. Use a real build and a test journal.
+
+1. Open the nopy menu. Quit is last, with its usual text and Cmd+Q. About, Services and Hide are still there.
+2. In an entry, try undo, redo, cut, copy, paste, select all, Cmd+H, Cmd+M and full screen.
+3. Type a sentence and press Cmd+Q within a second. nopy closes almost at once. Open it again: the sentence is in the entry and in its file.
+4. Do the same with a brand new entry, and once with the mouse on Quit.
+5. Press Cmd+Q several times quickly after typing. It quits once, with the words saved.
+6. Press Cmd+Q on the launcher. It quits at once.
+7. Close with the red button after typing. It saves and quits.
+8. In a development build, open an entry, run `while (true) {}` in the web inspector's console, then press Cmd+Q. nopy is gone in about 5 seconds.
