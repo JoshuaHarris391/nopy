@@ -6,7 +6,7 @@ import { useIndexingStore } from '../../../stores/indexingStore'
 /**
  * The one setting that is always visible: a large card-sized switch that
  * turns nopy into a journal-only app. While on, every AI surface (chat,
- * context, profile, index, provider settings) is hidden and indexing and
+ * context, profile, insights, index, provider settings) is hidden and indexing and
  * profile generation are short-circuited at the store level — see
  * `journalStore.processEntries` / `profileStore.generateProfile`.
  */
@@ -44,8 +44,8 @@ export function PrivateModeSection() {
             {on ? 'Private mode is on' : 'Private mode is off'}
           </div>
           <div style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)', marginTop: 4, lineHeight: 1.5 }}>
-            Hides chat, context, profile and the index, and pauses indexing. Nothing is sent to an AI
-            provider while this is on. Your journal is untouched.
+            Hides the companion, what it reads, insights and your profile, and pauses indexing. While it
+            is on, nothing new is sent to an AI provider. Your journal is untouched.
           </div>
         </div>
         <button
