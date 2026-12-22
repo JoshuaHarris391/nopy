@@ -1,14 +1,33 @@
 # 10 Companion
 
-**Status:** planned. **Wave 3**, branch `feat/companion`. Built after spec 16, which settles how replies behave, and spec 09, which sends `{ talkAbout: entryId }`.
+**Status:** planned. **Wave 3**, branch `feat/companion`. Built after spec 16 (merged), which settled how replies behave, and spec 09, which sends `{ talkAbout: entryId }`.
+
+## Progress
+
+| Step | Done | Commit |
+|---|---|---|
+| 1. No provider: a way forward instead of a dead end | [ ] | |
+| 2. What it is reading | [ ] | |
+| 3. Words, faces, opening | [ ] | |
+| 4. Layout, and the list in narrow windows | [ ] | |
+| Docs updated | [ ] | |
+
+## Read first
+
+- The hand-over in [16-replies.md](16-replies.md): how replies are owned, stopped and tried again.
+- [07-conversation-links.md](07-conversation-links.md): how an entry finds its conversation, and `pendingEntryStore`.
+- `docs/architecture/llm-pipeline.md`, on how the prompt is put together.
+- DESIGN.MD, on type and voice.
 
 ## Problem
 
-- With no provider set up, Start Session drops the entry and shows a message with nothing to press (`ChatView.tsx:97`, `ChatMessageList.tsx:36`). "+" makes a conversation whose input is disabled.
+- With no provider set up, the companion's page shows a message with nothing to press (`ChatMessageList.tsx`). "+" makes a conversation whose input is disabled.
 - Nothing says what the companion has read.
 - The header says "Chat" whatever the conversation. Titles begin with an ISO date.
 - The companion writes in the same face as the writer, against DESIGN.MD.
 - Opening Chat always starts on an empty page, even with conversations waiting.
+- A failed reply is told twice at once: a "Chat error" notice over the page, and the error on the reply itself.
+- A generated title that arrives after the writer has named the conversation replaces their name. The header says "1 messages".
 
 ## Behaviour
 
@@ -44,6 +63,22 @@
 
 **Try again**
 - Spec 16 marks a reply that failed or was stopped and adds a plain "Try again". Give it the page's quiet button style, and say what happened in one short line.
+- When that conversation is on the page, the line on the reply is enough. The notice is for a reply that failed while the writer was somewhere else, and it names the conversation.
+
+**Names**
+- A name the writer gives a conversation is never replaced by a generated one, whichever comes first. Failing test first.
+- "1 message", "2 messages".
+
+## Settled
+
+- Nothing is sent by opening the page, by setting up a provider, or by "Try again" appearing. One exception, from spec 07: arriving from an entry starts its conversation, because the writer asked for that. An entry that waited for a provider counts as asked for, and starts once.
+- Private mode hides this page. Turning it on stops replies and every other request (spec 16). Any new request about a conversation goes through `startRequest`, so that stays true.
+- Titles in `chat.ndjson` are not rewritten. A leading date is hidden on screen only.
+- `ChatMessage.tsx` turns markdown into HTML on one line. Leave how that is done alone, and add no other place that does it.
+
+## Out of scope
+
+Changing what the prompt contains, a stop button for a reply, searching conversations, and picking the model or the companion's style from this page.
 
 ## Files
 
@@ -59,6 +94,12 @@ Remove the old `entry*` route fields and their branch in `entryIdFromState`, onc
 - Open the companion with three conversations: the newest is showing.
 - A title saved as "2026-12-15 — The review" shows as "The review".
 
+- The writer renames a conversation while its title is being generated: their name stays.
+
 ## Done when
 
 No state of this page is a dead end, and a reader can tell what the companion knows.
+
+## Hand-over
+
+Filled in by the builder: choices made, checks run, what was not tried, and anything found outside this spec.

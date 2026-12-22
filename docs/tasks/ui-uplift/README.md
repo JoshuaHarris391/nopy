@@ -49,12 +49,12 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 2 | [06 Insight freshness](06-insight-freshness.md) | `feat/insight-freshness` | 1 | Merged |
 | 2 | [07 Conversation links](07-conversation-links.md) | `feat/conversation-links` | 3 | Merged |
 | 2 | [15 Save on quit](15-save-on-quit.md) | `feat/save-on-quit` | 1 | Merged; owner to try Cmd+Q in the real app |
-| 3 | [08 Journal list and cards](08-journal-list.md) | `feat/journal-list` | 2, 3 | Building |
-| 3 | [09 Quiet editor](09-quiet-editor.md) | `feat/quiet-editor` | 3 | Next, after 08 |
-| 3 | [16 Replies](16-replies.md) | `feat/replies` | 1, 3 | Building |
-| 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 | After 16 and 09 |
+| 3 | [08 Journal list and cards](08-journal-list.md) | `feat/journal-list` | 2, 3 | Merged |
+| 3 | [09 Quiet editor](09-quiet-editor.md) | `feat/quiet-editor` | 3 | Next |
+| 3 | [16 Replies](16-replies.md) | `feat/replies` | 1, 3 | Merged |
+| 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 | After 09 |
 | 3 | [11 What nopy reads, and Settings](11-context-and-settings.md) | `feat/context-and-settings` | 2, 3 | After 12 |
-| 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 | Next |
+| 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 | Building |
 | 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch` | 3 | After 08, 10 and 11 |
 | 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs` | all | Last |
 
@@ -62,6 +62,8 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, director:** a reply that fails keeps the words that had arrived, with the error below them. "Try again" replaces them with the new reply (spec 16).
+- **23 December, director:** in private mode the list of all entries hides tags, summaries and details, and a search does not look in them. A mood still shows, as it does on the month cards (spec 08).
 - **23 December, director:** the order of the rest is 08 and 16, then 12 and 09, then 10 and 11, then 13, then 14. Settings may only lose its update button once Insights has one.
 - **23 December, director:** the streak goes from the Insights page only. Saved profiles still hold the number, and changing what a profile contains is out of scope.
 - **23 December, owner:** when an entry is deleted, its text is taken out of its conversations. The conversations stay. Done in `feat/forget-deleted-entries`.
@@ -81,9 +83,12 @@ Found and not fixed yet, each with where it will be dealt with.
 
 | Item | Where |
 |---|---|
-| Turning on private mode does not stop a reply that is arriving, and can be followed by one more request for a title | Spec 16 |
-| Opening another conversation while a reply is arriving can leave the first stuck, or mix the two replies | Spec 16 |
-| A first message that fails has no way to try again | Spec 16 |
+| Month cards show tags in private mode, though the AI wrote them. The list of all entries hides them | Question for the owner |
+| A generated title that arrives after the writer has renamed the conversation replaces their title | Spec 10 |
+| The header says "1 messages" | Spec 10 |
+| "Open Index page" in Context has the old name, and the text beside the button in Settings leaves out rewritten entries | Spec 11 |
+| Switching journal while the companion's page is open leaves copies of the old journal's conversations in the app's own storage. They are not shown or saved in the new journal | Not planned |
+| If nopy crashes during a reply, up to about 7 seconds of the reply can be lost | Not planned |
 | Quit from the Dock's menu, logging out and shutting down skip the last save. At most about 3 seconds of typing | Not planned |
 | A save that fails while nopy is quitting is not announced, and a later sync may bring back the older text | Not planned |
 | A `chat.ndjson` that cannot be read at all loads as empty, and the next save replaces it | Not planned |
@@ -110,6 +115,9 @@ Packages rely on these across branches. Changing one means updating this table a
 | `conversationForEntry(sessions, entryId)` and `openConversationForEntry(entry)` | 07 | 09, 10 |
 | Opening the companion from an entry: `navigate('/chat', { state: { talkAbout: entryId } })` | 07 | 09, 10 |
 | The list view lives at `/journal/list`; `/index` redirects to it | 08 | 09, 11, 12, 13 |
+| `plainText(markdown, length)` in `src/utils/plainText.ts`: the start of an entry as plain words | 08 | 10 |
+| `startReply(sessionId, question?)` returns a `Reply`; `needsReply(session)` says when to offer "Try again"; a message's `unfinished` and `error` | 16 | 10 |
+| `startRequest(sessionId)` for any other request about a conversation, so private mode can stop it | 16 | 10 |
 
 ## One name for each thing
 
