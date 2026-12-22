@@ -97,7 +97,7 @@ View components are page-level components rendered by the router. Each lives in 
 |---|---|---|
 | Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryNav.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx` |
 | Chat | `components/chat/` | `ChatView.tsx`, `ChatMessage.tsx`, `ChatInput.tsx`, `ChatSessionList.tsx`, `AgentAvatar.tsx` |
-| Profile | `components/profile/` | `ProfileView.tsx`, `MoodTimeline.tsx`, `LeafCatcherGame.tsx` |
+| Profile | `components/profile/` | `ProfileView.tsx`, `ProfileOverview.tsx` (the profile in short), `EmptyProfile.tsx` (what the page says before there is one), `NextProfile.tsx` (what the next one is written from), `ProfileHistoryPanel.tsx`, `LeafCatcherGame.tsx` |
 | Insights | `components/insights/` | `InsightsView.tsx`, `InsightsSections.tsx`, `InsightsUpdate.tsx` (the update button, its progress and what it left), `useInsightsUpdate.ts`, `charts/` |
 | Settings | `components/settings/` | `SettingsView.tsx`, `sections/AppearanceSection.tsx`, `sections/ApiSection.tsx`, `sections/DataPrivacySection.tsx`, `sections/MaintenanceSection.tsx` |
 | All entries (`/journal/list`) | `components/index/` | `IndexView.tsx`, `EntryRow.tsx`, `EntryInsightPanel.tsx` (the row's detail), `useOptionalColumns.ts` |

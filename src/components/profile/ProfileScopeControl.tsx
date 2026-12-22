@@ -17,7 +17,7 @@ interface ProfileScopeControlProps {
 }
 
 /**
- * Which index records feed the next generation: every entry, the newest N,
+ * Which entries the next profile is written from: all of them, the newest N,
  * or the last N months. The number field is uncontrolled and commits on
  * blur (same pattern as IndexLimitInput) so typing never snaps back.
  */
@@ -34,18 +34,17 @@ export function ProfileScopeControl({ scope, onChange, disabled }: ProfileScopeC
 
   return (
     <div className="flex items-center" style={{ gap: 8 }}>
-      <label style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }} htmlFor="profile-scope-kind">Scope</label>
+      <label style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }} htmlFor="profile-scope-kind">Entries to include</label>
       <select
         id="profile-scope-kind"
-        aria-label="Profile scope"
         value={scope.kind}
         disabled={disabled}
         onChange={(e) => setKind(e.target.value as ProfileScope['kind'])}
         style={{ ...selectStyle, padding: '5px 10px' }}
       >
         <option value="all">All entries</option>
-        <option value="entries">Last N entries</option>
-        <option value="months">Last N months</option>
+        <option value="entries">The latest entries</option>
+        <option value="months">The latest months</option>
       </select>
       {scope.kind !== 'all' && (
         <input
