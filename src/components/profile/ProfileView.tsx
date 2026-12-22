@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { RefreshCw, TrendingUp } from 'lucide-react'
-import { marked } from 'marked'
 import { MainHeader } from '../ui/MainHeader'
 import { LeafCatcherGame } from './LeafCatcherGame'
 import { Button } from '../ui/Button'
@@ -16,6 +15,7 @@ import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
 import { isLlmConfigured } from '../../services/llm'
 import { isStaleIndex, applyProfileScope, describeScope } from '../../services/entryRecords'
 import { useRememberedScroll } from '../../hooks/usePageMemory'
+import { renderMarkdown } from '../../utils/renderMarkdown'
 
 /**
  * The AI-generated profile and its controls only. Locally computed charts
@@ -146,7 +146,7 @@ export function ProfileView() {
                 maxWidth: 760,
                 margin: '0 auto',
               }}
-              dangerouslySetInnerHTML={{ __html: marked(profile!.fullProfile) as string }}
+              dangerouslySetInnerHTML={{ __html: renderMarkdown(profile!.fullProfile) }}
             />
           ) : (
             <>

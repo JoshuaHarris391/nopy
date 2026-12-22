@@ -114,6 +114,18 @@ Cards and untitled rows show the start of an entry through `plainText(markdown, 
 
 ---
 
+## Showing AI text
+
+Replies, profiles and context cards are markdown. `renderMarkdown()` in `src/utils/renderMarkdown.ts` is the only place where nopy turns text into HTML, and every component that shows markdown calls it. Only markdown's own formatting comes out: HTML in the text is shown as the characters typed, web and mail addresses become links that open outside nopy, and pictures are shown as their description, never loaded. `src/__tests__/utils/renderMarkdown.test.ts` fails if a file parses markdown or writes HTML any other way.
+
+The packaged app also has a content security policy, in `src-tauri/tauri.conf.json`. It allows scripts from the app only, and connections only to the addresses nopy uses. It does not apply under `npm run dev` or `npm run tauri dev`, so check a change against it:
+
+- A new hosted provider, or any other address called with the window's own `fetch`, must be added to `connect-src`. Calls through the Tauri HTTP plugin, such as those to a local model server, do not need an entry.
+- `eval` is not allowed. This is why the files in `src/schemas/` turn off zod's generated validators.
+- Components may use inline styles and `<style>` elements. `dangerousDisableAssetCspModification` keeps Tauri from adding a nonce to `style-src`, which would switch that off.
+
+---
+
 ## Guidelines
 
 ### File size
