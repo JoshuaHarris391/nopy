@@ -23,6 +23,7 @@ import { HistoryMirror } from '../../app/HistoryMirror'
 import { ChatView } from '../../components/chat/ChatView'
 import { EntryEditor } from '../../components/journal/EntryEditor'
 import { useChatStore } from '../../stores/chatStore'
+import { useIndexingStore } from '../../stores/indexingStore'
 import { useJournalStore } from '../../stores/journalStore'
 import { useNavigationStore } from '../../stores/navigationStore'
 import { useSettingsStore } from '../../stores/settingsStore'
@@ -78,8 +79,13 @@ const body = () => screen.getByRole('textbox', { name: 'Entry body' })
 const title = () => screen.getByRole('textbox', { name: 'Entry title' })
 /** Types wherever the cursor is, as a keyboard does. */
 const type = (text: string) => fireEvent.change(document.activeElement!, { target: { value: text } })
-const follow = (name: string) => fireEvent.click(screen.getByRole('link', { name }))
-const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+/** A click as a mouse makes it: the press comes first, and closes a panel it falls outside of. */
+const click = (target: HTMLElement) => {
+  fireEvent.pointerDown(target)
+  fireEvent.click(target)
+}
+const follow = (name: string) => click(screen.getByRole('link', { name }))
+const press = (name: string | RegExp) => click(screen.getByRole('button', { name }))
 const entries = () => useJournalStore.getState().entries
 const entry = (id: string) => entries().find((e) => e.id === id)!
 const heading = () => screen.getByRole('heading', { level: 2 }).textContent
@@ -202,4 +208,215 @@ describe('Talking about an entry', () => {
   })
 })
 
-void entry
+/** The insight requests nopy has sent. Each waits until the test answers or refuses it. */
+let requests: { text: string; answer: (reply: string) => void; refuse: (reason: string) => void }[] = []
+function holdInsightRequests() {
+  requests = []
+  sendMessage.mockImplementation((...args: unknown[]) => new Promise<string>((resolve, reject) => {
+    const signal = args[5] as AbortSignal
+    // As in the real providers, a cancelled request fails with an ordinary error.
+    signal.addEventListener('abort', () => reject(new Error('Request was aborted.')))
+    requests.push({ text: JSON.stringify(args[3]), answer: resolve, refuse: (reason) => reject(new Error(reason)) })
+  }))
+}
+/** What the model answers when it has read an entry. Its guess at the mood is 8. */
+const RECORD = JSON.stringify({
+  mood: { value: 8, label: 'good' }, inferredMood: 8, domains: ['work'],
+  summary: 'A walk by the river.', safety: { flag: 'none', evidence: null },
+})
+const openMenu = () => press('Entry details')
+const menu = () => screen.queryByRole('dialog', { name: 'Entry details' })
+const escape = () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+
+describe('The entry\'s menu', () => {
+  it('says whether insights match the entry, and updates them from the words just typed', async () => {
+    /**
+     * Insights describe an entry as it read when nopy last looked at it, and
+     * they are only updated when the writer asks. The menu is where they can
+     * see whether that is due, and ask. The menu can be closed meanwhile, so
+     * the page itself has to show that something is being sent.
+     *
+     * Input: open an entry that insights have not read; type, and without a
+     * pause open the menu and press Update; close the menu; the answer comes
+     * back; then type once more.
+     * Expected: the request holds the new words. The header shows it running
+     * with the menu closed, and stops when it is done. The menu says in turn
+     * "Not included", "Included" and "Changed", and the mood the insights
+     * found shows on the page.
+     */
+    holdInsightRequests()
+    openAppAt(`/journal/${WALK}`)
+    body().focus()
+    type('The walk, and the heron.')
+    openMenu()
+    expect(screen.getByText('5 words')).toBeInTheDocument()
+    expect(screen.getByText('Not included in insights yet')).toBeInTheDocument()
+    press('Update insights for this entry')
+    expect(requests).toHaveLength(1)
+    expect(requests[0].text).toContain('The walk, and the heron.')
+
+    escape()
+    expect(menu()).toBeNull()
+    expect(screen.getByText('Updating insights')).toBeInTheDocument()
+    requests[0].answer(RECORD)
+    await waitFor(() => expect(screen.queryByText('Updating insights')).toBeNull())
+    expect(screen.getByRole('radio', { name: '8 of 10, good' })).toBeChecked()
+
+    openMenu()
+    expect(screen.getByText('Included in insights')).toBeInTheDocument()
+    escape()
+    type('The walk, and the heron, and the rain.')
+    openMenu()
+    expect(screen.getByText('Changed since insights were updated')).toBeInTheDocument()
+  })
+
+  it('can stop an update, also after the page has been left, and private mode stops it too', async () => {
+    /**
+     * An update sends the entry to an AI provider and can take a while on a
+     * local model. The writer must always be able to call it back. It keeps
+     * going when they look at another page, so its Stop has to be there when
+     * they return, and private mode promises that nothing more is sent.
+     *
+     * Input: update an entry; open another entry, come back, press Stop. Then
+     * update again and turn on private mode.
+     * Expected: both times the request is cancelled, the entry is as it was,
+     * and nothing is reported as a failure.
+     */
+    holdInsightRequests()
+    openAppAt(`/journal/${WALK}`)
+    openMenu()
+    press('Update insights for this entry')
+    follow('Open the rain')
+    await waitFor(() => expect(title()).toHaveValue('The rain'))
+    expect(screen.queryByText('Updating insights')).toBeNull()
+
+    follow('Open the walk')
+    await waitFor(() => expect(title()).toHaveValue('The walk'))
+    openMenu()
+    press('Stop')
+    await screen.findByRole('button', { name: 'Update insights for this entry' })
+    expect(entry(WALK).indexed).toBe(false)
+
+    press('Update insights for this entry')
+    expect(requests).toHaveLength(2)
+    act(() => useSettingsStore.setState({ privateMode: true }))
+    await waitFor(() => expect(useIndexingStore.getState().entryRun).toBeNull())
+    expect(screen.queryByText(/insights/i)).toBeNull()
+    expect(entry(WALK).indexed).toBe(false)
+  })
+
+  it('gives the reason when an update fails', async () => {
+    /**
+     * A failure that only says "Failed" leaves the writer guessing. The page
+     * says that it happened, and the menu says why, for as long as it takes
+     * to be read.
+     *
+     * Input: update an entry with the menu closed; the provider refuses.
+     * Expected: the header says insights were not updated; the menu holds the
+     * provider's reason and offers to try again; once read, the header is
+     * quiet again.
+     */
+    holdInsightRequests()
+    openAppAt(`/journal/${WALK}`)
+    openMenu()
+    press('Update insights for this entry')
+    escape()
+    requests[0].refuse('Your credit balance is too low.')
+
+    await screen.findByText('Insights not updated')
+    openMenu()
+    expect(screen.getByRole('alert')).toHaveTextContent('Your credit balance is too low.')
+    expect(screen.getByRole('button', { name: 'Update insights for this entry' })).toBeEnabled()
+    escape()
+    expect(screen.queryByText('Insights not updated')).toBeNull()
+  })
+
+  it('leads to Settings when no provider is set up, with the last words saved', async () => {
+    /**
+     * Insights need an AI provider. Without one the menu says so and links to
+     * the setting, which is one more way out of the page: words typed a moment
+     * before must be in the journal by then.
+     *
+     * Input: no API key; type in an entry; open the menu; follow the link.
+     * Expected: Settings opens at the provider, and the entry holds the words.
+     */
+    useSettingsStore.setState({ apiKey: '' })
+    openAppAt(`/journal/${WALK}`)
+    body().focus()
+    type('Typed just before leaving')
+    openMenu()
+    expect(screen.queryByRole('button', { name: /update insights/i })).toBeNull()
+    follow('Set one up in Settings')
+
+    await screen.findByText('Settings page')
+    expect(window.location.hash).toBe('#provider')
+    expect(entry(WALK).content).toBe('Typed just before leaving')
+  })
+
+  it('gives the cursor back where it was, and keeps the page from turning meanwhile', async () => {
+    /**
+     * Reaching for the menu in the middle of a sentence must not cost the
+     * writer their place. Escape closes the menu and only the menu. The keys
+     * that turn the page belong to the page, not to the menu over it, and
+     * they must not turn it under someone who is writing either.
+     *
+     * Input: put the cursor after the first word; open the menu by mouse;
+     * press Cmd+]; press Escape; press Cmd+] again with the cursor in the
+     * text; then once more with the cursor nowhere.
+     * Expected: the same entry through all of it, with the cursor back after
+     * the first word. Only the last Cmd+] turns the page.
+     */
+    openAppAt(`/journal/${WALK}`)
+    const text = body() as HTMLTextAreaElement
+    text.focus()
+    text.setSelectionRange(3, 3)
+    const button = screen.getByRole('button', { name: 'Entry details' })
+    fireEvent.pointerDown(button)
+    button.focus()
+    fireEvent.click(button)
+    expect(menu()).toContainElement(document.activeElement as HTMLElement)
+
+    fireEvent.keyDown(document.activeElement!, { key: ']', metaKey: true })
+    escape()
+    expect(menu()).toBeNull()
+    expect(document.activeElement).toBe(text)
+    expect([text.selectionStart, text.selectionEnd]).toEqual([3, 3])
+    fireEvent.keyDown(text, { key: ']', metaKey: true })
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+    expect(title()).toHaveValue('The walk')
+
+    text.blur()
+    fireEvent.keyDown(document.body, { key: ']', metaKey: true })
+    await waitFor(() => expect(title()).toHaveValue('The rain'))
+  })
+
+  it('asks before deleting, and keeps the last words when the answer is no', async () => {
+    /**
+     * Delete now sits in a menu, further from an accidental press, but it
+     * still cannot be undone, so it still asks. Someone who says no goes on
+     * writing from where they were. The file is only in the desktop app, so
+     * in a browser there is nothing to show in Finder.
+     *
+     * Input: type; open the menu; Delete entry; Cancel. Then Delete entry and
+     * Delete.
+     * Expected: after Cancel the words are saved and the cursor is back in the
+     * text. After Delete the entry is gone and does not come back.
+     */
+    openAppAt(`/journal/${WALK}`)
+    body().focus()
+    type('Typed just before thinking about it')
+    openMenu()
+    expect(screen.queryByRole('button', { name: 'Show in Finder' })).toBeNull()
+    press('Delete entry')
+    press('Cancel')
+    expect(document.activeElement).toBe(body())
+    expect(entry(WALK).content).toBe('Typed just before thinking about it')
+
+    openMenu()
+    press('Delete entry')
+    press('Delete')
+    await waitFor(() => expect(entries().map((e) => e.id)).toEqual([RAIN]))
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
+    expect(entries().map((e) => e.id)).toEqual([RAIN])
+  })
+})

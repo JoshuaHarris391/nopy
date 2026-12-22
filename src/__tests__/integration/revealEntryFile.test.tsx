@@ -30,7 +30,7 @@ import { useJournalNavStore } from '../../stores/journalNavStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { makeEntry } from '../fixtures/insight'
 
-describe('Entry view: show file location', () => {
+describe('Entry view: show the file in Finder', () => {
   beforeEach(() => {
     idbStore.clear()
     vi.clearAllMocks()
@@ -41,13 +41,13 @@ describe('Entry view: show file location', () => {
     cleanup()
   })
 
-  it('reveals the entry\'s markdown file from the folder button in the header', () => {
+  it('reveals the entry\'s markdown file from the entry\'s menu', () => {
     /**
-     * Each entry is a markdown file in the journal folder. The folder button
-     * in the top-right of the entry view opens that file's location so the
-     * writer can find it outside the app.
-     * Input: an entry saved to disk as 2025-03-14-sunday-again.md; open it
-     * and click the folder button.
+     * Each entry is a markdown file in the journal folder. "Show in Finder",
+     * in the entry's menu, opens that file's location so the writer can find
+     * it outside the app.
+     * Input: an entry saved to disk as 2025-03-14-sunday-again.md; open it,
+     * open its menu and click "Show in Finder".
      * Expected: the reveal helper is called with that entry and the journal
      * path.
      */
@@ -61,7 +61,8 @@ describe('Entry view: show file location', () => {
       </MemoryRouter>,
     )
 
-    const button = screen.getByRole('button', { name: 'Show file location' })
+    fireEvent.click(screen.getByRole('button', { name: 'Entry details' }))
+    const button = screen.getByRole('button', { name: 'Show in Finder' })
     expect(button).not.toBeDisabled()
     fireEvent.click(button)
     expect(revealSpy).toHaveBeenCalledTimes(1)
@@ -75,7 +76,7 @@ describe('Entry view: show file location', () => {
      * A freshly synced or colliding entry may not have a file yet; the
      * button waits rather than revealing nothing.
      * Input: an entry with no sourceFilename.
-     * Expected: the folder button is disabled and clicking does nothing.
+     * Expected: "Show in Finder" is disabled and clicking does nothing.
      */
     useJournalStore.setState({ entries: [makeEntry({ id: 'e2', sourceFilename: undefined })], loaded: true, lastError: null })
     render(
@@ -85,7 +86,8 @@ describe('Entry view: show file location', () => {
         </Routes>
       </MemoryRouter>,
     )
-    const button = screen.getByRole('button', { name: 'Show file location' })
+    fireEvent.click(screen.getByRole('button', { name: 'Entry details' }))
+    const button = screen.getByRole('button', { name: 'Show in Finder' })
     expect(button).toBeDisabled()
     fireEvent.click(button)
     expect(revealSpy).not.toHaveBeenCalled()

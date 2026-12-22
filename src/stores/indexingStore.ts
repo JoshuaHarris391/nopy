@@ -20,9 +20,22 @@ interface IndexingStore {
   failures: Record<string, string>
   run: (task: (onProgress: IndexProgress, signal: AbortSignal) => Promise<IndexRunSummary>, job?: string) => Promise<void>
   abort: () => void
+  /**
+   * The entry being updated on its own, or the last one that could not be.
+   * `error` is null while it runs. Kept apart from `state`: the entry's page
+   * reports on it, not a notice, so nothing moves while someone is writing.
+   */
+  entryRun: { id: string; error: string | null } | null
+  /** Update one entry. The run belongs to the app, so leaving the page does not lose sight of it. One at a time. */
+  runEntry: (id: string, task: (signal: AbortSignal) => Promise<void>) => Promise<void>
+  /** Stop updating that one entry, from anywhere. */
+  stopEntry: () => void
+  /** The writer has seen why it failed. */
+  dismissEntryError: () => void
 }
 
 let controller: AbortController | null = null
+let entryController: AbortController | null = null
 let resultTimer: ReturnType<typeof setTimeout> | null = null
 
 /** How long the inline result next to the button stays up. */
@@ -71,6 +84,7 @@ export const useIndexingStore = create<IndexingStore>()((set, get) => ({
   run: async (task, job) => {
     if (controller) { get().abort(); return }
     if (resultTimer) { clearTimeout(resultTimer); resultTimer = null }
+    get().dismissEntryError()
 
     controller = new AbortController()
     const signal = controller.signal
@@ -128,5 +142,32 @@ export const useIndexingStore = create<IndexingStore>()((set, get) => ({
 
   abort: () => {
     controller?.abort()
+  },
+
+  entryRun: null,
+
+  runEntry: async (id, task) => {
+    if (entryController) return
+    entryController = new AbortController()
+    const { signal } = entryController
+    set({ entryRun: { id, error: null } })
+    try {
+      await task(signal)
+      set({ entryRun: null })
+    } catch (e) {
+      // Stopped by the writer, or by private mode, which the task answers with an AbortError.
+      const stopped = signal.aborted || (e instanceof DOMException && e.name === 'AbortError')
+      set({ entryRun: stopped ? null : { id, error: e instanceof Error ? e.message : String(e) } })
+    } finally {
+      entryController = null
+    }
+  },
+
+  stopEntry: () => {
+    entryController?.abort()
+  },
+
+  dismissEntryError: () => {
+    if (get().entryRun?.error) set({ entryRun: null })
   },
 }))

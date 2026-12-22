@@ -1,13 +1,13 @@
-import { useState, useRef, useEffect, useLayoutEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { DayPicker } from 'react-day-picker'
 import { format } from 'date-fns'
+import { Popover } from './Popover'
 
 interface DateTimePickerProps {
   /** Current value as an ISO timestamp string. */
   value: string
   /** Called with a new ISO timestamp whenever the date or time changes. */
   onChange: (iso: string) => void
+  onOpenChange?: (open: boolean) => void
 }
 
 /**
@@ -17,21 +17,15 @@ interface DateTimePickerProps {
  * the date and a native `<input type="time">` for the time. Both controls only
  * ever produce valid values, so the stored ISO string can never be malformed.
  *
- * The popover renders into a portal at document.body with `position: fixed` so
- * it escapes the editor's scroll/overflow ancestors — same approach as
- * HelpTooltip. It opens below the trigger and clamps to the right viewport edge.
+ * The popover keeps off the line being written, so the writer can still see
+ * where they were.
  *
  * Timezone: all conversions use local wall-clock getters/setters and local
  * `Date` construction, then `toISOString()` to store. `format(new Date(iso))`
  * renders in local time. No `Z` is appended manually and no UTC getters are
  * used, so the round-trip preserves the user's intended instant.
  */
-export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
-  const [open, setOpen] = useState(false)
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const popoverRef = useRef<HTMLDivElement>(null)
-
+export function DateTimePicker({ value, onChange, onOpenChange }: DateTimePickerProps) {
   const date = new Date(value)
 
   // Combine a freshly picked day with the current time-of-day so changing the
@@ -55,81 +49,33 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
     onChange(next.toISOString())
   }
 
-  // Position the popover under the trigger, shifting left if it would overflow
-  // the right edge. Runs before paint (same approach as HelpTooltip). The date
-  // sits high in the editor, so there's always room to open downward.
-  useLayoutEffect(() => {
-    if (!open || !buttonRef.current) return
-    const btn = buttonRef.current.getBoundingClientRect()
-    const pop = popoverRef.current?.getBoundingClientRect()
-    const popWidth = pop?.width ?? 320
-    const margin = 8
-    let left = btn.left
-    if (left + popWidth + margin > window.innerWidth) {
-      left = Math.max(margin, window.innerWidth - popWidth - margin)
-    }
-    setPosition({ top: btn.bottom + 6, left })
-  }, [open])
-
-  // Outside-click and Escape close the popover. Both refs are checked so
-  // interacting inside the calendar doesn't dismiss it.
-  useEffect(() => {
-    if (!open) return
-    function onClickOutside(e: MouseEvent) {
-      const target = e.target as Node
-      if (buttonRef.current?.contains(target)) return
-      if (popoverRef.current?.contains(target)) return
-      setOpen(false)
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onClickOutside)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onClickOutside)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
   return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-label="Edit entry date and time"
-        onClick={() => setOpen((o) => !o)}
-        style={{
-          fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)',
-          background: 'transparent', border: 'none', padding: 0,
-          cursor: 'pointer', textAlign: 'left',
-          transition: 'color var(--transition-gentle)',
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest-text)')}
-        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage-text)')}
-      >
-        {format(date, 'd MMMM yyyy · EEEE · h:mm a')}
-      </button>
-
-      {open && createPortal(
-        <div
-          ref={popoverRef}
-          role="dialog"
-          aria-label="Choose entry date and time"
+    <Popover
+      label="Choose entry date and time"
+      clearOfWriting
+      onOpenChange={onOpenChange}
+      style={{ padding: 12 }}
+      trigger={(button) => (
+        <button
+          {...button}
+          type="button"
+          aria-label="Edit entry date and time"
+          className="nopy-focus"
           style={{
-            position: 'fixed',
-            top: position?.top ?? -9999,
-            left: position?.left ?? -9999,
-            visibility: position ? 'visible' : 'hidden',
-            background: 'var(--parchment)',
-            color: 'var(--ink)',
-            border: '1px solid var(--stone)',
-            borderRadius: 'var(--radius-surface)',
-            boxShadow: '0 12px 32px var(--shadow-warm-deep)',
-            padding: 12,
-            zIndex: 9999,
+            fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)',
+            background: 'transparent', border: 'none', padding: 0,
+            cursor: 'pointer', textAlign: 'left',
+            transition: 'color var(--transition-gentle)',
           }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest-text)')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage-text)')}
         >
+          {format(date, 'd MMMM yyyy · EEEE · h:mm a')}
+        </button>
+      )}
+    >
+      {() => (
+        <>
           <DayPicker
             className="nopy-rdp"
             mode="single"
@@ -165,9 +111,8 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
               }}
             />
           </div>
-        </div>,
-        document.body,
+        </>
       )}
-    </>
+    </Popover>
   )
 }

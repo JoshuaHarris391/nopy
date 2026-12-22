@@ -228,18 +228,19 @@ describe('Private mode: navigation', () => {
 })
 
 describe('Private mode: the entry editor', () => {
-  it('removes the Index and Talk it through buttons and restores them when switched off', () => {
+  it('removes the insight status and Talk it through, and restores them when switched off', () => {
     /**
      * The editor is the one screen that stays in private mode, so its own AI
-     * affordances must go: the indexed status, the Index button and the
-     * Talk it through button that hands the entry to chat. The writing tools
-     * (word count, text size) stay.
+     * affordances must go: in the entry's menu the insight status and the
+     * button that updates it, and on the page the button that hands the entry
+     * to the companion. The writing tools (word count, text size) stay.
      *
-     * Input: open a new entry with private mode on; then switch it off.
-     * Expected: no Talk it through, Index or "Not indexed" first; all three
-     * present afterwards; "0 words" visible throughout.
+     * Input: open a new entry, and its menu, with private mode on; then switch
+     * it off.
+     * Expected: no Talk it through, no status and no update button first; all
+     * three present afterwards; "0 words" visible throughout.
      */
-    useSettingsStore.setState({ privateMode: true })
+    useSettingsStore.setState({ privateMode: true, provider: 'anthropic', apiKey: 'test' })
     render(
       <MemoryRouter initialEntries={['/journal/new']}>
         <Routes>
@@ -247,17 +248,17 @@ describe('Private mode: the entry editor', () => {
         </Routes>
       </MemoryRouter>,
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Entry details' }))
 
     expect(screen.getByText('0 words')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /talk it through/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /index/i })).not.toBeInTheDocument()
-    expect(screen.queryByText('Not indexed')).not.toBeInTheDocument()
+    expect(screen.queryByText(/insights/i)).not.toBeInTheDocument()
 
     act(() => useSettingsStore.setState({ privateMode: false }))
 
     expect(screen.getByText('0 words')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /talk it through/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /index/i })).toBeInTheDocument()
-    expect(screen.getByText('Not indexed')).toBeInTheDocument()
+    expect(screen.getByText('Not included in insights yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Update insights for this entry' })).toBeInTheDocument()
   })
 })
