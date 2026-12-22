@@ -35,8 +35,9 @@ let watching = false
  * Listens once, for the life of the app: a save can still be running after
  * the editor has gone.
  *
- * Quitting from the macOS app menu (Cmd+Q) ends the app without a close
- * request, so it does not come through here.
+ * On macOS, Cmd+Q and the menu's Quit come through here too: `src-tauri/src/lib.rs`
+ * turns them into a close request, and quits anyway after 5 seconds. Quit in
+ * the Dock's menu, logging out and shutting down do not.
  */
 export function saveBeforeWindowCloses(): void {
   if (watching || !hasFileSystem()) return
