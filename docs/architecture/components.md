@@ -28,8 +28,8 @@ All shared presentational components live in `src/components/ui/`. These are sma
 | `Tag` | `Tag.tsx` | `label: string` | Inline tag chip |
 | `MoodBar` | `MoodBar.tsx` | `value: number \| null`, `onChange: (v: number \| null) => void` | Row of ten dots. Pressing the chosen one clears it (`null`). One Tab stop; arrow keys move focus without rating |
 | `ConfirmDialog` | `ConfirmDialog.tsx` | `open`, `title`, `body`, `confirmLabel`, `cancelLabel`, `danger`, `onConfirm`, `onCancel` | Accessible confirmation modal with focus trap (`utils/keepTabInside.ts`), rendered at `document.body` |
-| `SettingsRow` | `SettingsRow.tsx` | `label`, `description?`, `children` | "Label + description + control" row for settings |
-| `SettingsSection` | `SettingsSection.tsx` | `id`, `title`, `children` | Section wrapper with heading for settings. `/settings#id` lands on it |
+| `SettingsRow` | `SettingsRow.tsx` | `label`, `description?`, `children` | Label and description with the control on the right; below 800px the control goes under them |
+| `SettingsSection` | `SettingsSection.tsx` | `id`, `title`, `children` | Section wrapper with heading for settings. `/settings#id` lands on it, and a line in the margin marks it while the heading has focus |
 | `RunButton` | `RunButton.tsx` | `running`, `idleLabel`, `icon`, `sizes?`, `variant?`, `disabled?`, `onRun`, `onStop` | Button for work that takes a while. It reads "Stop" for as long as the work runs |
 | `CancellableActionButton` | `CancellableActionButton.tsx` | `state`, `result`, `error`, `idleLabel`, `icon`, `onRun`, `onAbort` | `RunButton` with its outcome beside it |
 | `SteadyLabel` | `SteadyLabel.tsx` | `children: string`, `sizes: string[]`, `icon?` | The changing words on a button, laid out so that the button keeps one width |
@@ -114,6 +114,10 @@ Cards and untitled rows show the start of an entry through `plainText(markdown, 
 ### Links into Settings
 
 `/settings#<id>` opens Settings with that section at the top and focus on its heading (`components/settings/useSettingsAnchor.ts`). The ids are `appearance`, `private-mode`, `companion-style`, `provider`, `journal` and `insights`. Coming Back to Settings restores the remembered offset instead. An anchor for a section that is not on the page, such as `#provider` in private mode, opens the page at the top.
+
+### Where text goes
+
+Under the choice of provider, Settings says "Runs on this computer" or "Sends text to OpenAI". `textDestination()` (`components/settings/sections/api/textDestination.ts`) decides which. For the local provider it reads the typed address the way `localServer.ts` does before sending, so a server on another machine is named instead of being called local. Use it wherever a page says who will receive text.
 
 ---
 

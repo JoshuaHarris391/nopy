@@ -56,7 +56,7 @@ If you prefer to skip the in-app onboarding card, here's what it walks you throu
    `![placeholder: LM Studio Developer tab Start Server]`
 3. **Search for and load a model.** In LM Studio, search "Gemma 4 E4B", click **Download** (one-time, ~5 GB), then **Load** in the right-hand pane.
    `![placeholder: LM Studio model search + Load button]`
-4. **In nopy → Settings → AI Provider, click Local.** The status indicator will go green ("Ready") once your loaded model id appears in the autocomplete.
+4. **In nopy → Settings → Provider, click Local.** The status indicator will go green ("Ready") once your loaded model id appears in the autocomplete.
    `![placeholder: nopy Settings with Local toggle and green Ready indicator]`
 5. **Type the model id into the Model field.** Either paste from LM Studio or pick from the autocomplete suggestions populated by `GET /v1/models`. Common ids look like `google/gemma-4-e4b` or `lmstudio-community/Gemma-2-2B-it-GGUF`. The exact string LM Studio reports is what the API expects.
    `![placeholder: nopy model input with autocomplete]`

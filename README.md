@@ -66,7 +66,7 @@ npm install
 npm run tauri dev
 ```
 
-Opens a native window with full file system access. Set your journal location in **Settings > Data & Privacy** to save entries as Markdown files on disk.
+Opens a native window with full file system access. Set your journal location in **Settings > Journal** to save entries as Markdown files on disk.
 
 #### macOS: "nopy is damaged and can't be opened"
 

@@ -29,7 +29,7 @@ export function DataPrivacySection() {
     const { added, profileLoaded, contextNotes } = await runJournalSwitch(path)
 
     const bits = [`${added} entries`]
-    if (contextNotes > 0) bits.push(`${contextNotes} context notes`)
+    if (contextNotes > 0) bits.push(`${contextNotes} notes for the companion`)
     if (profileLoaded) bits.push('existing profile restored')
     flashStatus(`${label} — ${bits.join(', ')}`)
   }, [flashStatus])
@@ -61,9 +61,9 @@ export function DataPrivacySection() {
   }, [switchJournal, flashStatus])
 
   return (
-    <SettingsSection id="journal" title="Data & Privacy">
+    <SettingsSection id="journal" title="Journal">
       <SettingsRow
-        label="Journal"
+        label="Folder"
         description={journalPath || (canPickDirectory ? 'Not set — entries stored in browser only' : 'Run the desktop app to save entries as local files')}
         descriptionFont="mono"
       >
@@ -79,7 +79,7 @@ export function DataPrivacySection() {
         <SettingsRow label="New journal" description="Create an empty journal folder and switch to it">
           <button
             onClick={() => setShowCreate(true)}
-            className="flex items-center gap-1.5 cursor-pointer flex-shrink-0"
+            className="flex items-center gap-1.5 cursor-pointer"
             style={buttonStyle}
           >
             <BookOpen size={13} strokeWidth={1.8} />

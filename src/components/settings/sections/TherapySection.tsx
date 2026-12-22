@@ -10,16 +10,16 @@ export function TherapySection() {
   const current = THERAPIES[therapyType]
 
   return (
-    <SettingsSection id="companion-style" title="Therapy">
+    <SettingsSection id="companion-style" title="Companion style">
       <SettingsRow
-        label="Therapy Type"
-        description={current?.description ?? 'Select the therapeutic frame used by the chat agent.'}
+        label="Approach"
+        description={current?.description ?? 'The kind of therapy the companion draws on.'}
       >
         <select
           value={therapyType}
           onChange={(e) => setTherapyType(e.target.value as TherapyType)}
           style={{ ...selectStyle, minWidth: 200 }}
-          aria-label="Therapy type"
+          aria-label="Companion style"
         >
           {listTherapies().map((t) => (
             <option key={t.id} value={t.id}>

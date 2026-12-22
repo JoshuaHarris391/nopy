@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut'
+import { keepTabInside } from '../../utils/keepTabInside'
 import { Button } from './Button'
 
 interface NewJournalDialogProps {
@@ -32,9 +33,11 @@ export function NewJournalDialog({ onCreate, onCancel }: NewJournalDialogProps) 
       role="dialog"
       aria-modal="true"
       aria-label="Create a new journal"
+      tabIndex={-1}
       className="fixed inset-0 flex items-center justify-center z-50"
-      style={{ background: 'rgba(44, 62, 44, 0.3)' }}
+      style={{ background: 'rgba(44, 62, 44, 0.3)', outline: 'none' }}
       onClick={onCancel}
+      onKeyDown={keepTabInside}
     >
       <div
         className="flex flex-col gap-4"
@@ -54,6 +57,7 @@ export function NewJournalDialog({ onCreate, onCancel }: NewJournalDialogProps) 
         <input
           ref={inputRef}
           type="text"
+          aria-label="Journal name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') submit() }}
