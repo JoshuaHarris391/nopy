@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { MainHeader } from '../../ui/MainHeader'
+import { PageBody } from '../../ui/PageBody'
 import { Button } from '../../ui/Button'
 import { EmptyState } from '../../ui/EmptyState'
 import { useMediaQuery } from '../../../hooks/useMediaQuery'
@@ -24,10 +25,10 @@ export function BookshelfView() {
 
   return (
     <>
-      <MainHeader title="Journal">
+      <MainHeader width="wide" title="Journal">
         <JournalHeaderActions />
       </MainHeader>
-      <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto" style={{ padding: '36px 44px' }}>
+      <PageBody width="wide" scrollRef={scrollRef} onScroll={onScroll}>
         <div className="flex items-baseline" style={{ gap: 10, marginBottom: 28 }}>
           <h1 style={{ fontFamily: 'var(--font-title)', fontSize: 'var(--text-h2)', fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.01em', lineHeight: 1.2, margin: 0 }}>
             Shelf
@@ -72,7 +73,7 @@ export function BookshelfView() {
             ))}
           </div>
         )}
-      </div>
+      </PageBody>
     </>
   )
 }

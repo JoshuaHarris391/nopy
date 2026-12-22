@@ -4,7 +4,8 @@ import { Plus } from 'lucide-react'
 import { EntryCard } from '../EntryCard'
 import { EmptyState } from '../../ui/EmptyState'
 import { Button } from '../../ui/Button'
-import { MONTH_PANEL_ID } from './MonthTabs'
+import { PageBody } from '../../ui/PageBody'
+import { MONTH_PANEL_ID, MONTH_RAIL_WIDTH } from './MonthTabs'
 import { useJournalNavStore } from '../../../stores/journalNavStore'
 import { useJournalStore } from '../../../stores/journalStore'
 import { sameMonth, type MonthRef } from '../../../services/journalBooks'
@@ -13,11 +14,23 @@ import type { JournalEntry } from '../../../types/journal'
 
 const HIGHLIGHT_MS = 1600
 
+/**
+ * The tabs on the right make this page narrower than the header above it, so
+ * centring the column here would put the cards left of the breadcrumb. This is
+ * the left edge the header's column has, measured from the narrower page.
+ */
+const COLUMN_BESIDE_TABS = {
+  width: 'auto',
+  margin: `0 0 0 max(0px, calc((100% + ${MONTH_RAIL_WIDTH}px - var(--content-wide)) / 2))`,
+}
+
 interface MonthScrollProps {
   month: MonthRef
   /** Newest first. */
   entries: JournalEntry[]
   isCurrentMonth: boolean
+  /** The month tabs stand to the right of this page, not above it. */
+  besideTabs?: boolean
   journalEmpty: boolean
   onNewEntry: () => void
 }
@@ -32,7 +45,7 @@ interface MonthScrollProps {
  * - Returning to the same month by other means: restore the last scrollTop.
  * - Otherwise: start at the top with the entrance animation.
  */
-export function MonthScroll({ month: monthProp, entries, isCurrentMonth, journalEmpty, onNewEntry }: MonthScrollProps) {
+export function MonthScroll({ month: monthProp, entries, isCurrentMonth, besideTabs = false, journalEmpty, onNewEntry }: MonthScrollProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   // The parent builds a fresh MonthRef each render; keep one identity per month.
   const month = useMemo(() => ({ year: monthProp.year, month: monthProp.month }), [monthProp.year, monthProp.month])
@@ -108,16 +121,13 @@ export function MonthScroll({ month: monthProp, entries, isCurrentMonth, journal
   const count = entries.length
 
   return (
-    <div
-      ref={containerRef}
-      id={MONTH_PANEL_ID}
-      role="tabpanel"
-      aria-labelledby={`month-tab-${month.month}`}
-      onScroll={handleScroll}
-      className="flex-1 overflow-y-auto"
-      style={{ padding: '36px 44px' }}
-    >
-      <div style={{ animation: restoring ? 'none' : `${arrival === 'slow' ? 'cardIn' : 'appIn'} var(--transition-${arrival})` }}>
+    <PageBody width="wide" scrollRef={containerRef} onScroll={handleScroll} columnStyle={besideTabs ? COLUMN_BESIDE_TABS : undefined}>
+      <div
+        id={MONTH_PANEL_ID}
+        role="tabpanel"
+        aria-labelledby={`month-tab-${month.month}`}
+        style={{ animation: restoring ? 'none' : `${arrival === 'slow' ? 'cardIn' : 'appIn'} var(--transition-${arrival})` }}
+      >
         {isCurrentMonth && (
           <>
             <div style={{ fontFamily: 'var(--font-agent)', fontSize: 'var(--text-body)', fontWeight: 400, color: 'var(--bark-text)', marginBottom: 8, lineHeight: 1.5 }}>
@@ -174,6 +184,6 @@ export function MonthScroll({ month: monthProp, entries, isCurrentMonth, journal
           </div>
         )}
       </div>
-    </div>
+    </PageBody>
   )
 }

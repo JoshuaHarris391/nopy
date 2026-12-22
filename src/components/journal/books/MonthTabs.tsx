@@ -4,6 +4,9 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 export const MONTH_PANEL_ID = 'month-panel'
 
+/** What the vertical tabs take from the page beside them, in px. */
+export const MONTH_RAIL_WIDTH = 64
+
 interface MonthTabsProps {
   year: number
   /** Sparse: only months with entries. */
@@ -51,8 +54,8 @@ export function MonthTabs({ year, months, selected, today, orientation, onSelect
       onKeyDown={onKeyDown}
       className={vertical ? 'flex flex-col flex-shrink-0' : 'flex flex-shrink-0'}
       style={vertical
-        ? { width: 64, gap: 3, paddingTop: 24, borderLeft: '1px solid var(--stone)', overflow: 'visible' }
-        : { gap: 6, padding: '10px 44px', borderBottom: '1px solid var(--stone)', overflowX: 'auto', scrollbarWidth: 'none' }}
+        ? { width: MONTH_RAIL_WIDTH, gap: 3, paddingTop: 24, borderLeft: '1px solid var(--stone)', overflow: 'visible' }
+        : { gap: 6, padding: '10px var(--page-gutter)', borderBottom: '1px solid var(--stone)', overflowX: 'auto', scrollbarWidth: 'none' }}
     >
       {MONTHS.map((name, i) => {
         const month = i + 1
