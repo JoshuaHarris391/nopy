@@ -309,7 +309,7 @@ Updating is always something the writer asks for. The mode decides which entries
 
 | Mode | Entries | Used by |
 |---|---|---|
-| `needed` | Every entry for which `needsInsight(entry)` is true | "Re-index Un-indexed" in Settings |
+| `needed` | Every entry for which `needsInsight(entry)` is true | "Update insights" on Insights, "Re-index Un-indexed" in Settings |
 | `unindexed` | Entries that were never indexed | The first step of writing a profile |
 | `all` | Everything | "Force Update Index" in Settings |
 

@@ -177,7 +177,7 @@ Each phase updates `phase` and `progress` for the UI, and `stopGenerating()` end
 
 ## Insights
 
-`src/services/insightSeries.ts` turns the stored records into time series for the Insights page: mood points (writer-rated vs inferred) with bucket means, state means at confidence ≥ 0.5, emotion and domain counts with a top-N-plus-other rule, sleep and body events, a window summary and the safety rows. Buckets come from `src/utils/timeSeries.ts` (week → days, month → weeks, year and all-time → months). No model is involved; the page works offline and in private mode is hidden along with the other AI-derived surfaces.
+`src/services/insightSeries.ts` turns the stored records into time series for the Insights page: mood points (writer-rated vs inferred) with bucket means, state means at confidence ≥ 0.5, emotion and domain counts with a top-N-plus-other rule, sleep and body events, a window summary and the safety rows. Buckets come from `src/utils/timeSeries.ts` (week → days, month → weeks, year and all-time → months). The charts involve no model; only the page's "Update insights" button does, and only when it is pressed. It counts the entries for which `needsInsight()` is true, over the whole journal, and a line under the period says how many of them are in the period on show. The page works offline and in private mode is hidden along with the other AI-derived surfaces.
 
 ---
 

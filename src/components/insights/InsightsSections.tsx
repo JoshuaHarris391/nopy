@@ -15,7 +15,7 @@ import { windowLabel, type Range, type TimeWindow } from '../../utils/timeSeries
 
 interface ChartProps { buckets: Bucket[]; window: TimeWindow; range: Range }
 
-export function MetricCards({ summary, streak }: { summary: WindowSummary; streak: number }) {
+export function MetricCards({ summary }: { summary: WindowSummary }) {
   return (
     <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
       <MetricCard
@@ -24,7 +24,6 @@ export function MetricCards({ summary, streak }: { summary: WindowSummary; strea
         value={summary.averageMood != null ? summary.averageMood.toFixed(1) : '--'}
         trend={summary.writerRatedCount > 0 ? `${summary.writerRatedCount} writer-rated ${summary.writerRatedCount === 1 ? 'entry' : 'entries'}` : 'no writer ratings'}
       />
-      <MetricCard testId="metric-streak" label="Current streak" value={`${streak}d`} />
       <MetricCard testId="metric-length" label="Avg entry length" value={summary.avgEntryLength != null ? `${summary.avgEntryLength}w` : '--'} />
       <MetricCard testId="metric-depth" label="Reflection depth" value={summary.reflectionDepth ?? '--'} />
     </div>
@@ -177,39 +176,5 @@ export function SafetyTable({ rows }: { rows: SafetyRow[] }) {
         ))}
       </tbody>
     </table>
-  )
-}
-
-/**
- * Explains gaps in the index-based charts, and sends the reader to the right
- * fix: never-indexed entries need Update Index on the Index page; indexed
- * entries with an older or missing record need Re-index in Settings.
- */
-export function CoverageHint({ summary }: { summary: WindowSummary }) {
-  const { unindexedCount, staleCount, entryCount } = summary
-  if (unindexedCount + staleCount <= 0) return null
-  const n = (k: number) => `${k} ${k === 1 ? 'entry' : 'entries'}`
-  return (
-    <div
-      data-testid="coverage-hint"
-      style={{
-        fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)', marginBottom: 20,
-        padding: '8px 12px', background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-surface)',
-      }}
-    >
-      State, emotion, body and domain charts only cover indexed entries.{' '}
-      {unindexedCount > 0 && (
-        <span data-testid="coverage-unindexed">
-          {n(unindexedCount)} of {entryCount} in this period {unindexedCount === 1 ? 'is' : 'are'} not yet indexed:{' '}
-          <Link to="/index" style={{ color: 'var(--bark-text)', textDecoration: 'underline' }}>Update Index</Link>.{' '}
-        </span>
-      )}
-      {staleCount > 0 && (
-        <span data-testid="coverage-stale">
-          {n(staleCount)} {staleCount === 1 ? 'was' : 'were'} indexed with an older or incomplete record:{' '}
-          <Link to="/settings" style={{ color: 'var(--bark-text)', textDecoration: 'underline' }}>Re-index in Settings</Link>.
-        </span>
-      )}
-    </div>
   )
 }

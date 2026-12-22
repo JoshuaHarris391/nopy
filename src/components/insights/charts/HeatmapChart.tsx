@@ -21,7 +21,7 @@ const PAD = { top: 8, right: 16, bottom: 52 }
  * legible when most buckets hold one or two entries, where a stacked bar
  * would collapse into single-colour columns.
  */
-export function HeatmapChart({ id, data, labels = {}, emptyText = 'Not enough indexed entries in this period', ariaLabel }: HeatmapChartProps) {
+export function HeatmapChart({ id, data, labels = {}, emptyText = 'Not enough to show for this period', ariaLabel }: HeatmapChartProps) {
   const [hovered, setHovered] = useState<{ row: number; col: number } | null>(null)
   const { categories, buckets } = data
   const max = Math.max(0, ...buckets.flatMap((b) => categories.map((c) => b.counts[c] ?? 0)))
