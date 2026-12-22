@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut'
+import { keepTabInside } from '../../utils/keepTabInside'
 import { Button } from './Button'
 
 interface ConfirmDialogProps {
@@ -13,6 +15,10 @@ interface ConfirmDialogProps {
   onCancel: () => void
 }
 
+/**
+ * A question over the page, with the safe answer focused. Rendered at
+ * document.body so it covers everything, whichever panel asked it.
+ */
 export function ConfirmDialog({
   open, title, body, confirmLabel = 'Delete', cancelLabel = 'Cancel', danger = true, onConfirm, onCancel,
 }: ConfirmDialogProps) {
@@ -26,20 +32,20 @@ export function ConfirmDialog({
     return () => { prevFocusRef.current?.focus() }
   }, [open])
 
-  useKeyboardShortcut('escape', () => {
-    if (open) onCancel()
-  })
+  useKeyboardShortcut('escape', onCancel, open)
 
   if (!open) return null
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      tabIndex={-1}
       className="fixed inset-0 flex items-center justify-center z-50"
-      style={{ background: 'rgba(44, 62, 44, 0.3)' }}
+      style={{ background: 'rgba(44, 62, 44, 0.3)', outline: 'none' }}
       onClick={onCancel}
+      onKeyDown={keepTabInside}
     >
       <div
         className="flex flex-col gap-4"
@@ -61,6 +67,7 @@ export function ConfirmDialog({
           <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm}>{confirmLabel}</Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

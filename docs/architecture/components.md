@@ -25,7 +25,7 @@ All shared presentational components live in `src/components/ui/`. These are sma
 | `BackButton` | `BackButton.tsx` | `label: string`, `onClick` | Icon-only `ArrowLeft` labelled "Back to {label}"; rendered by `MainHeader` |
 | `Tag` | `Tag.tsx` | `label: string` | Inline tag chip |
 | `MoodBar` | `MoodBar.tsx` | `value: number \| null`, `onChange: (v: number \| null) => void` | 10-segment mood picker |
-| `ConfirmDialog` | `ConfirmDialog.tsx` | `open`, `title`, `body`, `confirmLabel`, `danger`, `onConfirm`, `onCancel` | Accessible confirmation modal with focus trap |
+| `ConfirmDialog` | `ConfirmDialog.tsx` | `open`, `title`, `body`, `confirmLabel`, `cancelLabel`, `danger`, `onConfirm`, `onCancel` | Accessible confirmation modal with focus trap (`utils/keepTabInside.ts`), rendered at `document.body` |
 | `SettingsRow` | `SettingsRow.tsx` | `label`, `description?`, `children` | "Label + description + control" row for settings |
 | `SettingsSection` | `SettingsSection.tsx` | `title`, `children` | Section wrapper with heading for settings |
 | `CancellableActionButton` | `CancellableActionButton.tsx` | `state`, `progress`, `result`, `error`, `idleLabel`, `onRun`, `onAbort` | Button that shows progress and a "Stop" hover state |
@@ -40,7 +40,7 @@ All custom hooks live in `src/hooks/`. Each hook encapsulates a single reusable 
 
 | Hook | File | Parameters | Returns | Purpose |
 |---|---|---|---|---|
-| `useKeyboardShortcut` | `useKeyboardShortcut.ts` | `shortcut: 'mod+s' \| 'mod+enter' \| 'escape'`, `handler: () => void` | `void` | Bind a keyboard shortcut with a ref-stable handler (no re-registration on handler change) |
+| `useKeyboardShortcut` | `useKeyboardShortcut.ts` | `shortcut: 'mod+s' \| 'mod+enter' \| 'escape' \| 'mod+[' \| 'mod+]'`, `handler: () => void`, `enabled?: boolean` | `void` | Bind a keyboard shortcut with a ref-stable handler (no re-registration on handler change). When several components bind the same shortcut, only the one enabled last hears it, so Escape reaches the top dialog only. Pass `enabled` as false while mounted but closed |
 | `useAutosave` | `useAutosave.ts` | `save: () => Promise<void>`, `deps: unknown[]`, `delay?: number` | `{ dirty, markDirty, markClean }` | Debounced autosave with dirty tracking |
 | `useAutoResizeTextarea` | `useAutoResizeTextarea.ts` | `ref: RefObject<HTMLTextAreaElement>`, `content: string`, `fontSize: number` | `{ resize: () => void }` | Auto-resize a textarea to fit its content |
 | `useAnthropicModels` | `useAnthropicModels.ts` | `apiKey: string` | `{ models, loading }` | Fetch available Claude models for the settings model picker |
@@ -102,7 +102,7 @@ Action references (functions returned by the store) are stable and don't cause r
 ### Accessibility minimums
 
 - Every icon-only button needs `aria-label`.
-- Modal dialogs need `role="dialog"`, `aria-modal="true"`, and a focus trap.
+- Modal dialogs need `role="dialog"`, `aria-modal="true"`, and a focus trap (`onKeyDown={keepTabInside}` with `tabIndex={-1}`).
 - Interactive elements must be keyboard-reachable (no `onClick` on `<div>` without `role="button"` and `tabIndex`).
 
 ---
