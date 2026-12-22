@@ -237,6 +237,26 @@ describe('Leaving an entry without pausing first', () => {
     expect(window.location.pathname).toBe('/insights')
   })
 
+  it('shows the entry again when the writer goes Back to the page they left', async () => {
+    /**
+     * A new page left before its first save never got an address of its own,
+     * so Back leads to the address for a new page. Showing a blank page
+     * there would look exactly like losing the entry.
+     *
+     * Input: a new page; type; click Insights at once; go Back.
+     * Expected: the words are on the page, and there is still only one entry
+     * holding them.
+     */
+    openAppAt('/journal/new')
+    write('Left in a hurry')
+    click('Insights')
+    await screen.findByText('Insights page')
+    act(() => { window.history.back() })
+
+    await waitFor(() => expect(body()).toHaveValue('Left in a hurry'))
+    expect(entries().filter((e) => e.content === 'Left in a hurry')).toHaveLength(1)
+  })
+
   it('leaves nothing behind when a new page was never written on', async () => {
     /**
      * Opening a new page and changing your mind should not leave an empty

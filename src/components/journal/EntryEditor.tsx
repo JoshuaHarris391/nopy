@@ -86,6 +86,9 @@ const isBlank = (d: Draft) => !d.title.trim() && !d.content.trim() && d.moodValu
 /** Where the address bar is right now, which can be ahead of what React has drawn. */
 const historyStep = () => `${window.location.pathname} ${window.history.state?.key ?? ''}`
 
+/** New pages left before they had an address of their own, and the entry each became. */
+const leftNewPages = new Map<string, string>()
+
 export function EntryEditor() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -176,6 +179,8 @@ export function EntryEditor() {
         // page down.
         if (!leaving && historyStep() === openedAtRef.current) {
           navigate(`/journal/${saved.id}`, { replace: true })
+        } else if (openPageRef.current) {
+          leftNewPages.set(openPageRef.current, saved.id)
         }
         await adding
       }
@@ -209,6 +214,12 @@ export function EntryEditor() {
     // Whatever brought the writer here, the page being left is saved first.
     void autosave.flush({ leaving: true })
     if (currentId && !loaded) return
+    // Back to a new page that has become an entry since: open the entry.
+    const became = leftNewPages.get(pageKey)
+    if (became && useJournalStore.getState().entries.some((e) => e.id === became)) {
+      navigate(`/journal/${became}`, { replace: true })
+      return
+    }
     const entry = currentId ? useJournalStore.getState().entries.find((e) => e.id === currentId) : null
     // An address with no entry behind it is a blank page, until one turns up.
     const nextPage = currentId && !entry ? `missing ${pageKey}` : pageKey
@@ -229,7 +240,7 @@ export function EntryEditor() {
     // A turned page starts at its top, matching the preview that glided in.
     if (leafRef.current) leafRef.current.scrollTop = 0
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageKey, currentId, entries, loaded, glideNextResize])
+  }, [pageKey, currentId, entries, loaded, glideNextResize, navigate])
 
   const handleReindex = useCallback(() => {
     if (reindex.state === 'running') { reindex.abort(); return } // toggle = cancel
@@ -341,7 +352,9 @@ export function EntryEditor() {
   const backLabel = labelForPath(backTarget)
 
   const handleStartSession = useCallback(() => {
-    void autosave.flush({ leaving: true })
+    // Not `leaving`: a new page gets its address first, so Back from the
+    // conversation returns to the entry.
+    void autosave.flush()
     navigate('/chat', { state: { entryTitle: entryTitle({ title, createdAt }), entryContent: content, entryDate: createdAt } })
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, title, content, createdAt])
