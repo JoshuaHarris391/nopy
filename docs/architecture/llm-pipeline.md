@@ -9,6 +9,7 @@ How nopy uses Claude, OpenAI, Venice, or a local LM Studio model to index journa
 - [Entry indexing](#entry-indexing) — one structured record per entry, the only place raw text is read
 - [Profile generation](#profile-generation) — corpus report, record tiers, incremental revisions, versions
 - [Insights](#insights) — local time-series over the index, no model involved
+- [Private mode](#private-mode) — what turning it on stops
 - [Chat context assembly](#chat-context-assembly) — building the system prompt for conversations
 - [Therapy agent selection](#therapy-agent-selection) — swapping the chat agent's therapeutic frame (CBT, ACT, …)
 - [Shared utilities](#shared-utilities) — `parseLLMJson`, token limits, prompt templates
@@ -180,6 +181,21 @@ Each phase updates `phase` and `progress` for the UI, and `stopGenerating()` end
 ## Insights
 
 `src/services/insightSeries.ts` turns the stored records into time series for the Insights page: mood points (writer-rated vs inferred) with bucket means, state means at confidence ≥ 0.5, emotion and domain counts with a top-N-plus-other rule, sleep and body events, a window summary and the safety rows. Buckets come from `src/utils/timeSeries.ts` (week → days, month → weeks, year and all-time → months). No model is involved; the page works offline and in private mode is hidden along with the other AI-derived surfaces.
+
+---
+
+## Private mode
+
+While private mode is on, nothing the writer has written is sent to a provider. Turning it on also ends what is under way:
+
+| Work | How it ends |
+|---|---|
+| A reply in a conversation, arriving or still being prepared | `chatStore` watches the setting and aborts it. Words that had arrived are kept and marked `unfinished: "stopped"`; a reply with none is removed. No error is shown. |
+| The request for a conversation's title | The same. The title is not used. |
+| One entry being indexed | `journalStore.reindexEntry` watches the setting |
+| An index run, or a profile being written | `PrivateModeSection` calls `indexingStore.abort()` and `profileStore.stopGenerating()` |
+
+New work is refused in the stores: `startReply`, `reindexEntry`, `processEntries` and `generateProfile`. Who owns a reply is described in [`state-management.md`](./state-management.md#chatstore).
 
 ---
 

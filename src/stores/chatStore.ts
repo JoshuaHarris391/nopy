@@ -49,9 +49,9 @@ interface ChatState {
   /** A conversation as it is now, open or not. */
   getSession: (id: string) => Promise<ChatSession | null>
   /**
-   * Add the writer's message and an empty reply to fill. Null when the
-   * conversation already has a reply arriving. The store owns the reply from
-   * here: leaving the page or the conversation does not stop it.
+   * Add the writer's message and an empty reply to fill. Null in private mode,
+   * and when the conversation already has a reply arriving. The store owns the
+   * reply from here: leaving the page or the conversation does not stop it.
    */
   startReply: (sessionId: string, question: ChatMessage) => Reply | null
   /** Everything that has arrived so far. Runs many times a second, so it changes memory only. */
@@ -59,7 +59,8 @@ interface ChatState {
   finalizeStreamingMessage: (reply: Reply, usage?: ChatUsage) => Promise<void>
   /**
    * Any other request about a conversation, such as for its title. The signal
-   * is aborted when the conversation's reply would be. Call `done` at the end.
+   * is aborted when the conversation's reply would be, and from the start in
+   * private mode. Call `done` at the end.
    */
   startRequest: (sessionId: string) => { signal: AbortSignal; done: () => void }
   archiveSession: (id: string) => Promise<void>
@@ -251,6 +252,10 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
       reply.controller.abort()
     }
   }
+
+  // Private mode promises that nothing more is sent. The page that asked may
+  // be gone, and the switch can be flipped from anywhere, so watch the setting.
+  useSettingsStore.subscribe((s) => { if (s.privateMode) stopRequests({ keep: true }) })
 
   // Nobody is going to finish a reply that was arriving when nopy last closed.
   const withoutAbandoned = (session: ChatSession): ChatSession => {
@@ -490,7 +495,7 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
   },
 
   startReply: (sessionId, question) => {
-    if (replies.get(sessionId)?.arriving) return null
+    if (useSettingsStore.getState().privateMode || replies.get(sessionId)?.arriving) return null
     const controller = new AbortController()
     const reply: ArrivingReply = {
       sessionId, messageId: crypto.randomUUID(), signal: controller.signal, controller,
@@ -534,6 +539,7 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
 
   startRequest: (sessionId) => {
     const request = { sessionId, controller: new AbortController() }
+    if (useSettingsStore.getState().privateMode) request.controller.abort()
     requests.add(request)
     return { signal: request.controller.signal, done: () => { requests.delete(request) } }
   },

@@ -400,8 +400,8 @@ describe('Turning on private mode', () => {
     await openJournal(conversation('work', 'About work'))
     renderApp()
     await press('Start a conversation')
-    const first = chat().activeSessionId!
     const reply = await ask('I had a hard day.')
+    const first = chat().activeSessionId!
     await then(() => { reply.say('Tell me more.'); reply.finish() })
     await waitFor(() => expect(requests).toHaveLength(2))
     const title = requests[1]

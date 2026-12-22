@@ -79,13 +79,13 @@ The `ChatSession` vs `ChatSessionMeta` split is intentional — it keeps the sid
 
 **Replies.** The store owns every reply that is arriving, so a reply goes to the conversation it was asked in, open or not, and leaving the page does not stop it. `useChatSend` prepares and sends the request, and identifies the reply by the `Reply` it was given, never by what is open:
 
-- **`startReply(sessionId, question)`** — adds the writer's message and an empty reply marked `streaming`, and returns a `Reply` with an abort `signal`. Null when that conversation already has a reply arriving. Each conversation can have one at a time.
+- **`startReply(sessionId, question)`** — adds the writer's message and an empty reply marked `streaming`, and returns a `Reply` with an abort `signal`. Null in private mode, and when that conversation already has a reply arriving. Each conversation can have one at a time.
 - **`updateStreamingMessage(reply, text)`** — everything that has arrived so far. Changes memory only.
 - **`finalizeStreamingMessage(reply, usage)`** — the reply is complete. Saves it. A reply with no words is removed.
 - **`startRequest(sessionId)`** — a signal for any other request about a conversation, such as for its title.
 - **`getSession(id)`** — a conversation as it is now, open or not.
 
-Deleting a conversation, or `clear()`, aborts those signals. After that the store ignores anything more for the reply. Whoever holds a signal checks it after every `await` before sending anything.
+Deleting a conversation, `clear()`, and private mode abort those signals. After that the store ignores anything more for the reply. Whoever holds a signal checks it after every `await` before sending anything.
 
 Changes to a stored conversation (`changeSession` inside the store) run one at a time, together with `loadSession`, because a reply can now finish in a conversation while it is being opened.
 
