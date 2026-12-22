@@ -91,7 +91,7 @@ export function MonthTabs({ year, months, selected, today, orientation, onSelect
           >
             <span>{name}</span>
             {vertical && !empty && (
-              <span style={{ fontSize: 10, fontWeight: 400, letterSpacing: 0, textTransform: 'none', color: 'var(--sage)', lineHeight: 1 }}>
+              <span style={{ fontSize: 'var(--text-meta)', fontWeight: 400, letterSpacing: 0, textTransform: 'none', color: 'var(--sage-text)', lineHeight: 1 }}>
                 {count}
               </span>
             )}
@@ -113,11 +113,11 @@ function tabVertical(active: boolean, empty: boolean): React.CSSProperties {
     // -1 overlaps the rail's rule so the tab visually hangs off the page edge.
     width: 48, height: 38, marginLeft: -1, padding: 0,
     display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
-    fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase',
+    fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase',
     border: '1px solid var(--stone)', borderLeft: 'none',
     borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
     background: active ? 'var(--parchment)' : empty ? 'transparent' : 'var(--warm-cream)',
-    color: active ? 'var(--ink)' : empty ? 'var(--sage)' : 'var(--manuscript)',
+    color: active ? 'var(--ink)' : empty ? 'var(--sage-text)' : 'var(--manuscript)',
     boxShadow: active ? 'inset -3px 0 0 var(--forest)' : 'none',
     opacity: empty ? 0.45 : 1,
     cursor: empty ? 'default' : 'pointer',
@@ -128,11 +128,11 @@ function tabVertical(active: boolean, empty: boolean): React.CSSProperties {
 function tabHorizontal(active: boolean, empty: boolean): React.CSSProperties {
   // Mirrors MoodTimeline's pill tabs so the two tab bars agree.
   return {
-    fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 500, padding: '4px 12px',
+    fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500, padding: '4px 12px',
     borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap', flexShrink: 0,
     border: `1px solid ${active ? 'var(--forest)' : 'var(--stone)'}`,
     background: active ? 'var(--forest)' : 'transparent',
-    color: active ? 'white' : empty ? 'var(--sage)' : 'var(--ink)',
+    color: active ? 'var(--on-accent)' : empty ? 'var(--sage-text)' : 'var(--ink)',
     opacity: empty ? 0.45 : 1, cursor: empty ? 'default' : 'pointer', userSelect: 'none',
     transition: 'all var(--transition-fast)',
   }

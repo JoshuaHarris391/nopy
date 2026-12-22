@@ -59,7 +59,7 @@ export function GridCardView({ item, onAdd, onEdit, onView, onDelete, dragging =
       style={{
         background: 'var(--parchment)',
         border: '1px solid var(--stone)',
-        borderRadius: 'var(--radius-md)',
+        borderRadius: 'var(--radius-surface)',
         padding: 16,
         cursor: onOpen ? 'pointer' : 'default',
         opacity: disabled ? 0.55 : 1,
@@ -92,7 +92,7 @@ export function GridCardView({ item, onAdd, onEdit, onView, onDelete, dragging =
 
       <div
         style={{
-          fontFamily: 'var(--font-heading)', fontSize: 14.5, fontWeight: 500,
+          fontFamily: 'var(--font-heading)', fontSize: 'var(--text-ui)', fontWeight: 500,
           color: 'var(--ink)', lineHeight: 1.3, marginBottom: 6,
           display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
         }}
@@ -103,8 +103,8 @@ export function GridCardView({ item, onAdd, onEdit, onView, onDelete, dragging =
       <div
         className="flex-1"
         style={{
-          fontFamily: 'var(--font-body)', fontSize: 12.5, color: 'var(--manuscript)',
-          opacity: 0.7, lineHeight: 1.5, overflow: 'hidden',
+          fontFamily: 'var(--font-body)', fontSize: 'var(--text-label)', color: 'var(--manuscript)',
+          opacity: 0.75, lineHeight: 1.5, overflow: 'hidden',
           display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical',
         }}
       >
@@ -112,7 +112,7 @@ export function GridCardView({ item, onAdd, onEdit, onView, onDelete, dragging =
       </div>
 
       <div className="flex items-center justify-between" style={{ marginTop: 10 }}>
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--sage)' }}>
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
           ~{item.tokenEstimate.toLocaleString()} tok
         </span>
         {onAdd && (
@@ -122,10 +122,10 @@ export function GridCardView({ item, onAdd, onEdit, onView, onDelete, dragging =
             onClick={(e) => { e.stopPropagation(); if (!disabled) onAdd() }}
             className="flex items-center"
             style={{
-              gap: 4, fontFamily: 'var(--font-ui)', fontSize: 11.5, fontWeight: 500,
+              gap: 4, fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500,
               padding: '4px 10px', borderRadius: 'var(--radius-sm)',
               background: disabled ? 'transparent' : 'var(--warm-cream)',
-              border: '1px solid var(--stone)', color: disabled ? 'var(--sage)' : 'var(--forest)',
+              border: '1px solid var(--stone)', color: disabled ? 'var(--sage-text)' : 'var(--forest-text)',
               cursor: disabled ? 'not-allowed' : 'pointer',
             }}
           >

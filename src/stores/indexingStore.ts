@@ -82,7 +82,7 @@ export const useIndexingStore = create<IndexingStore>()((set, get) => ({
       resultTimer = setTimeout(() => { set({ state: 'idle', error: null }); resultTimer = null }, RESULT_TTL_MS)
       // The inline text next to the button is gone in 3s and is off-screen
       // if the writer navigated away, so every failure also lands in the
-      // bottom-right notification stack.
+      // stack of notices under the header.
       notify({ kind: 'error', title: 'Indexing failed', message, ttlMs: FAILURE_NOTICE_TTL_MS })
     }
 

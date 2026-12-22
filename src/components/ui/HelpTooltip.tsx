@@ -99,9 +99,9 @@ export function HelpTooltip({ children, maxWidth = 360, label = 'Help' }: HelpTo
             background: 'var(--ink)',
             color: 'var(--parchment)',
             fontFamily: 'var(--font-ui)',
-            fontSize: 12.5,
+            fontSize: 'var(--text-label)',
             lineHeight: 1.55,
-            borderRadius: 'var(--radius-sm)',
+            borderRadius: 'var(--radius-surface)',
             boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
             zIndex: 9999,
           }}

@@ -6,19 +6,19 @@ export function MetricCard({ label, value, trend, testId }: { label: string; val
       style={{
         background: 'var(--parchment)',
         border: '1px solid var(--stone)',
-        borderRadius: 'var(--radius-sm)',
+        borderRadius: 'var(--radius-surface)',
         padding: '16px 18px',
         transition: 'all var(--transition-gentle)',
       }}
     >
-      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 10.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', fontWeight: 600, marginBottom: 5 }}>
+      <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage-text)', fontWeight: 600, marginBottom: 5 }}>
         {label}
       </div>
-      <div style={{ fontFamily: 'var(--font-display)', fontSize: 25, fontWeight: 700, color: 'var(--ink)', lineHeight: 1.2 }}>
+      <div style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-h2)', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.2 }}>
         {value}
       </div>
       {trend && (
-        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 11.5, marginTop: 3, color: 'var(--sage)' }}>
+        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', marginTop: 3, color: 'var(--sage-text)' }}>
           {trend}
         </div>
       )}

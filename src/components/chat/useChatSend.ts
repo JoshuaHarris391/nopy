@@ -207,7 +207,7 @@ export function useChatSend({
           // history shows what happened in context.
           updateStreamingMessage(message)
           finalizeStreamingMessage()
-          // Plus a bottom-right notification so users can't miss an error
+          // Plus a notice under the header so users can't miss an error
           // that happens off-screen (e.g. they scrolled up). Title is
           // intentionally generic — the actionable copy lives in `message`.
           useNotificationStore.getState().push({

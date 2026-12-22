@@ -257,7 +257,7 @@ export function LeafCatcherGame() {
         ref={canvasRef}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', cursor: 'none' }}
       />
-      <div style={{ position: 'absolute', bottom: 16, left: '50%', transform: 'translateX(-50%)', fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)', opacity: 0.7 }}>
+      <div style={{ position: 'absolute', bottom: 16, left: '50%', transform: 'translateX(-50%)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
         {score > 0 ? `${score} leaves caught` : 'Move to catch falling leaves'}
       </div>
     </div>

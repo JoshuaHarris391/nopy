@@ -12,7 +12,6 @@ import { useRememberedState, useRememberedScroll } from '../../hooks/usePageMemo
 import { bucketEntries, windowSummary, safetyRows } from '../../services/insightSeries'
 import { computeJournalingStreak } from '../../services/entryProcessor'
 import { getWindow, granularityFor, windowLabel, type Range } from '../../utils/timeSeries'
-import { BarChart3 } from 'lucide-react'
 
 /**
  * Time-based views computed locally from each entry's structured index
@@ -55,7 +54,6 @@ export function InsightsView() {
       <PageBody width="reading" scrollRef={scrollRef} onScroll={onScroll}>
         {loaded && entries.length === 0 ? (
           <EmptyState
-            icon={<BarChart3 size={48} strokeWidth={1.2} />}
             title="No entries yet"
             description="Insights are computed from your indexed entries as you write."
           />

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { format } from 'date-fns'
-import { BookOpen, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { EntryCard } from '../EntryCard'
 import { EmptyState } from '../../ui/EmptyState'
 import { Button } from '../../ui/Button'
@@ -120,27 +120,26 @@ export function MonthScroll({ month: monthProp, entries, isCurrentMonth, journal
       <div style={{ animation: restoring ? 'none' : `${arrival === 'slow' ? 'cardIn' : 'appIn'} var(--transition-${arrival})` }}>
         {isCurrentMonth && (
           <>
-            <div style={{ fontFamily: 'var(--font-agent)', fontSize: 18, fontWeight: 400, color: 'var(--bark)', marginBottom: 8, lineHeight: 1.5 }}>
+            <div style={{ fontFamily: 'var(--font-agent)', fontSize: 'var(--text-body)', fontWeight: 400, color: 'var(--bark-text)', marginBottom: 8, lineHeight: 1.5 }}>
               {getGreeting()}. How are you arriving today?
             </div>
-            <div style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)', marginBottom: 28 }}>
+            <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)', marginBottom: 28 }}>
               {format(new Date(), 'EEEE, d MMMM yyyy')}
             </div>
           </>
         )}
 
         <div className="flex items-baseline" style={{ gap: 10, marginBottom: 22 }}>
-          <h1 style={{ fontFamily: 'var(--font-title)', fontSize: 26, fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.01em', lineHeight: 1.2, margin: 0 }}>
+          <h1 style={{ fontFamily: 'var(--font-title)', fontSize: 'var(--text-h2)', fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.01em', lineHeight: 1.2, margin: 0 }}>
             {format(first, 'MMMM yyyy')}
           </h1>
-          <span style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)' }}>
+          <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}>
             · {count} {count === 1 ? 'entry' : 'entries'}
           </span>
         </div>
 
         {journalEmpty ? (
           <EmptyState
-            icon={<BookOpen size={48} strokeWidth={1.2} />}
             title="Your journal awaits"
             description="Start your first entry to begin building a record of your inner world."
             action={
@@ -152,7 +151,6 @@ export function MonthScroll({ month: monthProp, entries, isCurrentMonth, journal
           />
         ) : count === 0 ? (
           <EmptyState
-            icon={<BookOpen size={48} strokeWidth={1.2} />}
             title={`Nothing written in ${format(first, 'MMMM')}`}
             description="Choose another month from the index, or begin an entry."
             action={

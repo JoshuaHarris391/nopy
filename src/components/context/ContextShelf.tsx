@@ -43,7 +43,7 @@ export function ContextShelf({ ids, byId, onRemove, onEdit, onView }: ContextShe
           margin: '0 -16px',
           minHeight: 116,
           background: isOver ? 'rgba(91, 127, 94, 0.08)' : 'transparent',
-          borderRadius: 'var(--radius-md)',
+          borderRadius: 'var(--radius-surface)',
           transition: 'background 150ms ease',
         }}
       >
@@ -69,11 +69,11 @@ function ShelfPlaceholder({ isOver }: { isOver: boolean }) {
       style={{
         minHeight: 92,
         border: '1.5px dashed var(--stone)',
-        borderRadius: 'var(--radius-md)',
+        borderRadius: 'var(--radius-surface)',
         padding: '16px 24px',
         fontFamily: 'var(--font-ui)',
-        fontSize: 13,
-        color: isOver ? 'var(--forest)' : 'var(--sage)',
+        fontSize: 'var(--text-label)',
+        color: isOver ? 'var(--forest-text)' : 'var(--sage-text)',
         background: 'var(--warm-cream)',
       }}
     >
@@ -131,7 +131,7 @@ export function ShelfCardView({ item, order, onRemove, onEdit, onView, dragging 
         background: 'var(--parchment)',
         border: '1px solid var(--forest)',
         borderLeft: '3px solid var(--forest)',
-        borderRadius: 'var(--radius-md)',
+        borderRadius: 'var(--radius-surface)',
         padding: '12px 14px',
         cursor: onOpen ? 'pointer' : 'default',
         boxShadow: dragging ? '0 12px 26px var(--shadow-warm-deep)' : '0 1px 4px var(--shadow-warm)',
@@ -142,8 +142,8 @@ export function ShelfCardView({ item, order, onRemove, onEdit, onView, dragging 
           className="flex items-center justify-center"
           style={{
             minWidth: 18, height: 18, padding: '0 5px', borderRadius: 9,
-            background: 'var(--forest)', color: 'white',
-            fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600,
+            background: 'var(--forest)', color: 'var(--on-accent)',
+            fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 600,
           }}
         >
           {order}
@@ -168,7 +168,7 @@ export function ShelfCardView({ item, order, onRemove, onEdit, onView, dragging 
 
       <div
         style={{
-          fontFamily: 'var(--font-heading)', fontSize: 13, fontWeight: 500, color: 'var(--ink)',
+          fontFamily: 'var(--font-heading)', fontSize: 'var(--text-label)', fontWeight: 500, color: 'var(--ink)',
           lineHeight: 1.3, marginBottom: 4,
           // Reserve two lines so every shelf card is the same height regardless
           // of whether its title wraps to one line or two.
@@ -179,7 +179,7 @@ export function ShelfCardView({ item, order, onRemove, onEdit, onView, dragging 
         {item.title}
       </div>
 
-      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 10.5, color: item.available ? 'var(--sage)' : 'var(--soft-coral)' }}>
+      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: item.available ? 'var(--sage-text)' : 'var(--coral-text)' }}>
         {item.available ? `~${item.tokenEstimate.toLocaleString()} tok` : 'no data yet'}
       </span>
     </div>

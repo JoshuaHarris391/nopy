@@ -31,7 +31,7 @@ export function ContextGrid({ draggable, staticItems, onNewNote, onAdd, onEdit, 
       style={{
         gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
         background: isOver ? 'rgba(91, 127, 94, 0.06)' : 'transparent',
-        borderRadius: 'var(--radius-md)',
+        borderRadius: 'var(--radius-surface)',
         transition: 'background 150ms ease',
       }}
     >
@@ -64,15 +64,15 @@ function NewNoteTile({ onClick }: { onClick: () => void }) {
         gap: 8,
         background: 'transparent',
         border: '1.5px dashed var(--stone)',
-        borderRadius: 'var(--radius-md)',
-        color: 'var(--sage)',
+        borderRadius: 'var(--radius-surface)',
+        color: 'var(--sage-text)',
         transition: 'all var(--transition-gentle)',
       }}
-      onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--forest)'; e.currentTarget.style.color = 'var(--forest)' }}
-      onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--stone)'; e.currentTarget.style.color = 'var(--sage)' }}
+      onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--forest)'; e.currentTarget.style.color = 'var(--forest-text)' }}
+      onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--stone)'; e.currentTarget.style.color = 'var(--sage-text)' }}
     >
       <Plus size={22} strokeWidth={1.8} />
-      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 13, fontWeight: 500 }}>New note</span>
+      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', fontWeight: 500 }}>New note</span>
     </button>
   )
 }

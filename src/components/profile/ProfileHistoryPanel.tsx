@@ -7,8 +7,8 @@ import { ConfirmDialog } from '../ui/ConfirmDialog'
 import type { ProfileVersionMeta } from '../../types/profile'
 
 const pill: React.CSSProperties = {
-  fontFamily: 'var(--font-ui)', fontSize: 10.5, padding: '1px 7px', borderRadius: 10,
-  background: 'var(--warm-cream)', border: '1px solid rgba(212, 201, 184, 0.6)', color: 'var(--bark)', whiteSpace: 'nowrap',
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', padding: '1px 7px', borderRadius: 10,
+  background: 'var(--warm-cream)', border: '1px solid rgba(212, 201, 184, 0.6)', color: 'var(--bark-text)', whiteSpace: 'nowrap',
 }
 
 function versionLabel(v: ProfileVersionMeta, all: ProfileVersionMeta[]): string {
@@ -41,19 +41,19 @@ export function ProfileHistoryPanel() {
         aria-expanded={open}
         style={{
           width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
-          padding: '8px 12px', cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--ink)',
+          background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-surface)',
+          padding: '8px 12px', cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)',
         }}
       >
         <span>Generated profiles ({versions.length})</span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--sage)', fontSize: 12 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--sage-text)', fontSize: 'var(--text-meta)' }}>
           The selected profile feeds Context and Chat
           <ChevronDown size={16} style={{ transition: 'transform 200ms ease-out', transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }} />
         </span>
       </button>
 
       {open && (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, border: '1px solid var(--stone)', borderTop: 'none', borderRadius: '0 0 var(--radius-sm) var(--radius-sm)' }}>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, border: '1px solid var(--stone)', borderTop: 'none', borderRadius: 'var(--radius-surface)' }}>
           {versions.map((v) => {
             const selected = v.id === selectedId
             return (
@@ -65,7 +65,7 @@ export function ProfileHistoryPanel() {
                 style={{
                   padding: '10px 12px', borderTop: '1px solid rgba(212, 201, 184, 0.35)',
                   background: selected ? 'rgba(91, 127, 94, 0.08)' : 'transparent',
-                  fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--manuscript)',
+                  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--manuscript)',
                 }}
               >
                 <span style={{ fontWeight: 500, color: 'var(--ink)', minWidth: 150 }}>
@@ -77,7 +77,7 @@ export function ProfileHistoryPanel() {
                 {v.hasFullProfile && <span style={pill}>full profile</span>}
                 <span style={{ flex: 1 }} />
                 {selected ? (
-                  <span data-testid="history-in-use" style={{ ...pill, background: 'var(--forest)', color: 'white', border: '1px solid var(--forest)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <span data-testid="history-in-use" style={{ ...pill, background: 'var(--forest)', color: 'var(--on-accent)', border: '1px solid var(--forest)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <Check size={11} strokeWidth={2.5} /> In use
                   </span>
                 ) : (
@@ -87,7 +87,7 @@ export function ProfileHistoryPanel() {
                       data-testid="history-use"
                       disabled={generating}
                       onClick={() => selectVersion(v.id)}
-                      style={{ ...pill, cursor: generating ? 'not-allowed' : 'pointer', padding: '3px 10px', fontSize: 12 }}
+                      style={{ ...pill, cursor: generating ? 'not-allowed' : 'pointer', padding: '3px 10px', fontSize: 'var(--text-meta)' }}
                     >
                       Use
                     </button>

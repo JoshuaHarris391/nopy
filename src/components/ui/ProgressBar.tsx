@@ -9,7 +9,7 @@ export function ProgressBar({ current, total, label }: ProgressBarProps) {
   return (
     <div className="flex flex-col gap-2" style={{ maxWidth: 400 }}>
       {label && (
-        <div className="flex justify-between" style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)' }}>
+        <div className="flex justify-between" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
           <span>{label}</span>
           <span>{current}/{total}</span>
         </div>

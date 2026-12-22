@@ -7,7 +7,7 @@ export interface Crumb {
 }
 
 const crumbFont: React.CSSProperties = {
-  fontFamily: 'var(--font-display)', fontSize: 20, letterSpacing: '-0.01em', lineHeight: 1,
+  fontFamily: 'var(--font-display)', fontSize: 'var(--text-title)', letterSpacing: '-0.01em', lineHeight: 1,
 }
 
 /**
@@ -32,12 +32,12 @@ export function Breadcrumb({ crumbs }: { crumbs: Crumb[] }) {
                   to={c.to}
                   className="nopy-focus no-underline"
                   style={{
-                    ...crumbFont, fontWeight: 500, color: 'var(--sage)',
+                    ...crumbFont, fontWeight: 500, color: 'var(--sage-text)',
                     padding: '2px 2px', borderRadius: 'var(--radius-sm)',
                     transition: 'color var(--transition-fast)',
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage)')}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest-text)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage-text)')}
                 >
                   {c.label}
                 </Link>

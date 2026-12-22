@@ -31,17 +31,26 @@
   --shadow-warm-hover: rgba(44, 62, 44, 0.12);
   --shadow-warm-deep: rgba(44, 62, 44, 0.18);
 
-  /* Text colours: the same hues as Sage, Bark, Coral and Gentle Green, deep
+  /* Text colours: the same hues as Forest, Sage, Bark, Coral and Gentle Green, deep
      enough to read (4.5:1) on Parchment and Warm Cream. The originals are for
      lines, icons and decoration. Checked by __tests__/design/contrast.test.ts. */
+  --forest-text: #3E6142;
   --sage-text: #4F6E4F;
   --bark-text: #7A6448;
   --coral-text: #99563C;
   --green-text: #457245;
-  /* Text on a Forest fill, and the danger button's fill with its text. */
+  /* Text on a Forest or Bark fill, and the danger button's fill with its text. */
   --on-accent: #FFFFFF;
+  --bark-fill: var(--bark-text);
   --danger-fill: var(--coral-text);
   --on-danger: #FFFFFF;
+  /* The safety markers. The fills are washes, so the page shows through. */
+  --monitor-text: #8A5A12;
+  --monitor-fill: rgba(212, 160, 60, 0.18);
+  --monitor-line: rgba(212, 160, 60, 0.5);
+  --concern-text: #8F2A20;
+  --concern-fill: rgba(196, 72, 60, 0.16);
+  --concern-line: rgba(196, 72, 60, 0.5);
 
   --font-display: 'p22-mackinac-pro', 'Lora', Georgia, serif;
   --font-heading: 'p22-mackinac-pro', 'Lora', Georgia, serif;
@@ -123,12 +132,15 @@
   --shadow-warm-deep: rgba(0, 0, 0, 0.4);
   --cover-dim: rgba(15, 20, 32, 0.32);
   /* On the dark ground the original hues are already readable as text. */
+  --forest-text: var(--forest);
   --sage-text: var(--sage);
   --bark-text: var(--bark);
   --coral-text: var(--soft-coral);
   --green-text: var(--gentle-green);
   --on-accent: #0F1420;
   --on-danger: #0F1420;
+  --monitor-text: #E2B768;
+  --concern-text: #EBA398;
 }
 
 [data-theme="dark"] body::before {
@@ -354,7 +366,7 @@ body::before {
 .nopy-rdp.rdp-root {
   --rdp-accent-color: var(--forest);
   --rdp-accent-background-color: color-mix(in srgb, var(--sage) 20%, transparent);
-  --rdp-today-color: var(--amber);
+  --rdp-today-color: var(--bark-text);
   --rdp-day-width: 38px;
   --rdp-day-height: 38px;
   --rdp-day_button-width: 36px;
@@ -370,8 +382,9 @@ body::before {
   font-weight: 600;
 }
 .nopy-rdp .rdp-weekday {
-  color: var(--sage);
+  color: var(--sage-text);
   font-weight: 600;
+  opacity: 1; /* the library fades it, which takes it below a readable contrast */
 }
 .nopy-rdp .rdp-chevron {
   fill: var(--forest);
@@ -386,7 +399,7 @@ body::before {
 }
 .nopy-rdp .rdp-selected .rdp-day_button {
   background: var(--forest);
-  color: var(--parchment);
+  color: var(--on-accent);
   border: 2px solid var(--forest);
 }
 

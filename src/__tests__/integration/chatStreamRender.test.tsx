@@ -177,7 +177,7 @@ describe('Chat stream → DOM rendering', () => {
      * LlmError(CONTEXT_TOO_LARGE) the localServer SSE parser now throws
      * when LM Studio's stream emits an error event mid-response. After
      * the fix:
-     *   (a) The bottom-right notification card shows the actionable copy.
+     *   (a) The notice under the header shows the actionable copy.
      *   (b) The inline assistant message also renders the same copy so
      *       the chat history reflects what happened.
      *   (c) The title-gen sendMessage is NOT called — previously, an

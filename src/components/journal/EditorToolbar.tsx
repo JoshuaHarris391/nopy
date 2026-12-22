@@ -56,7 +56,7 @@ export function EditorToolbar({
         animation: fadeIn ? 'appIn 700ms ease-out 120ms both' : undefined,
       }}
     >
-      <div className="flex items-center gap-4" style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)' }}>
+      <div className="flex items-center gap-4" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
         <span>{wordCount} words</span>
         <span>·</span>
         <span>~{readTime} min read</span>
@@ -82,7 +82,7 @@ export function EditorToolbar({
           >
             <Minus size={11} strokeWidth={2} />
           </button>
-          <span style={{ minWidth: 18, textAlign: 'center', fontSize: 11 }}>
+          <span style={{ minWidth: 18, textAlign: 'center', fontSize: 'var(--text-meta)' }}>
             {TEXT_SIZES[textSizeIndex]}
           </span>
           <button
@@ -135,9 +135,10 @@ export function EditorToolbar({
             borderRadius: 'var(--radius-sm)',
             background: 'transparent',
             border: '1px solid var(--stone)',
-            color: reindexDisabled ? 'var(--stone)' : 'var(--sage)',
+            color: 'var(--sage-text)',
+            opacity: reindexDisabled ? 0.5 : 1,
             fontFamily: 'var(--font-ui)',
-            fontSize: 11,
+            fontSize: 'var(--text-meta)',
             transition: 'all var(--transition-gentle)',
             cursor: reindexDisabled ? 'default' : 'pointer',
           }}
@@ -150,10 +151,10 @@ export function EditorToolbar({
           {reindexing ? 'Indexing' : indexed ? 'Re-index' : 'Index'}
         </button>
         {reindexState === 'error' && (
-          <span style={{ color: 'var(--soft-coral)', fontWeight: 500 }}>Failed</span>
+          <span style={{ color: 'var(--coral-text)', fontWeight: 500 }}>Failed</span>
         )}
         {reindexState === 'done' && (
-          <span style={{ color: 'var(--gentle-green)', fontWeight: 500 }}>Indexed</span>
+          <span style={{ color: 'var(--green-text)', fontWeight: 500 }}>Indexed</span>
         )}
           </>
         )}
@@ -162,7 +163,7 @@ export function EditorToolbar({
         <Button
           variant="primary"
           onClick={onStartSession}
-          style={{ fontSize: 12, padding: '7px 14px' }}
+          style={{ fontSize: 'var(--text-meta)', padding: '7px 14px' }}
         >
           <MessageCircle size={13} strokeWidth={1.8} />
           Start Session

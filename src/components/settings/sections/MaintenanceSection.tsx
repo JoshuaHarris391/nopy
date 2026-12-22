@@ -37,7 +37,7 @@ function JobButton({ job, label, icon, onRun }: JobButtonProps) {
         <Button variant="secondary" disabled aria-describedby={reasonId} style={{ opacity: 0.5, cursor: 'not-allowed' }}>
           {icon}{label}
         </Button>
-        <span id={reasonId} style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)' }}>
+        <span id={reasonId} style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
           Available when the current update finishes.
         </span>
       </div>
@@ -98,8 +98,8 @@ export function MaintenanceSection() {
       {staleCount > 0 && (
         <div style={{ padding: '10px 0' }}>
           <div style={{ marginBottom: 10 }}>
-            <div style={{ fontFamily: 'var(--font-ui)', fontSize: 14, color: 'var(--manuscript)' }}>Re-index un-indexed entries ({staleCount})</div>
-            <div data-testid="unindexed-description" style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)', marginTop: 2 }}>
+            <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--manuscript)' }}>Re-index un-indexed entries ({staleCount})</div>
+            <div data-testid="unindexed-description" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)', marginTop: 2 }}>
               {staleCount === 1 ? '1 entry has' : `${staleCount} entries have`} no usable index record (never indexed, indexed with an older format, or a record that could not be read): {named}. Indexing gives the profile far richer evidence.
             </div>
           </div>
@@ -114,8 +114,8 @@ export function MaintenanceSection() {
 
       <div style={{ padding: '10px 0' }}>
         <div style={{ marginBottom: 10 }}>
-          <div style={{ fontFamily: 'var(--font-ui)', fontSize: 14, color: 'var(--manuscript)' }}>Force Update Index</div>
-          <div style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)', marginTop: 2 }}>
+          <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--manuscript)' }}>Force Update Index</div>
+          <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)', marginTop: 2 }}>
             Reprocess all entries with AI, overwriting existing metadata
           </div>
         </div>

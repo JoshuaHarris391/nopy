@@ -23,7 +23,7 @@ export function LocalStatusIndicator({ status, label }: LocalStatusIndicatorProp
     <div
       role="status"
       aria-label={label}
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--manuscript)' }}
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--manuscript)' }}
     >
       <span
         aria-hidden

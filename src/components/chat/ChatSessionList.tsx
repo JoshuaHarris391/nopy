@@ -88,7 +88,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
       style={{ width: 300, background: 'var(--warm-cream)', borderColor: 'var(--stone)' }}
     >
       <div className="flex items-center justify-between border-b flex-shrink-0" style={{ height: 64, padding: '0 24px', borderColor: 'var(--stone)' }}>
-        <span style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 600, color: 'var(--ink)' }}>
+        <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-ui)', fontWeight: 600, color: 'var(--ink)' }}>
           Sessions
         </span>
         <button
@@ -103,7 +103,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
       </div>
       <div className="flex-1 overflow-y-auto">
         {activeSessions.length === 0 ? (
-          <div className="text-center" style={{ padding: '20px 24px', fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)' }}>
+          <div className="text-center" style={{ padding: '20px 24px', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}>
             No conversations yet
           </div>
         ) : (
@@ -130,7 +130,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
                         onBlur={() => commitRename(session)}
                         onKeyDown={(e) => handleFieldKeyDown(e, session)}
                         style={{
-                          fontFamily: 'var(--font-ui)', fontSize: 14, fontWeight: 500, color: 'var(--ink)',
+                          fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', fontWeight: 500, color: 'var(--ink)',
                           background: 'var(--parchment)', border: '1px solid var(--sage)',
                           borderRadius: 'var(--radius-sm)', padding: '2px 6px', outline: 'none',
                           // Grow outwards by the border and padding, so neither the title nor the rows below move.
@@ -151,7 +151,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
                         className="nopy-focus flex-1 text-left cursor-pointer"
                         style={{ minWidth: 0, padding: '12px 4px 12px 24px', background: 'transparent', border: 'none', outlineOffset: -2 }}
                       >
-                        <span className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 14, fontWeight: 500, color: 'var(--ink)', marginBottom: 2 }}>
+                        <span className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', fontWeight: 500, color: 'var(--ink)', marginBottom: 2 }}>
                           <span className="truncate">{session.title}</span>
                           {generatingTitleId === session.id && (
                             <Loader2 size={12} color="var(--sage)" className="animate-spin" style={{ flexShrink: 0 }} />
@@ -207,7 +207,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
 
 function SessionMeta({ session }: { session: ChatSessionMeta }) {
   return (
-    <span className="block" style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)', marginTop: 2 }}>
+    <span className="block" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)', marginTop: 2 }}>
       {formatDistanceToNow(new Date(session.updatedAt), { addSuffix: true })}
       {session.messageCount > 0 && ` · ${session.messageCount} msgs`}
     </span>

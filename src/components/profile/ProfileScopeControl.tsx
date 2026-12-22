@@ -6,7 +6,7 @@ const DEFAULT_COUNT: Record<'entries' | 'months', number> = { entries: 60, month
 const inputStyle: React.CSSProperties = {
   width: 64, padding: '6px 10px',
   border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
-  fontFamily: 'var(--font-ui)', fontSize: 13,
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)',
   color: 'var(--ink)', background: 'var(--warm-cream)', outline: 'none',
 }
 
@@ -34,7 +34,7 @@ export function ProfileScopeControl({ scope, onChange, disabled }: ProfileScopeC
 
   return (
     <div className="flex items-center" style={{ gap: 8 }}>
-      <label style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)' }} htmlFor="profile-scope-kind">Scope</label>
+      <label style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }} htmlFor="profile-scope-kind">Scope</label>
       <select
         id="profile-scope-kind"
         aria-label="Profile scope"

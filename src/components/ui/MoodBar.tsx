@@ -36,7 +36,7 @@ export function MoodBar({ value, onChange }: MoodBarProps) {
 
   return (
     <div className="flex items-center gap-0" style={{ padding: '12px 0 4px' }}>
-      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--sage)', marginRight: 12, flexShrink: 0 }}>
+      <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)', marginRight: 12, flexShrink: 0 }}>
         Mood
       </span>
       <div className="flex items-center flex-1" style={{ position: 'relative', maxWidth: 320 }}>
@@ -108,7 +108,7 @@ export function MoodBar({ value, onChange }: MoodBarProps) {
         </div>
       </div>
       {value && (
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: getMoodColor(value), marginLeft: 12, flexShrink: 0, fontWeight: 500 }}>
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--manuscript)', marginLeft: 12, flexShrink: 0, fontWeight: 500 }}>
           {value}/10
         </span>
       )}

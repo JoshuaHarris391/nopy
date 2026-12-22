@@ -30,10 +30,10 @@ export function SettingsView() {
           {!privateMode && <MaintenanceSection />}
 
           <div>
-            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: 16, fontWeight: 500, color: 'var(--ink)', marginBottom: 14 }}>
+            <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--text-body)', fontWeight: 500, color: 'var(--ink)', marginBottom: 14 }}>
               About
             </h3>
-            <p style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)', lineHeight: 1.6 }}>
+            <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)', lineHeight: 1.6 }}>
               nopy — shelter for your inner world. An open-source, AI-assisted journaling app. Your journal stays on your device. If you connect a hosted AI provider, the text you talk about or index is sent to it.
             </p>
           </div>

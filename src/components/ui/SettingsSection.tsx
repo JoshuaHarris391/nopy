@@ -12,7 +12,7 @@ export function SettingsSection({ id, title, children }: SettingsSectionProps) {
         id={`${id}-heading`}
         tabIndex={-1}
         className="nopy-focus"
-        style={{ fontFamily: 'var(--font-heading)', fontSize: 16, fontWeight: 500, color: 'var(--ink)', marginBottom: 14, width: 'fit-content', borderRadius: 'var(--radius-sm)' }}
+        style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--text-body)', fontWeight: 500, color: 'var(--ink)', marginBottom: 14, width: 'fit-content', borderRadius: 'var(--radius-sm)' }}
       >
         {title}
       </h3>

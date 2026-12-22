@@ -100,13 +100,13 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
         aria-label="Edit entry date and time"
         onClick={() => setOpen((o) => !o)}
         style={{
-          fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)',
+          fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)',
           background: 'transparent', border: 'none', padding: 0,
           cursor: 'pointer', textAlign: 'left',
           transition: 'color var(--transition-gentle)',
         }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest)')}
-        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage)')}
+        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest-text)')}
+        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage-text)')}
       >
         {format(date, 'd MMMM yyyy · EEEE · h:mm a')}
       </button>
@@ -124,7 +124,7 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
             background: 'var(--parchment)',
             color: 'var(--ink)',
             border: '1px solid var(--stone)',
-            borderRadius: 'var(--radius-md)',
+            borderRadius: 'var(--radius-surface)',
             boxShadow: '0 12px 32px var(--shadow-warm-deep)',
             padding: 12,
             zIndex: 9999,
@@ -147,7 +147,7 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
           >
             <label
               htmlFor="entry-time"
-              style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)' }}
+              style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}
             >
               Time
             </label>
@@ -158,7 +158,7 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
               value={format(date, 'HH:mm')}
               onChange={(e) => commitTime(e.target.value)}
               style={{
-                fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--ink)',
+                fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)',
                 background: 'transparent', border: '1px solid var(--stone)',
                 borderRadius: 'var(--radius-sm)', padding: '4px 8px',
                 colorScheme: 'light dark', outline: 'none',

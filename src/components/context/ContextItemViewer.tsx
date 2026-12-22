@@ -41,17 +41,17 @@ export function ContextItemViewer({ title, markdown, fullPageLabel, control, onO
       onClick={onClose}
     >
       <style>{`
-        .context-markdown h1 { font-family: var(--font-display); font-size: 24px; font-weight: 600; color: var(--ink); margin: 24px 0 14px; line-height: 1.3; }
-        .context-markdown h2 { font-family: var(--font-heading); font-size: 19px; font-weight: 500; color: var(--ink); margin: 22px 0 10px; line-height: 1.4; }
+        .context-markdown h1 { font-family: var(--font-display); font-size: var(--text-h2); font-weight: 600; color: var(--ink); margin: 24px 0 14px; line-height: 1.3; }
+        .context-markdown h2 { font-family: var(--font-heading); font-size: var(--text-title); font-weight: 500; color: var(--ink); margin: 22px 0 10px; line-height: 1.4; }
         .context-markdown h2:first-child { margin-top: 0; }
-        .context-markdown h3 { font-family: var(--font-heading); font-size: 15px; font-weight: 500; color: var(--bark); margin: 18px 0 8px; line-height: 1.4; }
+        .context-markdown h3 { font-family: var(--font-heading); font-size: var(--text-ui); font-weight: 500; color: var(--bark-text); margin: 18px 0 8px; line-height: 1.4; }
         .context-markdown p { margin: 0 0 12px; }
         .context-markdown ul, .context-markdown ol { margin: 0 0 12px; padding-left: 22px; }
         .context-markdown li { margin-bottom: 4px; }
-        .context-markdown blockquote { border-left: 3px solid var(--amber); padding: 8px 16px; margin: 14px 0; color: var(--bark); font-style: italic; background: var(--warm-cream); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+        .context-markdown blockquote { border-left: 3px solid var(--amber); padding: 8px 16px; margin: 14px 0; color: var(--bark-text); font-style: italic; background: var(--warm-cream); border-radius: var(--radius-surface); }
         .context-markdown strong { font-weight: 600; color: var(--ink); }
         .context-markdown hr { border: none; border-top: 1px solid var(--stone); margin: 20px 0; }
-        .context-markdown table { border-collapse: collapse; width: 100%; margin: 0 0 12px; font-size: 13px; }
+        .context-markdown table { border-collapse: collapse; width: 100%; margin: 0 0 12px; font-size: var(--text-label); }
         .context-markdown th, .context-markdown td { border: 1px solid var(--stone); padding: 6px 10px; text-align: left; vertical-align: top; }
         .context-markdown th { background: var(--warm-cream); font-weight: 600; color: var(--ink); }
       `}</style>
@@ -60,13 +60,13 @@ export function ContextItemViewer({ title, markdown, fullPageLabel, control, onO
         style={{
           gap: 14, maxWidth: 680, maxHeight: '85vh',
           background: 'var(--parchment)', border: '1px solid var(--stone)',
-          borderRadius: 'var(--radius-lg)', padding: '24px 28px',
+          borderRadius: 'var(--radius-surface)', padding: '24px 28px',
           boxShadow: '0 12px 40px var(--shadow-warm-deep)',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between" style={{ gap: 16 }}>
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 600, color: 'var(--ink)' }}>
+          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-body)', fontWeight: 600, color: 'var(--ink)' }}>
             {title}
           </h3>
           {control}
@@ -76,7 +76,7 @@ export function ContextItemViewer({ title, markdown, fullPageLabel, control, onO
           className="context-markdown flex-1 overflow-y-auto"
           style={{
             fontFamily: 'var(--font-body)',
-            fontSize: 14.5,
+            fontSize: 'var(--text-ui)',
             lineHeight: 1.7,
             color: 'var(--manuscript)',
           }}
