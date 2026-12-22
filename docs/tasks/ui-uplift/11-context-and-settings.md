@@ -1,0 +1,44 @@
+# 11 What nopy reads, and Settings
+
+**Status:** planned. **Wave 3**, branch `feat/context-and-settings`.
+
+## Problem
+
+Context and the journal both have a "Shelf" and they mean different things. The page speaks in tokens. Settings is 560px wide in a column of its own, so it starts 80px or more to the right of every other page, and it uses four names for updating insights.
+
+## Behaviour
+
+**What nopy reads** (`/context`)
+- That is the page title. A back arrow leads to the companion.
+- One opening sentence: "The companion reads these before it replies, in this order."
+- The two groups are "Reads" and "Not read".
+- The meter leads with words: "Plenty of room", "Getting full", "Too full: some items will be left out". The numbers show on hover, on keyboard focus, and to screen readers.
+- Cards show their size only on hover or focus, as "About 150 tokens".
+- "Journal index" becomes "Recent entries", with "Summaries of your last 30 entries".
+- Everything that works by dragging also works by buttons with names: "Read this", "Stop reading", "Move earlier", "Move later".
+- `wide` frame. Cards line up at 800 × 600.
+- If entries have no insights yet, that card says so and links to `/insights`.
+
+**Settings**
+- `reading` frame. Labels and controls stay on one row down to 800 × 600, and stack below that.
+- Order: Appearance, Private mode, Companion style, Provider, Journal, Insights and profile, About.
+- "Maintenance" becomes "Insights and profile" and holds two things: how a profile is rewritten, with the same words as the Profile page ("Revise", "Start fresh"), and "Rebuild all insights", which says it reads every entry again and asks first.
+- The separate button for entries without insights goes. Insights has it (spec 12).
+- "Journal Index Entries" becomes "Recent entries to read".
+- With no provider, "Insights and profile" stays and says what it needs instead of vanishing.
+- Each provider says in one line where text goes: "Runs on this computer" or "Sends text to OpenAI".
+
+## Files
+
+Owns `components/context/*`, `components/settings/**`, `ui/SettingsRow.tsx`, `ui/SettingsSection.tsx`, `ui/IndexLimitInput.tsx`. Never print or log a key.
+
+## Tests
+
+- Move a note into Reads, earlier, and out again using only the keyboard. The order in the prompt follows.
+- Fill the meter past its limit: the words say what will be left out.
+- Rebuild asks first. Cancel runs nothing.
+- With no provider, Insights and profile explains itself and links to the provider section.
+
+## Done when
+
+No page says "tok", "inject" or "Shelf" outside the journal, and Settings lines up with the rest.

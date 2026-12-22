@@ -1,0 +1,93 @@
+# UI uplift: plan
+
+**Status:** in progress on the `ui-uplift` branch, started 23 December 2026 from v0.11.2. Nothing here reaches `main` without a separate decision.
+
+## Why
+
+A review of v0.11.1 found that nopy feels right and gets in the way in three places: it can lose words, its layout shifts from page to page, and it asks for several steps before the first word. This work fixes those without changing the look. The paper, the serif, the book shelf and the open page all stay.
+
+The review ran in a browser with a simulated file system. It did not cover the packaged Mac app, real AI replies, or a screen reader.
+
+## What was decided
+
+| Question | Decision |
+|---|---|
+| Reopen the last journal at launch? | Yes, when there is exactly one recent journal. The launcher stays for everyone else. |
+| Should insights update by themselves? | No. Updating stays a button the writer presses. |
+| Regroup the sidebar? | Yes: Write, Talk, Look back. |
+| Sharp or rounded cards? | Sharp, as DESIGN.MD asks, through one token (`--radius-surface`) so it can be reversed in one line. |
+| The leaf game? | Off the empty Profile page. It stays for the wait while a profile is written. |
+
+## Three passes
+
+1. **Protect the writing.** Done when no way out of an entry loses a word.
+2. **Settle the layout.** Done when every page holds together at 800 × 600.
+3. **Shorten the path.** Done when a new person can say what each page is for.
+
+## Work packages
+
+Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages in the same wave own different files, so they can be built side by side.
+
+| Wave | Spec | Branch | Pass |
+|---|---|---|---|
+| 1 | [01 Keep every word](01-keep-every-word.md) | `feat/keep-every-word` | 1 |
+| 1 | [02 Ask before losing](02-ask-before-losing.md) | `feat/ask-before-losing` | 1 |
+| 1 | [03 Honest status](03-honest-status.md) | `feat/honest-status` | 1 |
+| 1 | [04 Page frame](04-page-frame.md) | `feat/page-frame` | 2 |
+| 2 | [05 Type and contrast](05-type-and-contrast.md) | `feat/type-and-contrast` | 2 |
+| 2 | [06 Insight freshness](06-insight-freshness.md) | `feat/insight-freshness` | 1 |
+| 2 | [07 Conversation links](07-conversation-links.md) | `feat/conversation-links` | 3 |
+| 3 | [08 Journal list and cards](08-journal-list.md) | `feat/journal-list` | 2, 3 |
+| 3 | [09 Quiet editor](09-quiet-editor.md) | `feat/quiet-editor` | 3 |
+| 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 |
+| 3 | [11 What nopy reads, and Settings](11-context-and-settings.md) | `feat/context-and-settings` | 2, 3 |
+| 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 |
+| 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch` | 3 |
+| 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs` | all |
+
+## Shared contracts
+
+Packages rely on these across branches. Changing one means updating this table and every spec that names it.
+
+| Contract | Defined by | Used by |
+|---|---|---|
+| `entryTitle(entry)` in `src/utils/entryTitle.ts`: the title, or the entry's date when it has none | 01 | all lists, chat, prompts |
+| Settings anchors: `/settings#appearance`, `#private-mode`, `#companion-style`, `#provider`, `#journal`, `#insights` | 03 | 10, 11, 12, 13 |
+| `<MainHeader width>` and `<PageBody width>` with `"reading"` (720px) or `"wide"` (1000px) | 04 | 08 to 12 |
+| Text tokens `--sage-text`, `--bark-text`, `--coral-text`, `--green-text`, `--on-accent`, `--on-danger` | 04 | everything after |
+| Size tokens `--text-meta` 12, `--text-label` 13, `--text-ui` 14, `--text-body` 18, `--text-title` 20, `--text-h2` 24, `--text-h1` 32, `--text-display` 44 | 04 | everything after |
+| `--radius-surface: 0px` for cards, panels and dialogs | 04 | everything after |
+| `isInsightOutdated(entry)` and `needsInsight(entry)` in `services/entryRecords.ts` | 06 | 08, 09, 11, 12 |
+| `conversationForEntry(sessions, entryId)` and `openConversationForEntry(entry)` | 07 | 09, 10 |
+| Opening the companion from an entry: `navigate('/chat', { state: { talkAbout: entryId } })` | 07 | 09, 10 |
+| The list view lives at `/journal/list`; `/index` redirects to it | 08 | 09, 11, 12, 13 |
+
+## One name for each thing
+
+| Use | Instead of |
+|---|---|
+| Shelf (the journal's years only) | Shelf in Context |
+| All entries | Index, when it means the list |
+| Update insights (Insights page); Rebuild all insights (Settings) | Index, Re-index, Update Index, Re-index Un-indexed, Force Update Index |
+| Conversation | Chat, Session |
+| Companion (the area) | Chat, in the sidebar |
+| What nopy reads | Context, Shelf |
+| Talk it through | Start Session |
+| Entries to include | Scope |
+| Revise, Start fresh | Build: Incremental, Full |
+| Plenty of room, with the number on hover | ~150 tok |
+
+These are names on screen. File names, store names and fields in the journal's own files keep the words they have, so existing journals keep working.
+
+## Working agreement
+
+- Branch from the current `ui-uplift`. Commit in Conventional Commits style.
+- For a bug, commit the failing test first and the fix after it.
+- Tests follow what a person does: clear input, clear result, and a docstring a new developer can read alone. Prefer a few journeys over a matrix of edge cases.
+- Keep to the files a spec owns. If something outside them is wrong, write it down in the hand-over rather than fixing it.
+- Before merging: `npx vitest run` with `NODE_OPTIONS=--no-experimental-webstorage`, `npx tsc -b --noEmit`, `npx eslint src`, and a look at the page at 1200 × 800 and 800 × 600 in both themes.
+- Architecture docs change in the same commit as the behaviour they describe.
+
+## Out of scope
+
+Automatic insight updates, new AI features, a mobile app, and changes to what the indexer extracts.
