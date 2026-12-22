@@ -33,7 +33,7 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
         style={{
           background: 'var(--parchment)',
           border: '1px solid var(--stone)',
-          borderRadius: 'var(--radius-md)',
+          borderRadius: 'var(--radius-surface)',
           padding: '22px 26px',
           transition: 'all var(--transition-gentle)',
           boxShadow: '0 2px 8px var(--shadow-warm)',
@@ -70,7 +70,7 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
         {/* Mood dot + date */}
         <div className="flex items-center gap-2.5" style={{ marginBottom: 7 }}>
           <MoodDot mood={entry.mood} />
-          <span style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)', fontWeight: 500 }}>
+          <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)', fontWeight: 500 }}>
             {format(date, 'd MMMM yyyy')}
           </span>
         </div>
@@ -80,7 +80,7 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
           <div
             style={{
               fontFamily: 'var(--font-heading)',
-              fontSize: 16.5,
+              fontSize: 'var(--text-body)',
               fontWeight: 500,
               color: 'var(--ink)',
               marginBottom: 6,
@@ -96,7 +96,7 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
         <div
           style={{
             fontFamily: 'var(--font-body)',
-            fontSize: 14,
+            fontSize: 'var(--text-ui)',
             color: 'var(--manuscript)',
             lineHeight: 1.65,
             display: '-webkit-box',
@@ -118,12 +118,12 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
                 key={tag}
                 style={{
                   fontFamily: 'var(--font-ui)',
-                  fontSize: 12,
+                  fontSize: 'var(--text-meta)',
                   padding: '2px 8px',
                   background: 'var(--warm-cream)',
                   border: '1px solid var(--stone)',
                   borderRadius: 10,
-                  color: 'var(--bark)',
+                  color: 'var(--bark-text)',
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -141,11 +141,11 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
             borderTop: '1px solid rgba(212, 201, 184, 0.4)',
           }}
         >
-          <span className="flex items-center gap-1" style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--sage)' }}>
+          <span className="flex items-center gap-1" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
             <BookOpen size={12} strokeWidth={1.8} />
             {wordCount} words
           </span>
-          <span className="flex items-center gap-1" style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--sage)' }}>
+          <span className="flex items-center gap-1" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
             <Clock size={12} strokeWidth={1.8} />
             {format(date, 'h:mm a')}
           </span>

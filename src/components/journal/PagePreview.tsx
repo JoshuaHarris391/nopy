@@ -31,7 +31,7 @@ export function PagePreview({ entry, textSizeIndex }: PagePreviewProps) {
           value={entry.title}
           placeholder="What's on your mind today?"
           style={{
-            fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 700,
+            fontFamily: 'var(--font-display)', fontSize: 'var(--text-h1)', fontWeight: 700,
             color: 'var(--ink)', border: 'none', background: 'transparent',
             width: '100%', outline: 'none', letterSpacing: '-0.015em',
             padding: '0 0 8px', borderBottom: '2px solid transparent',

@@ -383,13 +383,13 @@ export function EntryEditor() {
     <div className="flex-1 flex flex-col min-h-0">
       <MainHeader title={isNew ? 'New Entry' : 'Edit Entry'} back={{ label: backLabel, onBack: handleClose }}>
         {saving && (
-          <div className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)' }}>
+          <div className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
             <Loader2 size={14} strokeWidth={2} className="animate-spin" />
             Saving
           </div>
         )}
         {justSaved && !saving && (
-          <div className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--gentle-green)' }}>
+          <div className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--green-text)' }}>
             <Check size={14} strokeWidth={2} />
             Saved
           </div>
@@ -451,7 +451,7 @@ export function EntryEditor() {
             padding: '10px 44px',
             background: 'color-mix(in srgb, var(--soft-coral) 12%, var(--parchment))',
             borderBottom: '1px solid color-mix(in srgb, var(--soft-coral) 30%, var(--stone))',
-            fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--soft-coral)',
+            fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--coral-text)',
           }}
         >
           <span>{lastError}</span>
@@ -459,8 +459,8 @@ export function EntryEditor() {
             onClick={clearLastError}
             className="cursor-pointer"
             style={{
-              background: 'none', border: 'none', color: 'var(--soft-coral)',
-              fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 500,
+              background: 'none', border: 'none', color: 'var(--coral-text)',
+              fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500,
               textDecoration: 'underline', padding: '2px 8px',
             }}
           >
@@ -489,7 +489,7 @@ export function EntryEditor() {
             onChange={(e) => edit({ title: e.target.value })}
             placeholder="What's on your mind today?"
             style={{
-              fontFamily: 'var(--font-display)', fontSize: 32, fontWeight: 700,
+              fontFamily: 'var(--font-display)', fontSize: 'var(--text-h1)', fontWeight: 700,
               color: 'var(--ink)', border: 'none', background: 'transparent',
               width: '100%', outline: 'none', letterSpacing: '-0.015em',
               padding: '0 0 8px', borderBottom: '2px solid transparent',
