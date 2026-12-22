@@ -9,10 +9,11 @@ import { TherapySection } from './sections/TherapySection'
 import { ApiSection } from './sections/ApiSection'
 import { DataPrivacySection } from './sections/DataPrivacySection'
 import { MaintenanceSection } from './sections/MaintenanceSection'
+import { InsightsPausedSection } from './sections/InsightsPausedSection'
 import { useSettingsStore } from '../../stores/settingsStore'
 
 export function SettingsView() {
-  // Private mode hides every AI-related section; the toggle itself always shows.
+  // Private mode hides every control for AI; the toggle itself always shows.
   const privateMode = useSettingsStore((s) => s.privateMode)
   const scrollRef = useRef<HTMLDivElement>(null)
   const { onScroll } = useRememberedScroll(scrollRef)
@@ -27,7 +28,7 @@ export function SettingsView() {
         {!privateMode && <TherapySection />}
         {!privateMode && <ApiSection />}
         <DataPrivacySection />
-        {!privateMode && <MaintenanceSection />}
+        {privateMode ? <InsightsPausedSection /> : <MaintenanceSection />}
 
         <div>
           <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--text-body)', fontWeight: 500, color: 'var(--ink)', marginBottom: 14 }}>
