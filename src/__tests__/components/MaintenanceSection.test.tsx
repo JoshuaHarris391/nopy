@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 
 const idbStore = new Map<unknown, unknown>()
 vi.mock('idb-keyval', () => ({
@@ -72,5 +72,51 @@ describe('Settings: re-index un-indexed entries', () => {
     render(<MaintenanceSection />)
     expect(screen.queryByText(/Re-index un-indexed entries/)).toBeNull()
     expect(screen.getByRole('button', { name: /Force Update Index/ })).toBeInTheDocument()
+  })
+})
+
+describe('Settings: one maintenance job at a time', () => {
+  beforeEach(() => {
+    useSettingsStore.setState({ apiKey: 'sk-test', provider: 'anthropic', privateMode: false })
+    useIndexingStore.setState({ state: 'idle', result: null, error: null })
+    useJournalStore.setState({
+      entries: [makeEntry({ id: 'new', title: 'Fresh page', indexed: false, insight: null, indexVersion: 0 })],
+      loaded: true,
+    })
+  })
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('shows progress and the result only on the button that was pressed', async () => {
+    /**
+     * Both buttons start work through one shared indexing run, and both used
+     * to show "Processing..." whichever was pressed. The writer could not tell
+     * whether they had started the small job or the one that redoes, and pays
+     * for, every entry.
+     * Input: press "Force Update Index", look while it runs, let it finish.
+     * Expected: that button alone reports progress. The other cannot be
+     * pressed and says why. At the end the result appears once and both
+     * buttons work again.
+     */
+    let finish = () => {}
+    const processEntries = vi.fn(() => new Promise<{ attempted: number; indexed: number; failed: [] }>((resolve) => {
+      finish = () => resolve({ attempted: 1, indexed: 1, failed: [] })
+    }))
+    useJournalStore.setState({ processEntries })
+    render(<MaintenanceSection />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Force Update Index/ }))
+
+    expect(screen.getAllByText('Processing...')).toHaveLength(1)
+    const other = screen.getByRole('button', { name: /Re-index Un-indexed/ })
+    expect(other).toBeDisabled()
+    expect(other).toHaveAccessibleDescription('Available when the current update finishes.')
+
+    await act(async () => finish())
+
+    expect(screen.getAllByText('1 entry indexed')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: /Force Update Index/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Re-index Un-indexed/ })).toBeEnabled()
   })
 })
