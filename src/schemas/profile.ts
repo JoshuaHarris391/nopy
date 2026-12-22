@@ -1,5 +1,9 @@
 import { z } from 'zod'
 
+// zod normally builds its validators with eval, which the app's content
+// security policy forbids. Must run before the first schema below.
+z.config({ jitless: true })
+
 export const ThemeInsightSchema = z.object({
   theme: z.string(),
   frequency: z.number().min(1).max(10),
