@@ -1,8 +1,11 @@
 import { useState, useEffect } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
+import { useShallow } from 'zustand/react/shallow'
 import { BookOpen, MessageCircle, Layers, Target, List, BarChart3, Settings, ChevronsLeft, ChevronsRight, Lock } from 'lucide-react'
-import { useSettingsStore } from '../../stores/settingsStore'
+import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
 import { ROOT_STATE } from '../../stores/navigationStore'
+import { isLlmConfigured } from '../../services/llm'
+import type { LlmProvider } from '../../types/settings'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import nopyLogo from '../../assets/nopy_logo_v2_detail.png'
 import nopyLogoDark from '../../assets/nopy_logo_v2_detail_white.png'
@@ -22,7 +25,6 @@ export function Sidebar() {
   const collapsed = useSettingsStore((s) => s.sidebarCollapsed)
   const toggleSidebar = useSettingsStore((s) => s.toggleSidebar)
   const setSidebarCollapsed = useSettingsStore((s) => s.setSidebarCollapsed)
-  const apiKey = useSettingsStore((s) => s.apiKey)
   const privateMode = useSettingsStore((s) => s.privateMode)
   const theme = useSettingsStore((s) => s.theme)
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
@@ -174,7 +176,7 @@ export function Sidebar() {
             {privateMode && (
               <Lock size={12} strokeWidth={1.8} aria-label="Private mode on" style={{ color: 'var(--forest)' }} />
             )}
-            <SettingsCogButton reducedMotion={reducedMotion} />
+            <SettingsCogButton reducedMotion={reducedMotion} folded />
             <button
               onClick={toggleSidebar}
               aria-label="Expand sidebar"
@@ -207,34 +209,7 @@ export function Sidebar() {
                   flexShrink: 0,
                 }}
               />
-              <div
-                className="flex items-center"
-                style={{
-                  gap: 6,
-                  fontFamily: 'var(--font-ui)',
-                  fontSize: 13,
-                  color: 'var(--sage)',
-                }}
-              >
-                {privateMode ? (
-                  <>
-                    <Lock size={12} strokeWidth={1.8} style={{ color: 'var(--forest)' }} />
-                    <span>Private</span>
-                  </>
-                ) : (
-                  <>
-                    <div
-                      style={{
-                        width: 6,
-                        height: 6,
-                        borderRadius: '50%',
-                        background: apiKey ? 'var(--gentle-green)' : 'var(--soft-coral)',
-                      }}
-                    />
-                    <span>{apiKey ? 'Connected' : 'No API key'}</span>
-                  </>
-                )}
-              </div>
+              <StatusLink reducedMotion={reducedMotion} />
             </div>
             <button
               onClick={toggleSidebar}
@@ -317,13 +292,33 @@ function NavItem({
   )
 }
 
-function SettingsCogButton({ reducedMotion }: { reducedMotion: boolean }) {
+/** The provider as the status line names it: what is set up, not a claim that it answers. */
+const PROVIDER_NAMES: Record<LlmProvider, string> = {
+  anthropic: 'Anthropic',
+  openai: 'OpenAI',
+  venice: 'Venice',
+  local: 'Local model',
+}
+
+/** What the companion runs on, in a word or two, for the status line and its folded stand-in. */
+function useCompanionStatus() {
+  const llmConfig = useSettingsStore(useShallow(selectLlmConfig))
+  const privateMode = useSettingsStore((s) => s.privateMode)
+  const ready = isLlmConfigured(llmConfig)
+  const status = privateMode ? 'Private' : ready ? PROVIDER_NAMES[llmConfig.provider] : 'Companion not set up'
+  return { status, ready, privateMode }
+}
+
+/** Folded, there is no room for the status line, so the icon's tooltip carries its words. */
+function SettingsCogButton({ reducedMotion, folded = false }: { reducedMotion: boolean; folded?: boolean }) {
+  const { status } = useCompanionStatus()
   const [hovered, setHovered] = useState(false)
   return (
     <NavLink
       to="/settings"
       state={ROOT_STATE}
       aria-label="Settings"
+      title={folded ? `Settings: ${status}` : undefined}
       className="flex items-center justify-center no-underline cursor-pointer"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -338,5 +333,46 @@ function SettingsCogButton({ reducedMotion }: { reducedMotion: boolean }) {
     >
       <Settings size={16} strokeWidth={1.5} />
     </NavLink>
+  )
+}
+
+/** The status line, linking to the settings that change what it says. */
+function StatusLink({ reducedMotion }: { reducedMotion: boolean }) {
+  const { status, ready, privateMode } = useCompanionStatus()
+  const [hovered, setHovered] = useState(false)
+  return (
+    <Link
+      to={privateMode ? '/settings#private-mode' : '/settings#provider'}
+      state={ROOT_STATE}
+      aria-label={`${status}, ${privateMode ? 'private mode settings' : 'AI provider settings'}`}
+      className="nopy-focus flex items-center no-underline cursor-pointer"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        gap: 6,
+        minHeight: 28,
+        borderRadius: 'var(--radius-sm)',
+        fontFamily: 'var(--font-ui)',
+        fontSize: 13,
+        lineHeight: 1.25,
+        color: hovered ? 'var(--forest)' : 'var(--sage)',
+        transition: reducedMotion ? 'none' : 'color 200ms ease-out',
+      }}
+    >
+      {privateMode ? (
+        <Lock size={12} strokeWidth={1.8} style={{ color: 'var(--forest)', flexShrink: 0 }} />
+      ) : (
+        <span
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: '50%',
+            background: ready ? 'var(--gentle-green)' : 'var(--soft-coral)',
+            flexShrink: 0,
+          }}
+        />
+      )}
+      <span>{status}</span>
+    </Link>
   )
 }

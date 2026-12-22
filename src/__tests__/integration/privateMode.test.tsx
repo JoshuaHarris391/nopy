@@ -98,11 +98,11 @@ describe('Private mode: navigation', () => {
   it('the sidebar keeps only Journal and the settings cog, and shows a Private badge', () => {
     /**
      * The "Understand" half of the sidebar (Chat, Context, Profile, Insights, Index) is
-     * exactly what private mode removes. The footer's API connection status is
+     * exactly what private mode removes. The footer's provider status is
      * also LLM information, so it is replaced by a small "Private" marker.
      *
      * Input: render the expanded sidebar with private mode off, then on.
-     * Expected: five links and "Companion not set up" first; then only the Journal link,
+     * Expected: six links and "Companion not set up" first; then only the Journal link,
      * no "Understand" label, the Settings cog still there, and "Private".
      */
     render(
