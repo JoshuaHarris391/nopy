@@ -355,7 +355,7 @@ Chat sessions are persisted to `{journalPath}/chat.ndjson` so conversations surv
 
 Each non-empty line is one `ChatSession` (after `stripForDisk` filtering). The loader parses line-by-line and skips malformed lines with a warning, so a single corrupt session cannot lose every other one. Skipped lines are remembered and written back unchanged by every save, so they stay recoverable by hand. Writes still rewrite the whole file — this is one-session-per-line for **read tolerance**, not append-only. An empty session list writes a zero-byte file (preserving "user deleted everything" intent on next load).
 
-`entryContext` (the full journal entry text) is **not** stored. Instead, `entryId` names the linked entry and `entryContextRef` holds its filename. This keeps the file small and avoids stale duplicates — the entry content is already on disk as a `.md` file. The exception is an entry that has been deleted: its conversations are marked `entryDeleted` and their copy is written, because no other copy is left.
+`entryContext` (the full journal entry text) is **not** stored. Instead, `entryId` names the linked entry and `entryContextRef` holds its filename. This keeps the file small and avoids stale duplicates — the entry content is already on disk as a `.md` file.
 
 ### Migration from legacy `chat.json`
 
@@ -389,15 +389,11 @@ A conversation is linked to its entry by `entryId`, which survives a new title o
 
 **Matching older conversations.** `loadSessionList()` matches every conversation without the field: by `entryContextRef` against the entries' file names, then by title when exactly one entry has it. The title comes from the saved copy, or from the first message (`Let's talk about "…"`) when the file held no copy. The result, `null` included, is saved, so each conversation is matched once. Because `null` is final, nothing is recorded until entries are loaded and there is at least one. If the conversation list loads first, `chatStore` matches when the entries arrive.
 
-**The entry's text.** `refreshEntryContext()` runs when a conversation is opened from its entry and before every request. It uses the first of these that exists:
-
-1. the entry in the journal, found by `entryId`
-2. the conversation's own copy, `entryContext`
-3. the `.md` file named by `entryContextRef`, unless its frontmatter `id` shows it is now a different entry
+**The entry's text.** `refreshEntryContext()` runs when a conversation is opened from its entry and before every request. A linked conversation uses the entry in the journal, found by `entryId`, or nothing when the entry is gone. A conversation that was never matched to an entry uses its own copy, `entryContext`, or else the `.md` file named by `entryContextRef`.
 
 The text goes into the system prompt as the "Current Session Focus". An edit to the entry therefore changes the prompt, and costs one uncached request; without an edit it stays the same and the provider's prompt cache still applies.
 
-**Deleting an entry** leaves its conversations. `chatStore` sees the entry leave `journalStore` and stores its last text with them.
+**Deleting an entry** leaves its conversations, with their messages, and takes its text out of them. `chatStore` sees the entry leave `journalStore` and clears `entryContext` and `entryContextRef`, loading the conversation list first if the companion has not been opened yet. `entryId` stays, so an entry whose file is put back finds its conversation again. What the writer or the companion quoted in a message is part of the conversation and stays until the conversation is deleted.
 
 ### Journal switching
 

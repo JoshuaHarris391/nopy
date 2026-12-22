@@ -77,7 +77,7 @@ The `ChatSession` vs `ChatSessionMeta` split is intentional — it keeps the sid
 - **`startConversation()`** — the "+" button. Reopens an empty conversation that has no entry, if there is one.
 - **`refreshEntryContext(id)`** — brings the copy of the entry up to date. `useChatSend` calls it before every request.
 
-`chatStore` subscribes to `journalStore` for two things: matching older conversations once entries have loaded, and keeping the last text of an entry that is deleted. See [`data-pipeline.md`](data-pipeline.md#conversations-and-their-entries).
+`chatStore` subscribes to `journalStore` for two things: matching older conversations once entries have loaded, and taking the text of a deleted entry out of its conversations. See [`data-pipeline.md`](data-pipeline.md#conversations-and-their-entries).
 
 To open the companion on an entry, a page saves it and calls `navigate('/chat', { state: { talkAbout: entryId } })`. `ChatView` does the rest.
 

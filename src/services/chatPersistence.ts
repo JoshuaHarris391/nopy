@@ -14,8 +14,6 @@ function stripForDisk(session: ChatSession): Record<string, unknown> {
   const { entryContext, ...rest } = session
   return {
     ...rest,
-    // The entry's own file holds the text, unless the entry is gone.
-    ...(session.entryDeleted ? { entryContext } : {}),
     entryContextRef: session.entryContextRef ?? (entryContext ? undefined : null),
     messages: session.messages.map((msg) => { const { streaming, ...rest } = msg; void streaming; return rest }),
   }
