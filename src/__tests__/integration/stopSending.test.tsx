@@ -139,3 +139,34 @@ describe('Turning on private mode while nopy is working', () => {
     expect(useJournalStore.getState().entries).toEqual(before)
   })
 })
+
+describe('Writing a profile without staying on its page', () => {
+  it('writes one profile at a time, and can be stopped and started again from anywhere', async () => {
+    /**
+     * A profile takes minutes, so the run belongs to the app and not to the
+     * Profile page: it carries on when the page is left, and other pages can
+     * stop it. Two runs at once would cost twice as much and race to save.
+     * Input: start a profile twice; stop it; start again straight away and
+     * answer both requests.
+     * Expected: the second start sends nothing. After the stop the finished
+     * profile is still in use. The last run is saved and takes its place.
+     */
+    const first = startProfile()
+    void startProfile()
+    await waitFor(() => expect(requests).toHaveLength(1))
+    await settle()
+    expect(requests).toHaveLength(1)
+
+    useProfileStore.getState().stopGenerating()
+    await first
+    expect(useProfileStore.getState().profile).toEqual(finished)
+
+    const again = startProfile()
+    await waitFor(() => expect(requests).toHaveLength(2))
+    requests[1].answer(newSummary)
+    await waitFor(() => expect(requests).toHaveLength(3))
+    requests[2].answer('# New')
+    await again
+    expect(useProfileStore.getState().profile).toMatchObject({ summary: 'A new summary.', fullProfile: '# New' })
+  })
+})

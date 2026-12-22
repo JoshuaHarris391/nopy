@@ -37,6 +37,11 @@ const SELECTED_KEY = 'nopy-profile'
 const HISTORY_KEY = 'nopy-profile-history'
 const versionKey = (id: string) => `nopy-profile-version:${id}`
 
+/** The run in progress. Kept here, not on the Profile page, so it can be stopped from anywhere. */
+let controller: AbortController | null = null
+/** Clears the last run's closing words from the screen a moment after it ends. */
+let settleTimer: ReturnType<typeof setTimeout> | null = null
+
 /** Profiles saved before versioning have no id; give them a stable one. */
 function ensureIdentity(profile: PsychologicalProfile): PsychologicalProfile {
   if (profile.id) return profile
@@ -80,11 +85,10 @@ interface ProfileState {
   selectVersion: (id: string) => Promise<void>
   /** Refuses the selected version; returns whether anything was deleted. */
   deleteVersion: (id: string) => Promise<boolean>
-  generateProfile: (
-    entries: JournalEntry[],
-    config: LlmConfig,
-    signal?: AbortSignal,
-  ) => Promise<void>
+  /** Write a new profile. Does nothing while one is already being written. */
+  generateProfile: (entries: JournalEntry[], config: LlmConfig) => Promise<void>
+  /** End the run in progress, if any. Nothing more is sent and nothing half-written is saved. */
+  stopGenerating: () => void
   clear: () => Promise<void>
 }
 
@@ -213,10 +217,20 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
     return true
   },
 
-  generateProfile: async (allEntries, config, signal) => {
+  stopGenerating: () => {
+    controller?.abort()
+  },
+
+  generateProfile: async (allEntries, config) => {
     // Private mode: profile generation would index and summarise the journal
     // with an LLM, so it is a no-op until the user switches private mode off.
-    if (useSettingsStore.getState().privateMode) return
+    if (useSettingsStore.getState().privateMode || controller) return
+    controller = new AbortController()
+    const { signal } = controller
+    const stopIfAsked = () => {
+      if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
+    }
+    if (settleTimer) { clearTimeout(settleTimer); settleTimer = null }
     const setPhase = (phase: string) => setState({ phase })
     const setProgress = (current: number, total: number, title: string) => setState({ progress: { current, total, title } })
     setState({ generating: true, phase: '', progress: { current: 0, total: 0, title: '' } })
@@ -271,6 +285,9 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
     const stepNum = (id: string) => steps.indexOf(id) + 1
 
     try {
+    // Looking up the model names above takes a request of its own.
+    stopIfAsked()
+
     // Index unprocessed entries (inside the scope) via the lightweight model
     if (unindexed.length > 0) {
       const s = stepNum('index')
@@ -285,7 +302,7 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
       console.log(`[profileStore] Step ${s}/${totalSteps}: indexed`, run.indexed, '| failed', run.failed.length)
     }
 
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+    stopIfAsked()
 
     // Compute local stats
     const sStats = stepNum('stats')
@@ -294,7 +311,7 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
     const localStats = computeLocalStats(entries)
     console.log(`[profileStore] Step ${sStats}/${totalSteps}: localStats — averageMood`, localStats.averageMood, '| streak', localStats.journalingStreak)
 
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+    stopIfAsked()
 
     // Deterministic rollups over the scoped journal; both LLM steps read it.
     const corpusReport = buildCorpusReport(entries)
@@ -324,7 +341,7 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
     })
     console.log(`[profileStore] Step ${sSummary}/${totalSteps}: summary profile generated`)
 
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+    stopIfAsked()
 
     // Generate (or revise) the full psychological profile via the main model
     // (streaming). Reads index records only — never raw journal text. A
@@ -357,13 +374,13 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
         analyzedEntryIds = selection.isRevision ? [...new Set([...analyzedEntryIds, ...sentIds])] : sentIds
         console.log(`[profileStore] Step ${sFull}/${totalSteps}: full profile ${selection.isRevision ? 'revised' : 'generated'}`, fullProfile?.length ?? 0, 'chars')
       } catch (e) {
-        if (e instanceof DOMException && e.name === 'AbortError') throw e
+        stopIfAsked()
         console.error(`[profileStore] Step ${sFull}/${totalSteps}: full profile generation failed —`, e)
         setPhase(`Step ${sFull}/${totalSteps} — Full profile generation failed, continuing...`)
       }
     }
 
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+    stopIfAsked()
 
     // Keep the result as a new version and select it
     const sSave = stepNum('save')
@@ -389,8 +406,10 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
     console.log('[profileStore] generateProfile: complete | version', profile.id, '| entriesAnalyzed', profile.entriesAnalyzed, '| themes', profile.themes.length)
     setPhase('Profile generated successfully')
     } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') {
-        console.log('[profileStore] generateProfile: aborted by user')
+      // A provider reports a cancelled request as an ordinary failure, so the
+      // signal, not the error, says whether this was asked for.
+      if (signal.aborted) {
+        console.log('[profileStore] generateProfile: stopped')
         setState({ phase: 'Cancelled' })
       } else {
         console.error('[profileStore] generateProfile: failed —', e)
@@ -406,11 +425,14 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
         })
       }
     } finally {
-      setTimeout(() => setState({ generating: false, phase: '' }), 2000)
+      controller = null
+      settleTimer = setTimeout(() => { setState({ generating: false, phase: '' }); settleTimer = null }, 2000)
     }
   },
 
   clear: async () => {
+    // A run belongs to the journal being left, and must not save into the next.
+    getState().stopGenerating()
     const { versions } = getState()
     setState({ profile: null, versions: [], loaded: false })
     for (const v of versions) await del(versionKey(v.id))

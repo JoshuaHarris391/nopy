@@ -101,7 +101,7 @@ describe('Private mode blocks the LLM at the store level', () => {
 
     expect(processAllEntriesMock).toHaveBeenCalledTimes(1)
     expect(processEntryMock).toHaveBeenCalledTimes(1)
-    expect(processEntryMock).toHaveBeenCalledWith(expect.objectContaining({ id: 'e1' }), config, undefined, expect.objectContaining({ statedMood: null }))
+    expect(processEntryMock).toHaveBeenCalledWith(expect.objectContaining({ id: 'e1' }), config, expect.any(AbortSignal), expect.objectContaining({ statedMood: null }))
     expect(useJournalStore.getState().entries[0].indexed).toBe(true)
   })
 })

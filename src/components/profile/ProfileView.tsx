@@ -36,7 +36,6 @@ export function ProfileView() {
   const setBuildMode = useSettingsStore((s) => s.setProfileGenerationMode)
   const ready = isLlmConfigured(llmConfig)
   const [showFullProfile, setShowFullProfile] = useState(false)
-  const abortRef = useRef<AbortController | null>(null)
   const [profileHovered, setProfileHovered] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const { onScroll } = useRememberedScroll(scrollRef, loaded && journalLoaded)
@@ -52,15 +51,11 @@ export function ProfileView() {
   const handleGenerateProfile = () => {
     if (!ready) return
     if (generating) {
-      abortRef.current?.abort()
+      useProfileStore.getState().stopGenerating()
       return
     }
-    const controller = new AbortController()
-    abortRef.current = controller
     const entries = useJournalStore.getState().entries
-    useProfileStore.getState().generateProfile(entries, llmConfig, controller.signal).finally(() => {
-      abortRef.current = null
-    })
+    void useProfileStore.getState().generateProfile(entries, llmConfig)
   }
 
   return (

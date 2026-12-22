@@ -56,7 +56,8 @@ Key actions:
 
 - **`loadProfile()`** — reads from IndexedDB on app mount.
 - **`setProfile(profile)`** — writes to IndexedDB and disk.
-- **`generateProfile(entries, apiKey, signal)`** — runs the five-phase pipeline. See `docs/architecture/llm-pipeline.md`.
+- **`generateProfile(entries, config)`** — runs the pipeline, one run at a time. See `docs/architecture/llm-pipeline.md`.
+- **`stopGenerating()`** — ends the run in progress from any page. Nothing half-written is saved.
 - **`clear()`** — empties the profile and deletes the IndexedDB cache.
 
 ### `chatStore`

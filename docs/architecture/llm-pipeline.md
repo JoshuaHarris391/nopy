@@ -170,7 +170,7 @@ Orchestrated by `profileStore.generateProfile()` (`src/stores/profileStore.ts`).
 5. **Full profile** — `generateFullProfile()` (main): the corpus report plus **standard** records (summary, people, quotes, focal chain, realisations, prediction, safety, observations) for the recent window (last 90 days or newest 60 entries) and digests for the rest, fitted to the main model's window; oldest records are omitted first and the prompt says how many. In **incremental** mode (the default setting) the selected prior profile is sent too and the model revises it with only the records it has not seen; a scope change forces a full write. The evidence rules in `src/services/prompts/fullProfile.ts` tell the analyst how to weigh each field: the writer's mood is primary, quotes are the only verbatim material, observations are leads to confirm by convergence, safety flags are never averaged away.
 6. **Persist** — the result becomes a new **version** (`id`, `createdAt`, `scope`, `basedOn`, `isRevision`). Every version is kept; the newest is selected automatically, and the selected version is what Context and Chat inject. See [`data-pipeline.md`](./data-pipeline.md#profile-generation) for storage.
 
-Each phase updates `phase` and `progress` for the UI, and the pipeline respects an `AbortSignal`. A failed full-profile step keeps the prior full profile rather than dropping it.
+Each phase updates `phase` and `progress` for the UI, and `stopGenerating()` ends the run between or during requests without saving a profile. Turning on private mode calls it. A failed full-profile step keeps the prior full profile rather than dropping it.
 
 ---
 

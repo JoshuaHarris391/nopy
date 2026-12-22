@@ -236,7 +236,7 @@ Holds the **selected** `PsychologicalProfile` plus the list of every kept versio
 
    Before step 1 the entry list is narrowed by the Profile page's **scope** setting (all entries, newest N, or last N months), so indexing, stats, the corpus report and both LLM passes see the same scoped list. A revision is only attempted when the selected version was generated under the same scope.
 
-Each phase updates `phase` and `progress` in the store so the UI can show a progress bar. The whole pipeline respects an `AbortSignal` for cancellation.
+Each phase updates `phase` and `progress` in the store so the UI can show a progress bar. The store owns the run: only one can be in progress, leaving the Profile page does not stop it, and `stopGenerating()` ends it from any page. A stopped run sends nothing more and saves no profile, so the selected version stays as it was; entries indexed before the stop are kept. Turning on private mode stops both the profile and any indexing. Switching journal stops the profile, so it cannot be saved into the next one.
 
 ### `settingsStore`
 

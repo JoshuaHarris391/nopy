@@ -100,6 +100,7 @@ interface JournalState {
    * entries in its scope); by default it runs over the whole journal.
    */
   processEntries: (config: LlmConfig, mode: IndexRunMode, onProgress: IndexProgress, signal?: AbortSignal, within?: JournalEntry[]) => Promise<IndexRunSummary>
+  /** Index one entry. Rejects with an AbortError when it is stopped, by `signal` or by private mode going on. */
   reindexEntry: (id: string, config: LlmConfig, signal?: AbortSignal) => Promise<void>
   clear: () => Promise<void>
 }
@@ -329,9 +330,25 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
       return
     }
     console.log('[journalStore] reindexEntry: id', id, '| content', entry.content.length, 'chars')
-    const meta = await processEntry(entry, config, signal, buildIndexHints(getState().entries, entry))
-    if (signal?.aborted) return // don't write stale metadata after a cancel
-    await getState().applyProcessedMetadata(new Map([[id, meta]]))
+    // The page that holds the caller's Stop can be gone while this runs, so
+    // private mode ends it from here.
+    const controller = new AbortController()
+    const stop = () => controller.abort()
+    signal?.addEventListener('abort', stop)
+    const unwatch = useSettingsStore.subscribe((s) => { if (s.privateMode) stop() })
+    try {
+      const meta = await processEntry(entry, config, controller.signal, buildIndexHints(getState().entries, entry))
+      // A record that arrives after the stop is not saved.
+      controller.signal.throwIfAborted()
+      await getState().applyProcessedMetadata(new Map([[id, meta]]))
+    } catch (e) {
+      // Providers report a cancelled request as an ordinary failure.
+      if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError')
+      throw e
+    } finally {
+      unwatch()
+      signal?.removeEventListener('abort', stop)
+    }
   },
 
   clear: async () => {
