@@ -329,13 +329,13 @@ Chat sessions are persisted to `{journalPath}/chat.ndjson` so conversations surv
 ### File structure
 
 ```
-{"id":"uuid-1","title":"2026-04-13 — morning reflection","messages":[{"id":"...","role":"user","content":"...","timestamp":"..."}],"summary":null,"createdAt":"...","updatedAt":"...","status":"active","entryContextRef":"2026-04-03.md"}
-{"id":"uuid-2","title":"Evening recap","messages":[...],"summary":null,"createdAt":"...","updatedAt":"...","status":"active","entryContextRef":null}
+{"id":"uuid-1","title":"2026-04-13 — morning reflection","messages":[{"id":"...","role":"user","content":"...","timestamp":"..."}],"summary":null,"createdAt":"...","updatedAt":"...","status":"active","entryId":"uuid-of-the-entry","entryContextRef":"2026-04-03.md"}
+{"id":"uuid-2","title":"Evening recap","messages":[...],"summary":null,"createdAt":"...","updatedAt":"...","status":"active","entryId":null,"entryContextRef":null}
 ```
 
-Each non-empty line is one `ChatSession` (after `stripForDisk` filtering). The loader parses line-by-line and skips malformed lines with a warning, so a single corrupt session cannot lose every other one. Writes still rewrite the whole file — this is one-session-per-line for **read tolerance**, not append-only. An empty session list writes a zero-byte file (preserving "user deleted everything" intent on next load).
+Each non-empty line is one `ChatSession` (after `stripForDisk` filtering). The loader parses line-by-line and skips malformed lines with a warning, so a single corrupt session cannot lose every other one. Skipped lines are remembered and written back unchanged by every save, so they stay recoverable by hand. Writes still rewrite the whole file — this is one-session-per-line for **read tolerance**, not append-only. An empty session list writes a zero-byte file (preserving "user deleted everything" intent on next load).
 
-`entryContext` (the full journal entry text) is **not** stored. Instead, `entryContextRef` holds just the filename of the linked entry. This keeps the file small and avoids stale duplicates — the entry content is already on disk as a `.md` file.
+`entryContext` (the full journal entry text) is **not** stored. Instead, `entryId` names the linked entry and `entryContextRef` holds its filename. This keeps the file small and avoids stale duplicates — the entry content is already on disk as a `.md` file. The exception is an entry that has been deleted: its conversations are marked `entryDeleted` and their copy is written, because no other copy is left.
 
 ### Migration from legacy `chat.json`
 
@@ -363,24 +363,28 @@ The debounce module (`chatPersistence.ts`) exposes `flushChatSave()` to force an
 - Opening a journal folder on a new machine
 - Switching to a journal that already has a `chat.ndjson`
 
-### Lazy hydration of entry context
+### Conversations and their entries
 
-When a session is restored from `chat.ndjson`, it has `entryContextRef` (filename) but no `entryContext` (content). On the **first message send** in that session, `ChatView` detects this and calls `hydrateEntryContext()`:
+A conversation is linked to its entry by `entryId`, which survives a new title or file name. On a conversation, `null` means it has no entry or none was found; a missing field means it was saved by v0.11 or earlier and has not been matched yet.
 
-1. Read the `.md` file from `{journalPath}/{entryContextRef}`
-2. Parse frontmatter to extract title and date
-3. Populate `session.entryContext` in both memory and IDB
+**Matching older conversations.** `loadSessionList()` matches every conversation without the field: by `entryContextRef` against the entries' file names, then by title when exactly one entry has it. The title comes from the saved copy, or from the first message (`Let's talk about "…"`) when the file held no copy. The result, `null` included, is saved, so each conversation is matched once. Because `null` is final, nothing is recorded until entries are loaded and there is at least one. If the conversation list loads first, `chatStore` matches when the entries arrive.
 
-After hydration, the entry content is injected into the LLM system prompt as the "Current Session Focus" — exactly as if the user had clicked "Explore with nopy." The file is read once; subsequent messages use the cached `entryContext`.
+**The entry's text.** `refreshEntryContext()` runs when a conversation is opened from its entry and before every request. It uses the first of these that exists:
 
-If the referenced file no longer exists (deleted or renamed), hydration silently returns null and the session continues without focused entry context.
+1. the entry in the journal, found by `entryId`
+2. the conversation's own copy, `entryContext`
+3. the `.md` file named by `entryContextRef`, unless its frontmatter `id` shows it is now a different entry
+
+The text goes into the system prompt as the "Current Session Focus". An edit to the entry therefore changes the prompt, and costs one uncached request; without an edit it stays the same and the provider's prompt cache still applies.
+
+**Deleting an entry** leaves its conversations. `chatStore` sees the entry leave `journalStore` and stores its last text with them.
 
 ### Journal switching
 
 When the user switches journals, the flow is:
 
 1. `flushChatSave()` — persist any pending writes to the **old** journal
-2. `chatStore.clear()` — wipe all `chat:session:*` and `chat:meta` from IndexedDB
+2. `chatStore.clear()` — wait for saves already under way, then wipe all `chat:session:*` and `chat:meta` from IndexedDB
 3. (journal and profile stores clear as before)
 4. Set new journal path
 5. `loadSessionList()` — loads `chat.ndjson` from the **new** journal (or starts empty)
@@ -427,6 +431,7 @@ Nopy does not watch the journal directory for external changes. If the user edit
 | Settings persistence | `src/stores/settingsStore.ts` |
 | Chat session storage | `src/stores/chatStore.ts` |
 | Chat disk persistence and hydration | `src/services/chatPersistence.ts` |
+| Links between conversations and entries | `src/services/conversationLinks.ts` |
 | Core types | `src/types/journal.ts`, `src/types/profile.ts`, `src/types/chat.ts` |
 
 ## Related docs

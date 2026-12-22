@@ -1,6 +1,6 @@
 # 15 Save on quit
 
-**Status:** planned. **Wave 2**, branch `feat/save-on-quit`. Added after spec 01, which closed every other way out.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 2**, branch `feat/save-on-quit`. Added after spec 01, which closed every other way out.
 
 ## Problem
 

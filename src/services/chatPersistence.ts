@@ -1,12 +1,21 @@
 import { hasFileSystem, parseMarkdown, extractDateFromFilename } from './fs'
 import type { ChatSession, ChatEntryContext } from '../types/chat'
 
+/**
+ * Lines of a chat.ndjson that could not be read, by journal. Every save
+ * rewrites the whole file, so they are written back as they were: a line
+ * damaged by a crash or a sync tool may still be recoverable by hand.
+ */
+const unreadableLines = new Map<string, string[]>()
+
 // --- Save ---
 
 function stripForDisk(session: ChatSession): Record<string, unknown> {
   const { entryContext, ...rest } = session
   return {
     ...rest,
+    // The entry's own file holds the text, unless the entry is gone.
+    ...(session.entryDeleted ? { entryContext } : {}),
     entryContextRef: session.entryContextRef ?? (entryContext ? undefined : null),
     messages: session.messages.map((msg) => { const { streaming, ...rest } = msg; void streaming; return rest }),
   }
@@ -21,14 +30,20 @@ export async function saveChatToDisk(sessions: ChatSession[], journalPath: strin
     await mkdir(journalPath, { recursive: true })
   }
 
-  const body = sessions.map((s) => JSON.stringify(stripForDisk(s))).join('\n')
-  const text = sessions.length > 0 ? body + '\n' : ''
+  const lines = [...sessions.map((s) => JSON.stringify(stripForDisk(s))), ...(unreadableLines.get(journalPath) ?? [])]
+  const text = lines.length > 0 ? lines.join('\n') + '\n' : ''
 
   await writeTextFile(`${journalPath}/chat.ndjson`, text)
   console.log('[chatPersistence] Saved', sessions.length, 'sessions to disk (ndjson)')
 }
 
 // --- Load ---
+
+function parseSessionLine(line: string): ChatSession {
+  const session = JSON.parse(line) as ChatSession | null
+  if (typeof session?.id !== 'string' || !Array.isArray(session.messages)) throw new Error('Not a conversation')
+  return session
+}
 
 async function migrateLegacyChatJson(journalPath: string): Promise<void> {
   const { readTextFile, writeTextFile, exists, remove } = await import('@tauri-apps/plugin-fs')
@@ -70,25 +85,29 @@ export async function loadChatFromDisk(journalPath: string): Promise<ChatSession
   const { readTextFile, exists } = await import('@tauri-apps/plugin-fs')
   const filePath = `${journalPath}/chat.ndjson`
 
-  if (!(await exists(filePath))) return []
+  if (!(await exists(filePath))) {
+    unreadableLines.delete(journalPath)
+    return []
+  }
 
   try {
     const text = await readTextFile(filePath)
     const lines = text.split('\n')
     const sessions: ChatSession[] = []
-    let skipped = 0
+    const unreadable: string[] = []
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i].trim()
       if (!line) continue
       try {
-        sessions.push(JSON.parse(line) as ChatSession)
+        sessions.push(parseSessionLine(line))
       } catch (e) {
-        skipped++
+        unreadable.push(lines[i])
         console.warn('[chatPersistence] Skipping malformed line', i + 1, ':', e)
       }
     }
-    if (skipped > 0) {
-      console.warn('[chatPersistence] Skipped', skipped, 'malformed line(s) while loading chat.ndjson')
+    unreadableLines.set(journalPath, unreadable)
+    if (unreadable.length > 0) {
+      console.warn('[chatPersistence] Skipped', unreadable.length, 'malformed line(s) while loading chat.ndjson')
     }
     console.log('[chatPersistence] Loaded', sessions.length, 'sessions from disk (ndjson)')
     return sessions
@@ -119,8 +138,9 @@ export async function hydrateEntryContext(
     const { frontmatter, content } = parseMarkdown(text)
     const title = (frontmatter.title as string) || entryContextRef.replace('.md', '')
     const date = (frontmatter.createdAt as string) || extractDateFromFilename(entryContextRef) || undefined
+    const id = typeof frontmatter.id === 'string' ? frontmatter.id : undefined
     console.log('[chatPersistence] Hydrated entry context from', entryContextRef)
-    return { title, content, date }
+    return { id, title, content, date }
   } catch (e) {
     console.warn('[chatPersistence] Failed to read entry context:', e)
     return null
