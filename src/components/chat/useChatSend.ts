@@ -11,7 +11,6 @@ import { TOKEN_LIMITS, getModelContextWindow, resolveHostedModelId } from '../..
 import { assembleContext } from '../../services/contextAssembler'
 import { resolveContextItems, toInjectedItems } from '../../services/contextResolver'
 import { useLocalModels } from '../../hooks/useLocalModels'
-import { hydrateEntryContext } from '../../services/chatPersistence'
 import { getTherapyPrompt, type TherapyType } from '../../services/prompts/therapists'
 import type { ChatMessage as ChatMessageType } from '../../types/chat'
 
@@ -96,17 +95,12 @@ export function useChatSend({
     let session = useChatStore.getState().activeSession
     if (!session) return
 
-    // Lazy hydration: if restored from disk with entryContextRef but no entryContext, read the file
-    if (session.entryContextRef && !session.entryContext) {
-      const journalPath = useSettingsStore.getState().journalPath
-      if (journalPath) {
-        const ctx = await hydrateEntryContext(session.entryContextRef, journalPath)
-        if (ctx) {
-          await useChatStore.getState().updateEntryContext(session.id, ctx)
-          session = useChatStore.getState().activeSession!
-        }
-      }
-    }
+    // The prompt carries the entry as it reads now, not as it read when the
+    // conversation began. Nothing changes when the entry has not been edited,
+    // so the cached prompt prefix stays valid.
+    await useChatStore.getState().refreshEntryContext(session.id)
+    const refreshed = useChatStore.getState().activeSession
+    if (refreshed?.id === session.id) session = refreshed
 
     // Belt-and-suspenders for the mount-time loadProfile() effect: if the
     // user sends before that effect resolves (or it never ran because this

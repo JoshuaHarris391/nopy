@@ -97,7 +97,7 @@ After parsing, the raw object is validated by `FrontmatterEntrySchema` (`src/sch
 2. For each `.md` file, `readTextFile` loads the contents.
 3. `parseMarkdown()` splits the file into `{ frontmatter, content }` using the regex `/^---\n([\s\S]*?)\n---\n\n?([\s\S]*)$/` and `yaml.parse()`.
 4. `FrontmatterEntrySchema.safeParse(frontmatter)` validates. On failure, a warning is logged and the entry is treated as plain markdown (body preserved, metadata discarded).
-5. Missing fields get fallbacks: `id` → fresh UUID, timestamps → date from filename or `now()`, `tags` → `[]`, `indexed` → `false`, `indexVersion` → `1` if indexed else `0`. An `insight` block that fails validation is dropped to `null` with a warning naming the file and the failing fields; the entry then shows as needing re-indexing.
+5. Missing fields get fallbacks: `id` → fresh UUID, `title` → the file name (only when the field is missing; an empty title stays empty), timestamps → date from filename or `now()`, `tags` → `[]`, `indexed` → `false`, `indexVersion` → `1` if indexed else `0`. An `insight` block that fails validation is dropped to `null` with a warning naming the file and the failing fields; the entry then shows as needing re-indexing.
 6. Result sorted by `createdAt` descending.
 
 **Plain markdown imports work transparently.** A `.md` file with no frontmatter passes the all-optional schema and gets assigned defaults.
@@ -106,12 +106,15 @@ After parsing, the raw object is validated by `FrontmatterEntrySchema` (`src/sch
 
 ## Write path
 
-`saveEntryToDisk(entry, journalPath)` writes a single entry:
+`saveEntryToDisk(entry, journalPath, currentFilename?)` writes a single entry and returns its file name:
 
 1. Early-returns if `!hasFileSystem() || !journalPath`.
 2. Ensures the directory exists via `mkdir(..., { recursive: true })`.
-3. Uses `entry.sourceFilename` for the filename (preserves original filename on edit), or generates one from `slugify(entry.title, entry.id)`.
-4. Calls `writeTextFile(filePath, entryToMarkdown(entry))`.
+3. Works out the name the entry should have: its slugified title, or its own local date (`2026-12-23`) when the title is empty or has no usable characters.
+4. If the file it already has fits that name, with or without a number (`walk.md`, `walk-2.md`), writes there.
+5. Otherwise picks the first free name (`walk.md`, `walk-2.md`, `walk-3.md`, ...), writes it, then removes the old file. If the old file cannot be removed, the entry stays in it and the new file is removed instead.
+
+A new name is never one that exists, so an entry cannot overwrite another's file. Looking for a free name and then writing is only safe one save at a time: call it through `journalStore`, which queues all entry file work.
 
 `deleteEntryFromDisk(id, journalPath, sourceFilename?)` deletes by filename if available, or scans the directory for a file containing the entry's ID.
 

@@ -18,6 +18,7 @@ import { useJournalIndex } from '../../hooks/useJournalIndex'
 import { useRememberedState, useRememberedScroll } from '../../hooks/usePageMemory'
 import { monthLabel, monthOf } from '../../services/journalBooks'
 import { isLlmConfigured } from '../../services/llm'
+import { entryTitle } from '../../utils/entryTitle'
 
 /** How long the row of the entry just closed stays tinted on return. */
 const HIGHLIGHT_MS = 1600
@@ -215,7 +216,7 @@ export function IndexView() {
                           {format(new Date(entry.createdAt), dateFormat)}
                         </td>
                         <td className="px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)', fontWeight: 500, color: 'var(--ink)', minWidth: 300 }}>
-                          {entry.title || 'Untitled'}
+                          {entryTitle(entry)}
                         </td>
                         <td className="px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)' }}>
                           {entry.mood && (

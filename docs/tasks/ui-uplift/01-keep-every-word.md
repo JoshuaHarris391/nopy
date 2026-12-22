@@ -1,6 +1,6 @@
 # 01 Keep every word
 
-**Status:** planned. **Wave 1**, branch `feat/keep-every-word`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 1**, branch `feat/keep-every-word`.
 
 ## Problem
 

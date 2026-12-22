@@ -75,20 +75,22 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
           </span>
         </div>
 
-        {/* Title */}
-        <div
-          style={{
-            fontFamily: 'var(--font-heading)',
-            fontSize: 16.5,
-            fontWeight: 500,
-            color: 'var(--ink)',
-            marginBottom: 6,
-            letterSpacing: '-0.005em',
-            lineHeight: 1.35,
-          }}
-        >
-          {entry.title || 'Untitled'}
-        </div>
+        {/* Title, when the writer gave one: the date is already above */}
+        {entry.title.trim() && (
+          <div
+            style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: 16.5,
+              fontWeight: 500,
+              color: 'var(--ink)',
+              marginBottom: 6,
+              letterSpacing: '-0.005em',
+              lineHeight: 1.35,
+            }}
+          >
+            {entry.title}
+          </div>
+        )}
 
         {/* Preview — raw markdown, 3 line clamp */}
         <div

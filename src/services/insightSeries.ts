@@ -9,6 +9,7 @@ import { STATE_KEYS, REPORT_STATE_CONFIDENCE, DomainSchema } from '../schemas/jo
 import { hasStructuredIndex, isWriterRated, isStaleIndex } from './entryRecords'
 import { computeWindowedStats } from './entryProcessor'
 import { moodLabelColors } from '../utils/mood'
+import { entryTitle } from '../utils/entryTitle'
 import { OTHER_KEY } from '../utils/chartColors'
 import { bucketBounds, type BucketBounds, type Granularity, type TimeWindow } from '../utils/timeSeries'
 
@@ -99,7 +100,7 @@ export function moodSeries(buckets: Bucket[]): MoodSeriesResult {
         t: new Date(e.createdAt).getTime(),
         value: e.mood.value,
         entryId: e.id,
-        label: e.title,
+        label: entryTitle(e),
         bucketKey: b.key,
         source: isWriterRated(e) ? 'writer' : 'inferred',
         moodLabel: e.mood.label,
@@ -216,7 +217,7 @@ export function bodySeries(buckets: Bucket[], top = 6): BodySeriesResult {
   for (const b of buckets) {
     for (const e of b.entries) {
       if (!hasStructuredIndex(e) || e.insight.body.sleepHours == null) continue
-      sleep.push({ t: new Date(e.createdAt).getTime(), value: e.insight.body.sleepHours, entryId: e.id, label: e.title, bucketKey: b.key })
+      sleep.push({ t: new Date(e.createdAt).getTime(), value: e.insight.body.sleepHours, entryId: e.id, label: entryTitle(e), bucketKey: b.key })
     }
   }
   const sleepMeans = bucketMeans(buckets, (e) => (hasStructuredIndex(e) ? e.insight.body.sleepHours : null))
@@ -280,7 +281,7 @@ export function safetyRows(entries: JournalEntry[], window: TimeWindow): SafetyR
     .map((e) => ({
       entryId: e.id,
       date: e.createdAt.slice(0, 10),
-      title: e.title,
+      title: entryTitle(e),
       flag: e.insight!.safety.flag as 'monitor' | 'concern',
       evidence: e.insight!.safety.evidence,
     }))

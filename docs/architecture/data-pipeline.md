@@ -70,7 +70,7 @@ Each file has a frontmatter block between `---` fences followed by the body. The
 
 **When the user clicks "Sync"** → `syncFromDisk()` walks the journal directory, reads every `.md` file, parses each one, and reconciles the results against whatever is in memory. Entries are matched by id, and whichever side has the newer `updatedAt` wins (disk wins on ties). See [Sync and reconciliation](#sync-and-reconciliation).
 
-**When the user types in the editor** → the EntryEditor debounces every keystroke by 1500ms, then calls `updateEntry()`, which updates in-memory state, writes to IndexedDB, and writes the markdown file. Every mutation follows this memory → IndexedDB → disk sequence. See [Writing entries](#writing-entries).
+**When the user types in the editor** → the EntryEditor saves 1.5 seconds after a pause, at least every 3 seconds while typing, and whenever the entry is left. A save calls `updateEntry()`, which updates in-memory state at once, then writes IndexedDB and the markdown file. See [Writing entries](#writing-entries).
 
 **When the user clicks "Update Index"** → unindexed entries are sent to the lightweight model one at a time, oldest first. Each response is parsed by a tolerant Zod schema, then checked locally (closed vocabularies, verbatim quotes, roster leakage, confidence floor) and repaired through up to three retries before the structured record is written into the entry's frontmatter. See [AI entry processing](#ai-entry-processing).
 
@@ -153,13 +153,40 @@ The schema is **strict about shape**, though: if `mood` is present it must be a 
 
 ### Writing entries
 
-`saveEntryToDisk()` (`fs.ts:59`) is called from every [store mutation](#journalstore) that changes an entry.
+Every [store mutation](#journalstore) that changes an entry, including indexing and sync write-back, goes through `writeEntry()` in `journalStore.ts`, which queues a call to `saveEntryToDisk()`. File work runs one job at a time, and the entry is read when its turn comes, so a queued write always carries the latest text and the file name the previous write settled on.
 
-- It uses `entry.sourceFilename` when present so edits overwrite the original file.
-- For new entries it generates a filename from the slugified title, falling back to the entry id if the slug is empty.
-- `mkdir(..., { recursive: true })` runs before each write to ensure the directory exists.
+**File names**
 
-The EntryEditor debounces writes by **1500ms** after the last keystroke. On debounce fire, [`updateEntry()`](#journalstore) runs the full memory → IndexedDB → disk sequence. `Cmd/Ctrl+S` triggers an immediate save that bypasses the debounce.
+- A file is named from the entry's title. With no title it is named from the entry's own date: `2026-12-23.md`.
+- If the name is taken, a number is added: `2026-12-23-2.md`. An entry never writes over another entry's file, and the writer is not asked anything.
+- An entry keeps its file name, number included, while its title (or, with no title, its date) stays the same. When that changes, the new file is written before the old one is removed.
+- An empty title is saved as empty and loads back as empty. On screen and in prompts, `entryTitle()` (`src/utils/entryTitle.ts`) uses the date instead.
+
+**When the editor saves**
+
+| Moment | How |
+|---|---|
+| 1.5 seconds after the last keystroke | `useAutosave` |
+| Every 3 seconds while typing without a pause | `useAutosave` |
+| `Cmd/Ctrl+S` | at once |
+| Leaving the entry, by any route | on unmount, or when the route moves to another entry |
+| The page is hidden (`visibilitychange`, `pagehide`) | `useAutosave` |
+
+Each open page has its own draft with its own entry id, so a late save always lands in the entry it was typed in. A save puts the text in the store before it waits for anything. A save that runs on the way out never navigates. A new page with no title, text or mood is not saved.
+
+**Leaving nopy**
+
+| Way out | What is saved |
+|---|---|
+| Closing the window | Everything. `src/services/pendingSaves.ts` holds the window for the save, for 3 seconds at most, and the app ends with it |
+| `Cmd+Q`, or Quit in the menu bar (macOS) | Everything, the same way. `src-tauri/src/lib.rs` replaces the default menu's Quit item with one that asks the window to close. If the page has not answered after 5 seconds, nopy quits anyway |
+| Quit in the Dock's menu or the app switcher, logging out, shutting down (macOS) | What was already saved. The system ends the app without asking the window, so up to about 3 seconds of typing can be lost |
+
+Windows and Linux keep Tauri's default behaviour, where closing the window is the way out.
+
+**When a save fails**
+
+While the entry is open, the error bar above it gives the reason. If the writer has already left, `noticeFailedSave()` puts up a notice naming the entry instead, one per entry. It stays until it is dismissed or the editor saves the entry. The words stay in the store, and the next change to the entry tries again.
 
 ## IndexedDB layer
 
@@ -181,7 +208,7 @@ Every mutation writes the full value back. There is no partial update, batching,
 
 ### `journalStore`
 
-The central store for entries. Its methods form a consistent write path: every mutation updates in-memory state, then IndexedDB, then disk, in that order.
+The central store for entries. Its methods form a consistent write path: every mutation updates in-memory state at once, then writes IndexedDB and queues the file.
 
 | Method | Memory | IndexedDB | Disk |
 |---|---|---|---|
@@ -198,11 +225,11 @@ Called once on app mount. Reads `nopy-entries` from IndexedDB and pushes it into
 
 #### Writing entries
 
-`addEntry`, `updateEntry`, and `deleteEntry` all follow the same memory → IndexedDB → disk sequence. The disk call delegates to [`saveEntryToDisk`](#writing-entries) (or `deleteEntryFromDisk`).
+`addEntry`, `updateEntry`, and `deleteEntry` all update memory first, then write IndexedDB and queue the file work side by side. The file work is [`saveEntryToDisk`](#writing-entries) or `deleteEntryFromDisk`.
 
 #### Write ordering and atomicity
 
-The three-layer write is **sequential, not atomic.** If the disk write fails after the IndexedDB write succeeds, the cache and disk drift until the next sync. This is intentional — disk failures are rare in Tauri land, and [reconciliation](#sync-and-reconciliation) handles drift correctly on the next sync.
+The three-layer write is **not atomic.** If the disk write fails, the cache is ahead of the file. The store remembers which entries are in that state, and [sync](#sync-and-reconciliation) keeps the app's copy of them until a later save succeeds. That memory lasts until the journal is closed or switched. Switching journals waits up to 3 seconds for queued writes first.
 
 ### `profileStore`
 
@@ -236,11 +263,11 @@ Chat sessions are stored one per key (`chat:session:{id}`) with a separate `chat
 
 Steps:
 
-1. Load all entries from disk via [`loadEntriesFromDisk`](#reading-entries).
+1. Wait up to 3 seconds for queued writes, then load all entries from disk via [`loadEntriesFromDisk`](#reading-entries).
 2. Index both sides by `id`, and disk entries also by `title.toLowerCase()`.
-3. If two files carry the same frontmatter `id` (a copied file, or a rename whose old file survived), only the most recently updated one is loaded, no write-back is attempted for that id, and `lastError` names both files so the writer can delete one. Otherwise, for each disk entry matched by id to a memory entry, **disk wins when `disk.updatedAt >= memory.updatedAt`.** Disk entries with no memory match are added. Memory entries not found by id or title on disk are removed.
+3. If two files carry the same frontmatter `id` (a copied file, or a rename whose old file survived), only the most recently updated one is loaded, no write-back is attempted for that id, and `lastError` names both files so the writer can delete one. Otherwise, for each disk entry matched by id to a memory entry, **disk wins when `disk.updatedAt >= memory.updatedAt`.** Disk entries with no memory match are added. Memory entries not found by id or title on disk are removed. The exception to both is an entry whose latest version has not reached its file: the memory copy is kept.
 4. Sort the merged result by `createdAt` descending and write it to IndexedDB.
-5. **Write-back pass:** any disk entry that originally lacked an `id` in its frontmatter (typically a plain-markdown import that was just assigned a fresh UUID by [`loadEntriesFromDisk`](#reading-entries)) is saved back to disk so it gains full frontmatter for next time. The write-back names the file after the entry's title, so an import like `My Day.md` becomes `my-day.md`; the new name is stored in the entry's `sourceFilename`. An entry matched by id also adopts the filename found on disk. Every later save targets that name, so a stale one would be refused as a collision with another entry's file.
+5. **Write-back pass:** any disk entry that originally lacked an `id` in its frontmatter (typically a plain-markdown import that was just assigned a fresh UUID by [`loadEntriesFromDisk`](#reading-entries)) is saved back to disk so it gains full frontmatter for next time. The write-back names the file after the entry's title, so an import like `My Day.md` becomes `my-day.md`; the new name is stored in the entry's `sourceFilename`. An entry matched by id also adopts the filename found on disk. Every later save targets that name; a stale one would make the next save start a second file.
 6. Return `{ added, updated, removed }` counts for the UI to show.
 
 Disk wins on timestamp ties. External edits to a `.md` file are picked up on the next sync, regardless of whether the memory copy was also modified.
@@ -302,13 +329,13 @@ Chat sessions are persisted to `{journalPath}/chat.ndjson` so conversations surv
 ### File structure
 
 ```
-{"id":"uuid-1","title":"2026-04-13 — morning reflection","messages":[{"id":"...","role":"user","content":"...","timestamp":"..."}],"summary":null,"createdAt":"...","updatedAt":"...","status":"active","entryContextRef":"2026-04-03.md"}
-{"id":"uuid-2","title":"Evening recap","messages":[...],"summary":null,"createdAt":"...","updatedAt":"...","status":"active","entryContextRef":null}
+{"id":"uuid-1","title":"2026-04-13 — morning reflection","messages":[{"id":"...","role":"user","content":"...","timestamp":"..."}],"summary":null,"createdAt":"...","updatedAt":"...","status":"active","entryId":"uuid-of-the-entry","entryContextRef":"2026-04-03.md"}
+{"id":"uuid-2","title":"Evening recap","messages":[...],"summary":null,"createdAt":"...","updatedAt":"...","status":"active","entryId":null,"entryContextRef":null}
 ```
 
-Each non-empty line is one `ChatSession` (after `stripForDisk` filtering). The loader parses line-by-line and skips malformed lines with a warning, so a single corrupt session cannot lose every other one. Writes still rewrite the whole file — this is one-session-per-line for **read tolerance**, not append-only. An empty session list writes a zero-byte file (preserving "user deleted everything" intent on next load).
+Each non-empty line is one `ChatSession` (after `stripForDisk` filtering). The loader parses line-by-line and skips malformed lines with a warning, so a single corrupt session cannot lose every other one. Skipped lines are remembered and written back unchanged by every save, so they stay recoverable by hand. Writes still rewrite the whole file — this is one-session-per-line for **read tolerance**, not append-only. An empty session list writes a zero-byte file (preserving "user deleted everything" intent on next load).
 
-`entryContext` (the full journal entry text) is **not** stored. Instead, `entryContextRef` holds just the filename of the linked entry. This keeps the file small and avoids stale duplicates — the entry content is already on disk as a `.md` file.
+`entryContext` (the full journal entry text) is **not** stored. Instead, `entryId` names the linked entry and `entryContextRef` holds its filename. This keeps the file small and avoids stale duplicates — the entry content is already on disk as a `.md` file. The exception is an entry that has been deleted: its conversations are marked `entryDeleted` and their copy is written, because no other copy is left.
 
 ### Migration from legacy `chat.json`
 
@@ -336,24 +363,28 @@ The debounce module (`chatPersistence.ts`) exposes `flushChatSave()` to force an
 - Opening a journal folder on a new machine
 - Switching to a journal that already has a `chat.ndjson`
 
-### Lazy hydration of entry context
+### Conversations and their entries
 
-When a session is restored from `chat.ndjson`, it has `entryContextRef` (filename) but no `entryContext` (content). On the **first message send** in that session, `ChatView` detects this and calls `hydrateEntryContext()`:
+A conversation is linked to its entry by `entryId`, which survives a new title or file name. On a conversation, `null` means it has no entry or none was found; a missing field means it was saved by v0.11 or earlier and has not been matched yet.
 
-1. Read the `.md` file from `{journalPath}/{entryContextRef}`
-2. Parse frontmatter to extract title and date
-3. Populate `session.entryContext` in both memory and IDB
+**Matching older conversations.** `loadSessionList()` matches every conversation without the field: by `entryContextRef` against the entries' file names, then by title when exactly one entry has it. The title comes from the saved copy, or from the first message (`Let's talk about "…"`) when the file held no copy. The result, `null` included, is saved, so each conversation is matched once. Because `null` is final, nothing is recorded until entries are loaded and there is at least one. If the conversation list loads first, `chatStore` matches when the entries arrive.
 
-After hydration, the entry content is injected into the LLM system prompt as the "Current Session Focus" — exactly as if the user had clicked "Explore with nopy." The file is read once; subsequent messages use the cached `entryContext`.
+**The entry's text.** `refreshEntryContext()` runs when a conversation is opened from its entry and before every request. It uses the first of these that exists:
 
-If the referenced file no longer exists (deleted or renamed), hydration silently returns null and the session continues without focused entry context.
+1. the entry in the journal, found by `entryId`
+2. the conversation's own copy, `entryContext`
+3. the `.md` file named by `entryContextRef`, unless its frontmatter `id` shows it is now a different entry
+
+The text goes into the system prompt as the "Current Session Focus". An edit to the entry therefore changes the prompt, and costs one uncached request; without an edit it stays the same and the provider's prompt cache still applies.
+
+**Deleting an entry** leaves its conversations. `chatStore` sees the entry leave `journalStore` and stores its last text with them.
 
 ### Journal switching
 
 When the user switches journals, the flow is:
 
 1. `flushChatSave()` — persist any pending writes to the **old** journal
-2. `chatStore.clear()` — wipe all `chat:session:*` and `chat:meta` from IndexedDB
+2. `chatStore.clear()` — wait for saves already under way, then wipe all `chat:session:*` and `chat:meta` from IndexedDB
 3. (journal and profile stores clear as before)
 4. Set new journal path
 5. `loadSessionList()` — loads `chat.ndjson` from the **new** journal (or starts empty)
@@ -400,6 +431,7 @@ Nopy does not watch the journal directory for external changes. If the user edit
 | Settings persistence | `src/stores/settingsStore.ts` |
 | Chat session storage | `src/stores/chatStore.ts` |
 | Chat disk persistence and hydration | `src/services/chatPersistence.ts` |
+| Links between conversations and entries | `src/services/conversationLinks.ts` |
 | Core types | `src/types/journal.ts`, `src/types/profile.ts`, `src/types/chat.ts` |
 
 ## Related docs
