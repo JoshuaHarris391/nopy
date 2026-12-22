@@ -8,7 +8,7 @@ import {
 import { PsychologicalProfileSchema } from '../schemas/profile'
 import { useSettingsStore } from './settingsStore'
 import { generateProfileFromEntries, generateFullProfile, computeLocalStats } from '../services/entryProcessor'
-import { buildCorpusReport, selectEntriesForFullProfile, applyProfileScope } from '../services/entryRecords'
+import { buildCorpusReport, selectEntriesForFullProfile, isRewrittenSince, rememberTextsRead, applyProfileScope } from '../services/entryRecords'
 import { CURRENT_INDEX_VERSION } from '../schemas/journal'
 import { getModelContextWindow } from '../services/models'
 import { useModelCatalogStore } from './modelCatalogStore'
@@ -356,23 +356,26 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
     let fullProfile: string | null = prior?.fullProfile ?? null
     let fullTextError: string | null = null
     let analyzedEntryIds: string[] = prior?.analyzedEntryIds ?? []
+    let sent: JournalEntry[] = []
     if (selection.isRevision && selection.entries.length === 0) {
-      setPhase(`Step ${sFull}/${totalSteps} — Full profile up to date (no new entries)`)
+      setPhase(`Step ${sFull}/${totalSteps} — Full profile up to date (no new or rewritten entries)`)
       console.log(`[profileStore] Step ${sFull}/${totalSteps}: nothing new since the selected full profile — skipped`)
     } else {
       setPhase(selection.isRevision
-        ? `Step ${sFull}/${totalSteps} — Revising full profile with ${selection.entries.length} new ${selection.entries.length === 1 ? 'entry' : 'entries'} (${mainLabel})...`
+        ? `Step ${sFull}/${totalSteps} — Revising full profile with ${selection.entries.length} new or rewritten ${selection.entries.length === 1 ? 'entry' : 'entries'} (${mainLabel})...`
         : `Step ${sFull}/${totalSteps} — Writing full psychological profile (${mainLabel})...`)
       setProgress(0, 0, 'Waiting for response...')
       try {
         fullProfile = await generateFullProfile(selection.entries, config, {
           corpusReport,
           priorProfile: selection.isRevision ? prior?.fullProfile : null,
+          rewritten: selection.isRevision ? selection.entries.filter((e) => isRewrittenSince(e, prior)) : [],
           contextWindowTokens: windowFor('main'),
           onStreamProgress: (chars) => setProgress(Math.min(chars, 20000), 20000, `${chars} chars received`),
           signal,
         })
-        const sentIds = selection.entries.map((e) => e.id)
+        sent = selection.entries
+        const sentIds = sent.map((e) => e.id)
         analyzedEntryIds = selection.isRevision ? [...new Set([...analyzedEntryIds, ...sentIds])] : sentIds
         console.log(`[profileStore] Step ${sFull}/${totalSteps}: full profile ${selection.isRevision ? 'revised' : 'generated'}`, fullProfile?.length ?? 0, 'chars')
       } catch (e) {
@@ -399,6 +402,7 @@ export const useProfileStore = create<ProfileState>()((setState, getState) => ({
       entriesAnalyzed: entries.filter((e) => e.indexed).length,
       fullProfile,
       analyzedEntryIds,
+      analyzedHashes: rememberTextsRead(analyzedEntryIds, entries, sent, prior?.analyzedHashes),
       indexVersionUsed: CURRENT_INDEX_VERSION,
       scope,
       isRevision: selection.isRevision,

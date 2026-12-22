@@ -351,6 +351,8 @@ export interface FullProfileOptions {
   corpusReport: CorpusReport
   /** When set, the model revises this profile with only the given entries' records. */
   priorProfile?: string | null
+  /** Those of the entries that the prior profile read before the writer changed them. */
+  rewritten?: JournalEntry[]
   /** Main model's context window; records are fitted into what remains. */
   contextWindowTokens: number
   onStreamProgress?: (charsReceived: number) => void
@@ -382,7 +384,11 @@ export async function generateFullProfile(
   const heading = isRevision
     ? `# New entry records since the previous profile (${fitted.included}, oldest first)`
     : `# Entry records (${fitted.included}, oldest first)`
-  const content = `${preamble}\n\n${heading}\n\n${fitted.text}`
+  const rewritten = opts.rewritten ?? []
+  const replaces = rewritten.length > 0
+    ? `The writer has rewritten these entries since the previous profile, so their records replace what it read before: ${rewritten.map((e) => `${e.createdAt.slice(0, 10)} "${entryTitle(e)}"`).join('; ')}.\n\n`
+    : ''
+  const content = `${preamble}\n\n${heading}\n\n${replaces}${fitted.text}`
 
   console.log('[entryProcessor] generateFullProfile: sending', content.length, 'chars to main model')
   const response = await sendMessageStreaming(
