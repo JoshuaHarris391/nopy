@@ -98,11 +98,11 @@ describe('Private mode: navigation', () => {
   it('the sidebar keeps only Journal and the settings cog, and shows a Private badge', () => {
     /**
      * The "Understand" half of the sidebar (Chat, Context, Profile, Insights, Index) is
-     * exactly what private mode removes. The footer's API connection status is
+     * exactly what private mode removes. The footer's provider status is
      * also LLM information, so it is replaced by a small "Private" marker.
      *
      * Input: render the expanded sidebar with private mode off, then on.
-     * Expected: five links and "No API key" first; then only the Journal link,
+     * Expected: six links and "Companion not set up" first; then only the Journal link,
      * no "Understand" label, the Settings cog still there, and "Private".
      */
     render(
@@ -115,7 +115,7 @@ describe('Private mode: navigation', () => {
       expect(screen.getByRole('link', { name: label })).toBeInTheDocument()
     }
     expect(screen.getByText('Understand')).toBeInTheDocument()
-    expect(screen.getByText('No API key')).toBeInTheDocument()
+    expect(screen.getByText('Companion not set up')).toBeInTheDocument()
 
     act(() => useSettingsStore.setState({ privateMode: true }))
 
@@ -126,7 +126,7 @@ describe('Private mode: navigation', () => {
     expect(screen.queryByText('Understand')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument()
     expect(screen.getByText('Private')).toBeInTheDocument()
-    expect(screen.queryByText('No API key')).not.toBeInTheDocument()
+    expect(screen.queryByText('Companion not set up')).not.toBeInTheDocument()
   })
 
   it('the mobile bottom nav keeps only Journal and Settings', () => {

@@ -305,7 +305,7 @@ function PickerView({ headingId, recents, missing, highlightedPath, busy, onOpen
         <p style={bodyStyle}>
           {hasRecents
             ? 'Pick up where you left off, or start a new journal.'
-            : 'Create your first journal to start writing. Everything stays on your device.'}
+            : 'Create your first journal to start writing. It stays on your device. If you connect a hosted AI provider, the text you talk about or index is sent to it.'}
         </p>
       </div>
 

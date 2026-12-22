@@ -61,7 +61,7 @@ export function NewJournalDialog({ onCreate, onCancel }: NewJournalDialogProps) 
           style={{
             fontFamily: 'var(--font-ui)', fontSize: 14, padding: '8px 12px',
             border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
-            background: 'var(--paper)', color: 'var(--ink)', outline: 'none',
+            background: 'var(--warm-cream)', color: 'var(--ink)', outline: 'none',
           }}
         />
         <div className="flex gap-2 justify-end">

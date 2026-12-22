@@ -18,7 +18,7 @@ export function AppearanceSection() {
   const setShowTokenUsage = useSettingsStore((s) => s.setShowTokenUsage)
 
   return (
-    <SettingsSection title="Appearance">
+    <SettingsSection id="appearance" title="Appearance">
       <SettingsRow label="Theme" description="Follow the system, or pick a fixed mode">
         <div className="flex" style={{ border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
           {OPTIONS.map(({ value, label, Icon }, idx) => {

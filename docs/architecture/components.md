@@ -26,10 +26,10 @@ All shared presentational components live in `src/components/ui/`. These are sma
 | `PageBody` | `PageBody.tsx` | `width?`, `scrollRef?`, `onScroll?`, `style?` (the scroll area), `columnStyle?` (the column inside it), `children` | The scrolling part of a page, with its centred column |
 | `BackButton` | `BackButton.tsx` | `label: string`, `onClick`, `hanging?` (sit in the gutter) | Icon-only `ArrowLeft` labelled "Back to {label}"; rendered by `MainHeader` |
 | `Tag` | `Tag.tsx` | `label: string` | Inline tag chip |
-| `MoodBar` | `MoodBar.tsx` | `value: number \| null`, `onChange: (v: number \| null) => void` | 10-segment mood picker |
+| `MoodBar` | `MoodBar.tsx` | `value: number \| null`, `onChange: (v: number \| null) => void` | Row of ten dots. Pressing the chosen one clears it (`null`). One Tab stop; arrow keys move focus without rating |
 | `ConfirmDialog` | `ConfirmDialog.tsx` | `open`, `title`, `body`, `confirmLabel`, `cancelLabel`, `danger`, `onConfirm`, `onCancel` | Accessible confirmation modal with focus trap (`utils/keepTabInside.ts`), rendered at `document.body` |
 | `SettingsRow` | `SettingsRow.tsx` | `label`, `description?`, `children` | "Label + description + control" row for settings |
-| `SettingsSection` | `SettingsSection.tsx` | `title`, `children` | Section wrapper with heading for settings |
+| `SettingsSection` | `SettingsSection.tsx` | `id`, `title`, `children` | Section wrapper with heading for settings. `/settings#id` lands on it |
 | `CancellableActionButton` | `CancellableActionButton.tsx` | `state`, `progress`, `result`, `error`, `idleLabel`, `onRun`, `onAbort` | Button that shows progress and a "Stop" hover state |
 
 When adding a new UI element that will appear in more than one view, create it here rather than inlining it.
@@ -99,6 +99,10 @@ View components are page-level components rendered by the router. Each lives in 
 | Settings | `components/settings/` | `SettingsView.tsx`, `sections/AppearanceSection.tsx`, `sections/ApiSection.tsx`, `sections/DataPrivacySection.tsx`, `sections/MaintenanceSection.tsx` |
 | Index | `components/index/` | `IndexView.tsx` |
 | Sidebar | `components/sidebar/` | `Sidebar.tsx`, `BottomNav.tsx` |
+
+### Links into Settings
+
+`/settings#<id>` opens Settings with that section at the top and focus on its heading (`components/settings/useSettingsAnchor.ts`). The ids are `appearance`, `private-mode`, `companion-style`, `provider`, `journal` and `insights`. Coming Back to Settings restores the remembered offset instead. An anchor for a section that is not on the page, such as `#provider` in private mode, opens the page at the top.
 
 ---
 
