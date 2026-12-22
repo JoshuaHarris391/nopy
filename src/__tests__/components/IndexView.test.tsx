@@ -31,7 +31,7 @@ const rowTitles = () =>
     .filter((r) => r.querySelector('td:nth-child(2)'))
     .map((r) => r.querySelector('td:nth-child(2)')!.textContent)
 
-describe('Index page: narrowing to a year and month', () => {
+describe('All entries: narrowing to a year and month', () => {
   beforeEach(() => {
     idbStore.clear()
     // Filters are remembered per location; MemoryRouter reuses one key, so
@@ -53,7 +53,7 @@ describe('Index page: narrowing to a year and month', () => {
 
   it('offers only the years and months that have entries, and narrows the table to them', () => {
     /**
-     * The index lists every entry, which for a long-running journal is far
+     * The list has every entry, which for a long-running journal is far
      * too much to scan. The reader narrows it by year, then by month within
      * that year. The dropdowns offer only periods that have entries, so
      * there is never an empty choice, and the month list follows the chosen

@@ -110,7 +110,7 @@ Session-only mirror of the router's history, so the UI can tell whether history 
 
 ### `pageMemoryStore`
 
-Session-only memory of what a page looked like when the reader left it, keyed by the router's `location.key`: a scroll offset and named values. Because each history entry has its own key, history Back restores the page exactly as it was, while a fresh visit (a new push) starts clean. Components use it through `useRememberedState` and `useRememberedScroll` (`src/hooks/usePageMemory.ts`); nothing subscribes to `pages`, so scroll-time writes never re-render. Index remembers search, year, month, the expanded row and scroll; Insights remembers range, offset and scroll; the other pages remember scroll. The month scroll keeps its own month-keyed memory in `journalNavStore`.
+Session-only memory of what a page looked like when the reader left it, keyed by the router's `location.key`: a scroll offset and named values. Because each history entry has its own key, history Back restores the page exactly as it was, while a fresh visit (a new push) starts clean. Components use it through `useRememberedState` and `useRememberedScroll` (`src/hooks/usePageMemory.ts`); nothing subscribes to `pages`, so scroll-time writes never re-render. All entries remembers search, year, month, the expanded row and scroll; Insights remembers range, offset and scroll; the other pages remember scroll. The month scroll keeps its own month-keyed memory in `journalNavStore`.
 
 ---
 

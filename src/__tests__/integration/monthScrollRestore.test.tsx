@@ -27,7 +27,7 @@ function renderMonth() {
   )
 }
 
-const panel = (container: HTMLElement) => container.querySelector<HTMLElement>('#month-panel')!
+const panel = (container: HTMLElement) => container.querySelector<HTMLElement>('.page-body')!
 const card = (container: HTMLElement, id: string) => container.querySelector<HTMLElement>(`[data-entry-id="${id}"]`)!
 
 describe('MonthScroll puts the reader back where they were', () => {

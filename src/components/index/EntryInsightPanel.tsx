@@ -4,6 +4,8 @@ import { Code, Copy, Check } from 'lucide-react'
 import type { JournalEntry } from '../../types/journal'
 import { STATE_KEYS } from '../../schemas/journal'
 import { hasStructuredIndex, isStaleIndex } from '../../services/entryRecords'
+import { InsightMarkers } from './InsightMarkers'
+import { AllTags } from './TagLine'
 
 const labelStyle: React.CSSProperties = {
   fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', textTransform: 'uppercase', letterSpacing: '0.06em',
@@ -32,9 +34,9 @@ const STATE_LABEL: Record<(typeof STATE_KEYS)[number], string> = {
 }
 
 /**
- * The expanded row under an index entry: every section of the structured
- * record, each omitted when empty, plus a toggle that exposes the raw JSON
- * for anyone who wants to see exactly what the instrument stored.
+ * The expanded row under an entry: its markers, all its tags, and every section
+ * of the structured record, each omitted when empty, plus a toggle that exposes
+ * the raw JSON for anyone who wants to see exactly what the instrument stored.
  */
 export function EntryInsightPanel({ entry }: { entry: JournalEntry }) {
   const [showRaw, setShowRaw] = useState(false)
@@ -62,19 +64,17 @@ export function EntryInsightPanel({ entry }: { entry: JournalEntry }) {
 
   return (
     <div style={{ paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 16 }}>
-      {entry.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1 mb-2 sm:hidden">
-          {entry.tags.map((tag) => (
-            <span key={tag} style={{ fontSize: 'var(--text-meta)', padding: '1px 6px', background: 'var(--warm-cream)', border: '1px solid rgba(212, 201, 184, 0.5)', borderRadius: 10, color: 'var(--bark-text)', whiteSpace: 'nowrap' }}>{tag}</span>
-          ))}
-        </div>
-      )}
+      {/* The row shows only the tags that fit on its line. */}
+      <div className="flex flex-wrap items-center" style={{ gap: '6px 12px', marginBottom: 12 }}>
+        <InsightMarkers entry={entry} />
+        {entry.tags.length > 0 && <AllTags tags={entry.tags} />}
+      </div>
 
       <Section title="Summary">{entry.summary || '—'}</Section>
 
       {!structured && entry.indexed && isStaleIndex(entry) && (
         <div data-testid="legacy-note" style={{ ...bodyStyle, fontSize: 'var(--text-label)', color: 'var(--sage-text)', marginBottom: 14 }}>
-          Indexed with an older format. <Link to="/settings" style={{ color: 'var(--bark-text)', textDecoration: 'underline' }}>Re-index</Link> to see full detail.
+          Indexed with an older format. <Link to="/settings#insights" style={{ color: 'var(--bark-text)', textDecoration: 'underline' }}>Re-index</Link> to see full detail.
         </div>
       )}
 

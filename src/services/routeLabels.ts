@@ -5,12 +5,13 @@ const STATIC_LABELS: Record<string, string> = {
   '/': 'Journal',
   '/journal': 'Journal',
   '/journal/books': 'Shelf',
+  '/journal/list': 'All entries',
   '/journal/new': 'Entry',
   '/chat': 'Chat',
   '/context': 'Context',
   '/profile': 'Profile',
   '/insights': 'Insights',
-  '/index': 'Index',
+  '/index': 'All entries',
   '/settings': 'Settings',
 }
 

@@ -46,8 +46,8 @@ function Probe() {
     <>
       <HistoryMirror />
       <div data-testid="path">{location.pathname}</div>
-      <button onClick={() => navigate('/index', { state: ROOT_STATE })}>Rail: Index</button>
-      <Link to="/index">Content link to Index</Link>
+      <button onClick={() => navigate('/journal/list', { state: ROOT_STATE })}>Rail: All entries</button>
+      <Link to="/journal/list">Content link to All entries</Link>
       <Outlet />
     </>
   )
@@ -58,7 +58,7 @@ function renderAt(path: string) {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<Probe />}>
-          <Route path="/index" element={<IndexView />} />
+          <Route path="/journal/list" element={<IndexView />} />
           <Route path="/insights" element={<InsightsView />} />
           <Route path="/journal/:id" element={<EntryEditor />} />
           <Route path="/journal/books/:year/:month" element={<div>Month scroll</div>} />
@@ -69,7 +69,7 @@ function renderAt(path: string) {
 }
 
 const expectPath = (p: string) => waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(p))
-const scrollPane = () => document.querySelector<HTMLElement>('.overflow-y-auto')!
+const scrollPane = () => document.querySelector<HTMLElement>('.page-body')!
 const searchBox = () => screen.getByPlaceholderText(/Search entries/) as HTMLInputElement
 const rowTitles = () =>
   within(screen.getByRole('table')).getAllByRole('row').slice(1)
@@ -100,28 +100,28 @@ describe('Back arrow: returning to the page the reader came from, as they left i
     vi.unstubAllGlobals()
   })
 
-  it('opening an entry from a filtered, scrolled Index and coming back finds the Index as it was', async () => {
+  it('opening an entry from a filtered, scrolled list and coming back finds the list as it was', async () => {
     /**
-     * The reader narrows the index, opens a row half-way down, reads, and
-     * comes back. Before this feature the index reset to the top with every
+     * The reader narrows the list, opens a row half-way down, reads, and
+     * comes back. Before this feature the list reset to the top with every
      * filter cleared. Now the editor's arrow says where it goes, history Back
-     * lands on the same index page, and that page remembers its search, the
+     * lands on the same page, and that page remembers its search, the
      * row that was expanded and how far it was scrolled. The row just closed
      * is tinted so the eye lands on it, and the reveal request is consumed.
      *
-     * Input: on /index (opened from the rail, so no arrow), search "rain",
-     * expand the row, scroll to 300, click the row; click "Back to Index".
-     * Expected: no arrow on the index; the editor shows "Back to Index";
-     * back on /index the search reads "rain", the row is still expanded,
+     * Input: on /journal/list (opened from the rail, so no arrow), search "rain",
+     * expand the row, scroll to 300, click the row; click "Back to All entries".
+     * Expected: no arrow on the list; the editor shows "Back to All entries";
+     * back on /journal/list the search reads "rain", the row is still expanded,
      * scrollTop is 300, the row carries the returned tint, revealEntryId is
      * null.
      */
-    renderAt('/index')
+    renderAt('/journal/list')
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
 
     fireEvent.change(searchBox(), { target: { value: 'rain' } })
     expect(rowTitles()).toEqual(['September rain'])
-    fireEvent.click(screen.getByRole('button', { name: 'Expand index details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Show details for September rain' }))
     scrollPane().scrollTop = 300
     fireEvent.scroll(scrollPane())
 
@@ -129,37 +129,37 @@ describe('Back arrow: returning to the page the reader came from, as they left i
     await expectPath(`/journal/${RAIN}`)
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Entry title' })).toHaveValue('September rain'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Index' }))
-    await expectPath('/index')
+    fireEvent.click(screen.getByRole('button', { name: 'Back to All entries' }))
+    await expectPath('/journal/list')
 
     expect(searchBox().value).toBe('rain')
     expect(rowTitles()).toEqual(['September rain'])
-    expect(screen.getByRole('button', { name: 'Collapse index details' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Hide details for September rain' })).toHaveAttribute('aria-expanded', 'true')
     expect(scrollPane().scrollTop).toBe(300)
     expect(document.querySelector(`tr[data-entry-id="${RAIN}"]`)).toHaveClass('entry-card--returned')
     expect(useJournalNavStore.getState().revealEntryId).toBeNull()
   })
 
-  it('a fresh visit from the rail starts the Index clean', async () => {
+  it('a fresh visit from the rail starts the list clean', async () => {
     /**
-     * Remembering is tied to the history entry, not the page. Choosing Index
+     * Remembering is tied to the history entry, not the page. Choosing the list
      * from the rail while reading an entry is a new visit and should not
      * carry over the search or scroll the reader left on the previous one.
      *
-     * Input: on /index search "rain" and scroll; open the row; from the
-     * editor choose Index from the rail.
+     * Input: on /journal/list search "rain" and scroll; open the row; from the
+     * editor choose it from the rail.
      * Expected: the search is empty, every row shows, scrollTop is 0, and
      * there is no arrow.
      */
-    renderAt('/index')
+    renderAt('/journal/list')
     fireEvent.change(searchBox(), { target: { value: 'rain' } })
     scrollPane().scrollTop = 300
     fireEvent.scroll(scrollPane())
     fireEvent.click(screen.getByText('September rain'))
     await expectPath(`/journal/${RAIN}`)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Rail: Index' }))
-    await expectPath('/index')
+    fireEvent.click(screen.getByRole('button', { name: 'Rail: All entries' }))
+    await expectPath('/journal/list')
 
     expect(searchBox().value).toBe('')
     expect(rowTitles()).toEqual(['September rain', 'June evening', 'March morning'])
@@ -174,15 +174,15 @@ describe('Back arrow: returning to the page the reader came from, as they left i
      * inside content is one level in, and the arrow says what it leads
      * back to.
      *
-     * Input: start on /insights; follow a content link to /index; go back.
-     * Expected: no arrow on Insights; "Back to Insights" on Index; clicking
+     * Input: start on /insights; follow a content link to /journal/list; go back.
+     * Expected: no arrow on Insights; "Back to Insights" on the list; clicking
      * it returns to /insights, again with no arrow.
      */
     renderAt('/insights')
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
 
-    fireEvent.click(screen.getByRole('link', { name: 'Content link to Index' }))
-    await expectPath('/index')
+    fireEvent.click(screen.getByRole('link', { name: 'Content link to All entries' }))
+    await expectPath('/journal/list')
     fireEvent.click(screen.getByRole('button', { name: 'Back to Insights' }))
     await expectPath('/insights')
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()

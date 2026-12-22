@@ -49,6 +49,9 @@ export default function App() {
           <Route path="journal" element={<JournalLanding />} />
           <Route path="journal/books" element={<BookshelfView />} />
           <Route path="journal/books/:year/:month?" element={<BookView />} />
+          <Route path="journal/list" element={<IndexView />} />
+          {/* The list's address before it moved into the journal. */}
+          <Route path="index" element={<Navigate to="/journal/list" replace />} />
           <Route path="journal/new" element={<EntryEditor />} />
           <Route path="journal/:id" element={<EntryEditor />} />
           <Route element={<PrivateModeGuard />}>
@@ -56,7 +59,6 @@ export default function App() {
             <Route path="context" element={<ContextView />} />
             <Route path="profile" element={<ProfileView />} />
             <Route path="insights" element={<InsightsView />} />
-            <Route path="index" element={<IndexView />} />
           </Route>
           <Route path="settings" element={<SettingsView />} />
         </Route>

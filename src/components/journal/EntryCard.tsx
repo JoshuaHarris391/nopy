@@ -2,7 +2,11 @@ import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { BookOpen, Clock } from 'lucide-react'
 import { MoodDot } from '../ui/MoodDot'
+import { plainText } from '../../utils/plainText'
 import type { JournalEntry } from '../../types/journal'
+
+/** More than three lines of a card at its widest. */
+const PREVIEW_LENGTH = 600
 
 interface EntryCardProps {
   entry: JournalEntry
@@ -92,7 +96,7 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
           </div>
         )}
 
-        {/* Preview — raw markdown, 3 line clamp */}
+        {/* Preview: plain words, up to three lines */}
         <div
           style={{
             fontFamily: 'var(--font-body)',
@@ -103,11 +107,13 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
             WebkitLineClamp: 3,
             WebkitBoxOrient: 'vertical',
             overflow: 'hidden',
+            whiteSpace: 'pre-line',
+            overflowWrap: 'anywhere',
             opacity: 0.75,
             marginBottom: 10,
           }}
         >
-          {entry.content || 'No content yet...'}
+          {plainText(entry.content, PREVIEW_LENGTH) || 'No content yet...'}
         </div>
 
         {/* Tags */}
@@ -138,7 +144,7 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
           className="flex items-center gap-4"
           style={{
             paddingTop: 10,
-            borderTop: '1px solid rgba(212, 201, 184, 0.4)',
+            borderTop: '1px solid color-mix(in srgb, var(--stone) 45%, transparent)',
           }}
         >
           <span className="flex items-center gap-1" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>

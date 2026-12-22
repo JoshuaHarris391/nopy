@@ -25,7 +25,7 @@ The guiding split is **instrument versus analyst**:
 
 | Operation | Model slot | Trigger | Reads | Writes |
 |---|---|---|---|---|
-| Entry indexing | lightweight | "Update Index", per-entry Re-index, Settings "Re-index un-indexed", or profile generation (for entries in scope that were never indexed) | one entry's raw text + hints | mood, domains, summary and the `insight` record in the entry's frontmatter |
+| Entry indexing | lightweight | Settings "Re-index Un-indexed", per-entry Re-index, or profile generation (for entries in scope that were never indexed) | one entry's raw text + hints | mood, domains, summary and the `insight` record in the entry's frontmatter |
 | Summary profile | lightweight | profile generation | corpus report + brief records | themes, patterns, strengths, growth areas, trends (JSON) |
 | Full profile | main | profile generation | corpus report + standard/digest records (+ the selected prior profile in incremental mode) | a 2000–3500 word clinical markdown document |
 | Chat | main | each message | assembled context (below) | streamed reply |
