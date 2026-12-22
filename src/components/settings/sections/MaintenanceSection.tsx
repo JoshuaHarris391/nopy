@@ -8,13 +8,14 @@ import { useJournalStore } from '../../../stores/journalStore'
 import { useIndexingStore } from '../../../stores/indexingStore'
 import { isLlmConfigured } from '../../../services/llm'
 import { isStaleIndex } from '../../../services/entryRecords'
+import { entryTitle } from '../../../utils/entryTitle'
 import { selectStyle } from './styles'
 
 export function MaintenanceSection() {
   const llmConfig = useSettingsStore(useShallow(selectLlmConfig))
   const profileGenerationMode = useSettingsStore((s) => s.profileGenerationMode)
   const setProfileGenerationMode = useSettingsStore((s) => s.setProfileGenerationMode)
-  const needing = useJournalStore(useShallow((s) => s.entries.filter((e) => !e.indexed || isStaleIndex(e)).map((e) => e.title)))
+  const needing = useJournalStore(useShallow((s) => s.entries.filter((e) => !e.indexed || isStaleIndex(e)).map(entryTitle)))
   const staleCount = needing.length
   const indexing = useIndexingStore()
 
@@ -29,7 +30,7 @@ export function MaintenanceSection() {
   const handleReindexStale = () => {
     indexing.run((onProgress, signal) => useJournalStore.getState().processEntries(llmConfig, 'needed', onProgress, signal))
   }
-  const named = needing.slice(0, 3).map((t) => `"${t || 'Untitled'}"`).join(', ') + (needing.length > 3 ? ` and ${needing.length - 3} more` : '')
+  const named = needing.slice(0, 3).map((t) => `"${t}"`).join(', ') + (needing.length > 3 ? ` and ${needing.length - 3} more` : '')
 
   return (
     <SettingsSection title="Maintenance">

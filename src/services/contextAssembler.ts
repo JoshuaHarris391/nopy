@@ -1,4 +1,5 @@
 import { estimateTokens } from '../utils/tokenEstimator'
+import { entryTitle } from '../utils/entryTitle'
 import type { ChatSession, ChatEntryContext } from '../types/chat'
 import type { PsychologicalProfile } from '../types/profile'
 import type { JournalEntry } from '../types/journal'
@@ -65,7 +66,7 @@ export function renderIndexBlock(entries: JournalEntry[], limit: number = DEFAUL
       const date = e.createdAt.slice(0, 10)
       const mood = e.mood ? `${e.mood.value}/10` : '-'
       const tags = e.tags.join(', ') || '-'
-      return `| ${date} | ${e.title} | ${mood} | ${tags} | ${e.summary} |`
+      return `| ${date} | ${entryTitle(e)} | ${mood} | ${tags} | ${e.summary} |`
     })
     .join('\n')
   return `\n\n## Journal Entry Index (${sortedEntries.length} most recent)\n| Date | Title | Mood | Tags | Summary |\n|------|-------|------|------|---------|${table ? '\n' + table : ''}`
