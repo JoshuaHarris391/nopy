@@ -61,13 +61,13 @@ describe('NotificationCard', () => {
      * design-system pattern across the codebase.
      */
     render(<NotificationCard title="Error" accent="error" />)
-    const card = screen.getByRole('status')
+    const card = screen.getByTestId('notice')
     expect(card.style.borderLeft).toContain('soft-coral')
   })
 
   it('applies a green left border for accent="success"', () => {
     render(<NotificationCard title="Done" accent="success" />)
-    const card = screen.getByRole('status')
+    const card = screen.getByTestId('notice')
     expect(card.style.borderLeft).toContain('gentle-green')
   })
 
@@ -100,7 +100,7 @@ describe('NotificationCard', () => {
      * leak into the default rendering.
      */
     render(<NotificationCard title="Indexing..." />)
-    const card = screen.getByRole('status')
+    const card = screen.getByTestId('notice')
     expect(card.style.borderLeft).not.toContain('soft-coral')
     expect(card.style.borderLeft).not.toContain('gentle-green')
   })

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { MainHeader } from '../ui/MainHeader'
+import { PageBody } from '../ui/PageBody'
 import { EmptyState } from '../ui/EmptyState'
 import { ProfileSection } from '../ui/ProfileSection'
 import { RangePicker } from './RangePicker'
@@ -46,73 +47,71 @@ export function InsightsView() {
 
   return (
     <>
-      <MainHeader title="Insights">
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11.5, color: 'var(--sage)' }}>
+      <MainHeader width="reading" title="Insights">
+        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
           {summary.entryCount} {summary.entryCount === 1 ? 'entry' : 'entries'} in this period
         </span>
       </MainHeader>
-      <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto" style={{ padding: '36px 44px' }}>
-        <div style={{ maxWidth: 760, margin: '0 auto', width: '100%' }}>
-          {loaded && entries.length === 0 ? (
-            <EmptyState
-              icon={<BarChart3 size={48} strokeWidth={1.2} />}
-              title="No entries yet"
-              description="Insights are computed from your indexed entries as you write."
-            />
-          ) : (
-            <>
-              <div style={{ marginBottom: 24 }}>
-                <RangePicker
-                  range={range}
-                  offset={offset}
-                  label={windowLabel(range, window)}
-                  onRangeChange={setRange}
-                  onOffsetChange={setOffset}
-                />
+      <PageBody width="reading" scrollRef={scrollRef} onScroll={onScroll}>
+        {loaded && entries.length === 0 ? (
+          <EmptyState
+            icon={<BarChart3 size={48} strokeWidth={1.2} />}
+            title="No entries yet"
+            description="Insights are computed from your indexed entries as you write."
+          />
+        ) : (
+          <>
+            <div style={{ marginBottom: 24 }}>
+              <RangePicker
+                range={range}
+                offset={offset}
+                label={windowLabel(range, window)}
+                onRangeChange={setRange}
+                onOffsetChange={setOffset}
+              />
+            </div>
+
+            <CoverageHint summary={summary} />
+
+            <ProfileSection title="Wellbeing">
+              <MetricCards summary={summary} streak={streak} />
+              <div style={{ marginTop: 20 }}>
+                <MoodDistribution summary={summary} />
               </div>
+            </ProfileSection>
 
-              <CoverageHint summary={summary} />
+            <ProfileSection title="Mood over time">
+              <MoodTimeline {...chartProps} />
+            </ProfileSection>
 
-              <ProfileSection title="Wellbeing">
-                <MetricCards summary={summary} streak={streak} />
-                <div style={{ marginTop: 20 }}>
-                  <MoodDistribution summary={summary} />
-                </div>
+            <ProfileSection title="Inferred states">
+              <StatesChart {...chartProps} />
+            </ProfileSection>
+
+            <ProfileSection title="Emotions">
+              <EmotionsHeatmap {...chartProps} />
+            </ProfileSection>
+
+            <ProfileSection title="Sleep">
+              <SleepChart {...chartProps} />
+            </ProfileSection>
+
+            <ProfileSection title="Body">
+              <BodyChart {...chartProps} />
+            </ProfileSection>
+
+            <ProfileSection title="Domains">
+              <DomainsChart {...chartProps} />
+            </ProfileSection>
+
+            {safety.length > 0 && (
+              <ProfileSection title="Safety flags">
+                <SafetyTable rows={safety} />
               </ProfileSection>
-
-              <ProfileSection title="Mood over time">
-                <MoodTimeline {...chartProps} />
-              </ProfileSection>
-
-              <ProfileSection title="Inferred states">
-                <StatesChart {...chartProps} />
-              </ProfileSection>
-
-              <ProfileSection title="Emotions">
-                <EmotionsHeatmap {...chartProps} />
-              </ProfileSection>
-
-              <ProfileSection title="Sleep">
-                <SleepChart {...chartProps} />
-              </ProfileSection>
-
-              <ProfileSection title="Body">
-                <BodyChart {...chartProps} />
-              </ProfileSection>
-
-              <ProfileSection title="Domains">
-                <DomainsChart {...chartProps} />
-              </ProfileSection>
-
-              {safety.length > 0 && (
-                <ProfileSection title="Safety flags">
-                  <SafetyTable rows={safety} />
-                </ProfileSection>
-              )}
-            </>
-          )}
-        </div>
-      </div>
+            )}
+          </>
+        )}
+      </PageBody>
     </>
   )
 }

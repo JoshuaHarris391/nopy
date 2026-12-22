@@ -125,7 +125,7 @@ Three entry failures in a row (`MAX_CONSECUTIVE_INDEX_FAILURES`) also stop the r
 
 `indexingStore` turns the outcome into what the writer sees:
 
-- While running, the bottom-right card shows the current entry and the counts saved and failed.
+- While running, a notice under the page header, at the top right, shows the current entry and the counts saved and failed.
 - "Already up to date" appears only when no entry needed indexing.
 - A run with failures shows "N indexed, M failed" next to the button and a notification naming up to three failed entries and the first reason. The Index page marks those rows "not indexed", with the reason as the tooltip.
 - A run that indexed nothing ends in the error state with the reason.

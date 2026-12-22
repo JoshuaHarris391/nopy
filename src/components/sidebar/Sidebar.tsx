@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { BookOpen, MessageCircle, Layers, Target, List, BarChart3, Settings, ChevronsLeft, ChevronsRight, Lock } from 'lucide-react'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { ROOT_STATE } from '../../stores/navigationStore'
+import { useFold } from '../../hooks/useFold'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import nopyLogo from '../../assets/nopy_logo_v2_detail.png'
 import nopyLogoDark from '../../assets/nopy_logo_v2_detail_white.png'
@@ -19,22 +20,16 @@ const navItems = [
 const sections = ['Reflect', 'Understand']
 
 export function Sidebar() {
-  const collapsed = useSettingsStore((s) => s.sidebarCollapsed)
-  const toggleSidebar = useSettingsStore((s) => s.toggleSidebar)
+  const rememberedCollapsed = useSettingsStore((s) => s.sidebarCollapsed)
   const setSidebarCollapsed = useSettingsStore((s) => s.setSidebarCollapsed)
+  const { folded: collapsed, setFolded } = useFold(rememberedCollapsed, setSidebarCollapsed)
+  const toggleSidebar = () => setFolded(!collapsed)
   const apiKey = useSettingsStore((s) => s.apiKey)
   const privateMode = useSettingsStore((s) => s.privateMode)
   const theme = useSettingsStore((s) => s.theme)
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
   const isDark = theme === 'dark' || (theme === 'system' && systemDark)
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
-
-  // Auto-collapse below 1024px. One-way: going narrow collapses, going wide
-  // never auto-expands (the user may have collapsed it deliberately).
-  const isNarrow = useMediaQuery('(max-width: 1023px)')
-  useEffect(() => {
-    if (isNarrow) setSidebarCollapsed(true)
-  }, [isNarrow, setSidebarCollapsed])
 
   const transition = reducedMotion ? 'none' : 'width 300ms ease-in-out, min-width 300ms ease-in-out'
 

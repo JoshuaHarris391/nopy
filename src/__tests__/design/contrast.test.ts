@@ -1,0 +1,68 @@
+import { describe, it, expect } from 'vitest'
+import css from '../../index.css?raw'
+
+/** The `--name: value` pairs declared in the first block with this selector. */
+function tokensIn(selector: string): Record<string, string> {
+  const start = css.indexOf(`${selector} {`)
+  if (start < 0) throw new Error(`index.css has no "${selector}" block`)
+  const block = css.slice(start, css.indexOf('\n}', start))
+  return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
+}
+
+const light = tokensIn(':root')
+// Dark mode restates only what differs, so the rest comes from light, as in the browser.
+const themes = { light, dark: { ...light, ...tokensIn('[data-theme="dark"]') } }
+
+/** The hex colour a token ends up as, following `var(--other)`. */
+function hexOf(tokens: Record<string, string>, name: string): string {
+  const value = tokens[name]
+  const alias = /^var\(--([\w-]+)\)$/.exec(value ?? '')
+  if (alias) return hexOf(tokens, alias[1])
+  if (!/^#[0-9a-f]{6}$/i.test(value ?? '')) throw new Error(`--${name} is not a six-digit hex colour: ${value}`)
+  return value
+}
+
+/** WCAG 2 contrast between two hex colours: 1 is invisible, 21 is black on white. */
+function contrast(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl
+  }
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+/** Each text token with every background it is written on. */
+const PAIRS: [text: string, backgrounds: string[]][] = [
+  ...['ink', 'manuscript', 'sage-text', 'bark-text', 'coral-text', 'green-text'].map(
+    (text): [string, string[]] => [text, ['parchment', 'warm-cream']],
+  ),
+  ['on-accent', ['forest']],
+  ['on-danger', ['danger-fill']],
+]
+
+describe('Text contrast', () => {
+  it.each(['light', 'dark'] as const)('every text colour can be read on its backgrounds in the %s theme', (theme) => {
+    /**
+     * Pale text on pale paper is hard to read, above all for older eyes or on
+     * a bright screen. WCAG AA sets the floor at a contrast of 4.5 to 1.
+     * nopy's plain Sage, Bark and Coral miss it, so text uses tokens of its
+     * own, such as --sage-text. This reads the real values from index.css, so
+     * a change to a colour that makes some text too faint fails here.
+     *
+     * Input: each text token and the backgrounds it is used on.
+     * Expected: no pair below 4.5. A failure lists the pair and its ratio.
+     */
+    const tooFaint = PAIRS.flatMap(([text, backgrounds]) =>
+      backgrounds
+        .map((bg) => ({ pair: `--${text} on --${bg}`, ratio: contrast(hexOf(themes[theme], text), hexOf(themes[theme], bg)) }))
+        .filter(({ ratio }) => ratio < 4.5)
+        .map(({ pair, ratio }) => `${pair}: ${ratio.toFixed(2)}`),
+    )
+
+    expect(tooFaint).toEqual([])
+  })
+})

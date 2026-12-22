@@ -31,6 +31,18 @@
   --shadow-warm-hover: rgba(44, 62, 44, 0.12);
   --shadow-warm-deep: rgba(44, 62, 44, 0.18);
 
+  /* Text colours: the same hues as Sage, Bark, Coral and Gentle Green, deep
+     enough to read (4.5:1) on Parchment and Warm Cream. The originals are for
+     lines, icons and decoration. Checked by __tests__/design/contrast.test.ts. */
+  --sage-text: #4F6E4F;
+  --bark-text: #7A6448;
+  --coral-text: #99563C;
+  --green-text: #457245;
+  /* Text on a Forest fill, and the danger button's fill with its text. */
+  --on-accent: #FFFFFF;
+  --danger-fill: var(--coral-text);
+  --on-danger: #FFFFFF;
+
   --font-display: 'p22-mackinac-pro', 'Lora', Georgia, serif;
   --font-heading: 'p22-mackinac-pro', 'Lora', Georgia, serif;
   --font-body: 'Source Serif 4', Charter, Georgia, serif;
@@ -40,7 +52,27 @@
 
   --sidebar-width: 221px;
   --font-title: 'freight-text-pro', 'Lora', Georgia, serif;
+
+  /* The page frame (MainHeader and PageBody): reading and wide columns. */
   --content-max: 720px;
+  --content-wide: 1000px;
+  --page-gutter: 44px;
+  /* What a page's scrollbar takes from its body, so the header can leave the
+     same. PageBody measures it, because browsers differ. */
+  --scrollbar-room: 6px;
+
+  /* The type scale. */
+  --text-meta: 12px;
+  --text-label: 13px;
+  --text-ui: 14px;
+  --text-body: 18px;
+  --text-title: 20px;
+  --text-h2: 24px;
+  --text-h1: 32px;
+  --text-display: 44px;
+
+  /* Cards, panels and dialogs are cut; things a person presses are rounded. */
+  --radius-surface: 0px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -90,6 +122,13 @@
   --shadow-warm-hover: rgba(0, 0, 0, 0.3);
   --shadow-warm-deep: rgba(0, 0, 0, 0.4);
   --cover-dim: rgba(15, 20, 32, 0.32);
+  /* On the dark ground the original hues are already readable as text. */
+  --sage-text: var(--sage);
+  --bark-text: var(--bark);
+  --coral-text: var(--soft-coral);
+  --green-text: var(--gentle-green);
+  --on-accent: #0F1420;
+  --on-danger: #0F1420;
 }
 
 [data-theme="dark"] body::before {
@@ -170,10 +209,92 @@ body::before {
 
 .nopy-focus:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 
+/* ── Page Frame (MainHeader and PageBody) ── */
+.page-header {
+  flex-shrink: 0;
+  height: 64px;
+  padding: 0 44px;
+  border-bottom: 1px solid var(--stone);
+  background: var(--parchment);
+}
+/* The body's scrollbar takes room on the right, so the header gives up the same. */
+.page-header--framed {
+  padding: 0 calc(var(--page-gutter) + var(--scrollbar-room)) 0 var(--page-gutter);
+}
+.page-header-column {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+/* The title gives way to the buttons. The padding leaves room for a breadcrumb's focus ring. */
+.page-header-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 6px;
+  margin: -6px;
+}
+.page-header-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.page-header-actions > * { flex-shrink: 0; }
+
+.page-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 36px 44px;
+}
+/* Always a scrollbar's worth of room, so the column stays put when a page grows. */
+.page-body--framed {
+  overflow-y: scroll;
+  padding: 36px var(--page-gutter);
+}
 /* The header's back arrow: a larger tap target on touch, glyph still on the 44px column. */
 @media (pointer: coarse) {
   .nopy-back { width: 40px !important; height: 40px !important; margin-left: -12px !important; }
 }
+/* In a framed header the arrow hangs in the gutter, clear of the title. */
+.nopy-back--hanging {
+  position: absolute;
+  right: calc(100% + 2px);
+  margin: 0 !important;
+}
+
+@media (max-width: 639px) {
+  :root { --page-gutter: 20px; }
+  /* A 20px gutter only has room for the glyph, so the rest of the button's
+     target lies, without a background, over the start of the title. */
+  .nopy-back--hanging {
+    left: -19px;
+    right: auto;
+    justify-content: flex-start;
+    background: transparent !important;
+  }
+}
+
+/* ── Notices (NoticeStack) ── */
+.notice-stack {
+  position: fixed;
+  top: 64px;
+  right: 8px;
+  z-index: 40; /* over the page, under dialogs */
+  /* Cards are at most 320px wide; the padding keeps their shadows from being cut off. */
+  width: min(336px, calc(100vw - 16px));
+  padding: 0 8px;
+  /* About two notices in the smallest window; more than that scroll, so the page keeps its room. */
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.notice-stack > * > * { margin-top: 12px; }
+.notice-space { flex-shrink: 0; height: var(--notice-space, 0px); }
 
 @keyframes pulse {
   0%, 100% { opacity: 1; }
