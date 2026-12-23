@@ -1,6 +1,6 @@
 # 08 Journal list and cards
 
-**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 3**, branch `feat/journal-list`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 3**, branch `feat/journal-list`. Built as written, with tags, summaries and details hidden in private mode.
 
 ## Problem
 

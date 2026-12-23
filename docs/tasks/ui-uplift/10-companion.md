@@ -1,6 +1,6 @@
 # 10 Companion
 
-**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 3**, branch `feat/companion`. Built after spec 16 (merged), which settled how replies behave, and spec 09 (merged), which sends `{ talkAbout: entryId }`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 3**, branch `feat/companion`. Built after spec 16 (merged), which settled how replies behave, and spec 09 (merged), which sends `{ talkAbout: entryId }`. Built as written. Left out: styles for headings and quotes in replies, added in spec 14.
 
 ## Progress
 

@@ -1,6 +1,6 @@
 # 07 Conversation links
 
-**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 2**, branch `feat/conversation-links`. Stores only. Specs 09 and 10 build the screens.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 2**, branch `feat/conversation-links`. Stores only. Specs 09 and 10 build the screens. Built as written, except that deleting an entry also takes its text out of its conversations. The older route state went with spec 09.
 
 ## Problem
 

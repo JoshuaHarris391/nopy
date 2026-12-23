@@ -1,6 +1,6 @@
 # 01 Keep every word
 
-**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 1**, branch `feat/keep-every-word`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 1**, branch `feat/keep-every-word`. Built: saving on every way out of the editor, an empty title, and file names that never clash. Left out: quitting with Cmd+Q, which became spec 15.
 
 ## Problem
 

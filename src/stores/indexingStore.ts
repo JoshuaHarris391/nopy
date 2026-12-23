@@ -14,7 +14,7 @@ interface IndexingStore {
   error: string | null
   /**
    * Entries the latest run could not index: entry id → reason. Kept after
-   * the run (until the next one starts) so the Index page can mark the rows.
+   * the run (until the next one starts) so All entries can mark the rows.
    * Not persisted.
    */
   failures: Record<string, string>

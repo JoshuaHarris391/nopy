@@ -156,7 +156,7 @@ The sorted, year/month-bucketed view of `entries` is not stored; it is derived b
 
 ### `navigationStore`
 
-Session-only mirror of the router's history, so the UI can tell whether history Back stays inside the app and which page it lands on. The router is the back stack; this store only watches it (`src/app/HistoryMirror.tsx`, mounted first in `AppShell`, calls `sync(location, navigationType)` on every route change).
+Session-only mirror of the router's history, so the UI can tell whether history Back stays inside the app and which page it lands on. The router is the back stack; this store only watches it (`src/app/HistoryMirror.tsx`, mounted first in `AppShell`, calls `sync(location, type)` on every route change).
 
 | Field | Type | Description |
 |---|---|---|

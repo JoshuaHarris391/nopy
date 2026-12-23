@@ -26,7 +26,7 @@ export interface ChatEntryContext {
 
 /**
  * Billed token usage accumulated across every turn of a session. Sourced from
- * the provider's returned `usage` (currently Anthropic only) — NOT from
+ * the provider's returned `usage` (Anthropic and Venice) — NOT from
  * client-side estimation — so it reflects what the user is actually charged.
  * `input`/`output` are the standard-rate tokens; `cacheRead` (~0.1x) and
  * `cacheWrite` (~1.25x) are the prompt-caching tokens, tracked separately so a

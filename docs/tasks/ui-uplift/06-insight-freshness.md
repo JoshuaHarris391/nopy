@@ -1,6 +1,6 @@
 # 06 Insight freshness
 
-**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 2**, branch `feat/insight-freshness`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 2**, branch `feat/insight-freshness`. Built as written. Left out: noticing a rewrite of an entry that was read before fingerprints were kept.
 
 ## Problem
 
