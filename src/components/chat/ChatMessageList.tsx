@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, type Ref } from 'react'
 import { Button } from '../ui/Button'
 import { NoAnswer, ChatMessage } from './ChatMessage'
 import { useShownRow } from './useShownRow'
@@ -12,10 +12,12 @@ import type { ChatSession } from '../../types/chat'
  * out, because the line under the title says the same. It is only not shown:
  * it is saved, counted and sent like any other.
  */
-export function ChatMessageList({ session, ready, onRetry }: {
+export function ChatMessageList({ session, ready, onRetry, lastRef }: {
   session: ChatSession
   ready: boolean
   onRetry: () => void
+  /** The last message. */
+  lastRef: Ref<HTMLDivElement>
 }) {
   const messages = isOpeningByNopy(session) ? session.messages.slice(1) : session.messages
   const { shownRow, rowProps } = useShownRow()
@@ -24,7 +26,7 @@ export function ChatMessageList({ session, ready, onRetry }: {
     <>
       {/* Pointing at a message redraws this list, but no message: ChatMessage is memoised. */}
       {messages.map((message) => (
-        <div key={message.id} className="message" {...rowProps(message.id)}>
+        <div key={message.id} ref={message === messages.at(-1) ? lastRef : undefined} className="message" {...rowProps(message.id)}>
           <ChatMessage message={message} answered={message !== messages.at(-1)} />
           <MessageTime timestamp={message.timestamp} shown={shownRow === message.id} />
         </div>

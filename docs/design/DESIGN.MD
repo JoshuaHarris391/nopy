@@ -410,10 +410,10 @@ A reply from the companion comes up out of the page, one word after another, as 
 - Its ink goes from bare paper to full strength, and turns Forest green on the way. There is no blur. `--fresh-ink` is Manuscript with the green of Forest.
 - About 12 words a second. The ink of each takes a little over a second and its way 2 seconds. A bullet, a quotation's bar and the lines of a table come up with their first word.
 - The pace belongs to the page and never follows the provider. A long reply goes a little faster, up to 18 words a second. The writer can answer while words are still coming up.
-- When a new line begins the page glides along: it gathers speed and slows down.
+- The page never follows line by line. When the words reach the bottom it moves once: in about a second it gathers speed, travels and slows down, until the first line of the reply is at the top. Then it lies still, however long the reply gets. The writer's hand always wins. With "Reduce motion" on it is the same move, at once.
 - Only a reply that is being written does this. Everything else that is opened is simply there. With "Reduce motion" on, whole words appear as they arrive.
 
-The owner chose the numbers. They are in `src/config/wordAnimation.ts`, and only there.
+The owner chose the numbers of the words. They are in `src/config/wordAnimation.ts`, and only there. Those of the scroll are in `src/config/replyScroll.ts`.
 
 ---
 

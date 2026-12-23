@@ -51,13 +51,10 @@ export function useChatSend({
   llmConfig,
   ready,
   localModels,
-  snapToBottom,
 }: {
   llmConfig: LlmConfig
   ready: boolean
   localModels: LocalModel[]
-  /** Called after the user/placeholder messages are appended so the view can scroll. */
-  snapToBottom: () => void
 }) {
   const localModelsRef = useRef(localModels)
   useEffect(() => { localModelsRef.current = localModels }, [localModels])
@@ -94,9 +91,6 @@ export function useChatSend({
     const reply = useChatStore.getState().startReply(sessionId, question)
     if (!reply) return
     const { signal } = reply
-
-    // Snap to bottom once both messages are in the DOM
-    snapToBottom()
 
     try {
       // The prompt carries the entry as it reads now, not as it read when the
@@ -168,7 +162,7 @@ export function useChatSend({
     }
 
     await nameConversation(sessionId)
-  }, [llmConfig, snapToBottom, nameConversation])
+  }, [llmConfig, nameConversation])
 
   const handleSend = useCallback(async (sessionId: string, content: string) => {
     if (!ready) return

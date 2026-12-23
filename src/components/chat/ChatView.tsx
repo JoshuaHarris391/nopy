@@ -61,7 +61,6 @@ export function ChatView() {
     llmConfig,
     ready,
     localModels,
-    snapToBottom: scroll.snapToBottom,
   })
 
   // Opening a conversation takes a moment, in which the writer can go somewhere

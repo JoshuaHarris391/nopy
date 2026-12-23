@@ -80,7 +80,7 @@ async function nameAfterSaying(message: string, modelAnswers: string): Promise<s
   answer.name = modelAnswers
   const id = await chat().createSession()
   const { result } = renderHook(() => useChatSend({
-    llmConfig: { provider: 'anthropic' } as LlmConfig, ready: true, localModels: [], snapToBottom: () => {},
+    llmConfig: { provider: 'anthropic' } as LlmConfig, ready: true, localModels: [],
   }))
   await act(async () => { await result.current.handleSend(id, message) })
   return chat().sessions.find((s) => s.id === id)!.title

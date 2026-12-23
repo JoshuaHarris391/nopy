@@ -491,7 +491,21 @@ body::before {
   flex: 1;
   min-height: 0;
   overflow-y: scroll;
-  overflow-anchor: none; /* useChatScroll keeps the place, in every browser alike */
+  overflow-anchor: none; /* ConversationScroll keeps the place, in every browser alike */
+  position: relative;
+}
+/* Empty paper below a short reply, so that its first line can be at the top. It
+   stands beside the words and not among them: the page can be scrolled further,
+   and nothing in it moves. ConversationScroll says how far. */
+.conversation-scroll::after {
+  content: '';
+  position: absolute;
+  top: var(--room, 0);
+  left: 0;
+  width: 1px;
+  height: 100%;
+  pointer-events: none;
+  transition-property: none; /* with "Reduce motion" on, everything has a duration, and it must be there at once */
 }
 /* Words fade into the page instead of being cut off. Only over the column, so
    the scrollbar stays clear, and a little wider, to cover its edge. */

@@ -33,7 +33,7 @@ export function ConversationPage({ session, ready, llmConfig, localModels, scrol
   onSend: (text: string) => void
   onRetry: () => void
 }) {
-  const { scrollContainerRef, headRef, handleScroll } = scroll
+  const { scrollContainerRef, headRef, lastMessageRef, handleScroll } = scroll
   const draft = useChatStore((s) => (session && s.drafts[session.id]) || '')
   const setDraft = useChatStore((s) => s.setDraft)
   const updateSessionTitle = useChatStore((s) => s.updateSessionTitle)
@@ -99,7 +99,7 @@ export function ConversationPage({ session, ready, llmConfig, localModels, scrol
                 onRename={(name) => void updateSessionTitle(session.id, name)}
                 onRenameEnd={(byKeyboard) => { focusAfterRename.current = byKeyboard; setRenaming(false) }}
               />
-              <ChatMessageList session={session} ready={ready} onRetry={onRetry} />
+              <ChatMessageList session={session} ready={ready} onRetry={onRetry} lastRef={lastMessageRef} />
             </div>
           )}
         </div>
