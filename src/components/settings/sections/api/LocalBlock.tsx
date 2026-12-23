@@ -131,7 +131,13 @@ export function LocalBlock() {
             </HelpTooltip>
           </span>
         }
-        description="Default: http://localhost:1234/v1 — LM Studio's OpenAI-compatible endpoint"
+        description={
+          <>
+            Default: http://localhost:1234/v1 — LM Studio's OpenAI-compatible endpoint
+            <br />
+            The desktop app can only reach a model on this computer.
+          </>
+        }
       >
         <input
           type="text"
@@ -148,7 +154,7 @@ export function LocalBlock() {
           <span className="flex items-center">
             Main model
             <HelpTooltip label="Help: main model">
-              Used for chat replies and full-profile generation. Pick a
+              Used for replies and full-profile generation. Pick a
               loaded one, or type a name with "Custom…".
             </HelpTooltip>
           </span>
@@ -200,7 +206,7 @@ export function LocalBlock() {
           <span className="flex items-center">
             Lightweight model
             <HelpTooltip label="Help: lightweight model">
-              Used for insights, summary profiles, and chat titles.
+              Used for insights, summary profiles, and conversation titles.
               Most local setups leave this on "Use main model" because
               LM Studio only loads one model at a time.
             </HelpTooltip>
@@ -246,11 +252,11 @@ export function LocalBlock() {
               Loaded context
               <HelpTooltip label="Help: loaded context">
                 How much your model can hold. Load with 32k+ in LM
-                Studio for smooth chats.
+                Studio for smooth conversations.
               </HelpTooltip>
             </span>
           }
-          description={ctxWarning ? 'Re-load this model in LM Studio with a larger Context Length to avoid chat failures.' : undefined}
+          description={ctxWarning ? 'Re-load this model in LM Studio with a larger Context Length to avoid failed replies.' : undefined}
         >
           <span
             style={{

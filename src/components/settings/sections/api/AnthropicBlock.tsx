@@ -29,7 +29,7 @@ export function AnthropicBlock() {
         onCommit={setApiKey}
       />
 
-      <SettingsRow label="Main model" description="Used for chat replies and full-profile generation">
+      <SettingsRow label="Main model" description="Used for replies and full-profile generation">
         <ModelSelect
           value={preferredModel}
           onChange={setPreferredModel}
@@ -40,7 +40,7 @@ export function AnthropicBlock() {
         />
       </SettingsRow>
 
-      <SettingsRow label="Lightweight model" description="Used for insights, summary profiles, and chat titles — pick a smaller/cheaper model">
+      <SettingsRow label="Lightweight model" description="Used for insights, summary profiles, and conversation titles — pick a smaller/cheaper model">
         <ModelSelect
           value={lightweightModel}
           onChange={setLightweightModel}
