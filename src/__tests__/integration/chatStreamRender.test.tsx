@@ -41,11 +41,9 @@ vi.mock('../../services/llm', async () => {
 })
 
 /**
- * Mock the heavy sidebar / bottom-nav components so AppShell mounts with
- * minimal dependencies. The component-under-test (ChatView) and the
- * notification stack are what we care about.
+ * Mock the bottom bar so AppShell mounts with fewer dependencies. The sidebar
+ * is the real one, because the notices are in it.
  */
-vi.mock('../../components/sidebar/Sidebar', () => ({ Sidebar: () => <div data-testid="sidebar" /> }))
 vi.mock('../../components/sidebar/BottomNav', () => ({ BottomNav: () => <div data-testid="bottom-nav" /> }))
 
 import { AppShell } from '../../app/AppShell'
@@ -222,8 +220,8 @@ describe('Chat stream → DOM rendering', () => {
   it('a notification can be manually dismissed via the × button', async () => {
     /**
      * The NotificationCard exposes onDismiss when push() backs the card
-     * (the indexing/profile-gen progress cards don't expose it because
-     * they auto-disappear with their store state). Clicking × removes
+     * (running work doesn't expose it because
+     * it disappears with its store state). Clicking × removes
      * the card and clears its TTL timer.
      */
     useNotificationStore.getState().push({

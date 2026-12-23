@@ -33,7 +33,17 @@ export function CompanionSetup({ onBackToEntry }: {
         </Link>
         {onBackToEntry && <Button variant="secondary" className="nopy-focus" onClick={onBackToEntry}>Back to the entry</Button>}
       </div>
+      <p style={{ marginTop: 20 }}><ReadsLink /></p>
     </div>
+  )
+}
+
+/** The way to What nopy reads where there is no strip above a conversation to lead there. */
+export function ReadsLink() {
+  return (
+    <Link to="/context" className="nopy-focus" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)', textDecoration: 'underline' }}>
+      What nopy reads
+    </Link>
   )
 }
 
