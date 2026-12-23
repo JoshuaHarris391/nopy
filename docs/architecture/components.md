@@ -125,7 +125,7 @@ View components are page-level components rendered by the router. Each lives in 
 | View | Directory | Key files |
 |---|---|---|
 | Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryPage.tsx`, `PagePreview.tsx`, `EntryNav.tsx`, `EntryMenu.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx`, `PageCarousel.tsx` (turning a page) |
-| Companion | `components/chat/` | `ChatView.tsx` (both addresses), `CompanionPage.tsx` (where the writer left off, and past conversations), `ConversationPage.tsx` (one conversation), `ConversationHead.tsx` (its name and what it is about), `WayBack.tsx`, `ChatMessageList.tsx`, `whereLeftOff.ts` (the words on its card), `ConversationMenu.tsx`, `RenameField.tsx`, `useShownRow.ts`, `useOpenConversation.ts` (the conversation at the address), `useArrival.ts` (from an entry to its conversation), `useChatSend.ts`, `ReadingLine.tsx`, `readingWords.ts` and `companionPrompt.ts` (what the next message carries), `CompanionSetup.tsx` (without a provider), `ChatMessage.tsx`, `ChatInput.tsx` |
+| Companion | `components/chat/` | `ChatView.tsx` (both addresses), `CompanionPage.tsx` (where the writer left off, and past conversations), `ConversationPage.tsx` (one conversation), `ConversationHead.tsx` (its name and what it is about), `WayBack.tsx`, `ChatMessageList.tsx`, `whereLeftOff.ts` (the words on its card), `ConversationMenu.tsx`, `RenameField.tsx`, `useShownRow.ts`, `useOpenConversation.ts` (the conversation at the address), `useArrival.ts` (from an entry to its conversation), `useChatSend.ts`, `ReadingLine.tsx`, `readingWords.ts` and `companionPrompt.ts` (what the next message carries), `CompanionSetup.tsx` (without a provider), `ChatMessage.tsx`, `ArrivingWords.tsx` (a reply while it arrives, with `inkPace.ts`, `arrivedWords.ts` and `inkPage.ts`), `ChatInput.tsx` |
 | Profile | `components/profile/` | `ProfileView.tsx`, `ProfileOverview.tsx` (the profile in short), `EmptyProfile.tsx` (what the page says before there is one), `NextProfile.tsx` (what the next one is written from), `ProfileProgress.tsx`, `ProfileHistoryPanel.tsx`, `LeafCatcherGame.tsx` (while one is written) |
 | Insights | `components/insights/` | `InsightsView.tsx`, `InsightsSections.tsx`, `InsightsUpdate.tsx` (the update button, its progress and what it left), `useInsightsUpdate.ts`, `charts/` |
 | What nopy reads (`/context`) | `components/context/` | `ContextView.tsx`, `ContextShelf.tsx` ("Reads"), `ContextGrid.tsx` ("Not read"), `ContextCard.tsx`, `ContextBudgetBar.tsx` (the meter), `promptFit.ts`, `ContextNoteEditor.tsx`, `ContextItemViewer.tsx` |
@@ -178,7 +178,16 @@ Cards and untitled rows show the start of an entry through `plainText(markdown, 
 
 `ChatMessage` is memoised: pointing at a message or typing must not read every message's Markdown again.
 
-`useChatScroll` opens a conversation at its end and follows new text until the writer scrolls up. Only scrolling up stops it. It also keeps the place when the message box grows or a long name arrives above, because WebKit does not.
+**A reply that arrives** is written out by `ArrivingWords`, slower than it comes in. The store always holds everything that arrived, and that is what is saved and counted, so never read the words of a reply from the page. Four steps:
+
+1. `readyPart()` (`arrivedWords.ts`) leaves out the last word while it can still grow, and a line whose kind is not clear yet. A table waits until it is complete.
+2. `renderMarkdown()` makes elements of that part, inside a `<template>`, which is not on the page. `findWords()` finds the words in them. A formatting mark that is still in the text was not closed, so the words from there on wait.
+3. `InkPace` decides when each word appears. Its three numbers stand at the top of `inkPace.ts`. `.ink` in `src/index.css` says what a fade looks like.
+4. `InkPage` copies the words that are due into the page. It changes only what is different, so a fade goes on and selected text stays selected. A word has an element of its own only while it fades. Its `animation-delay` comes from the moment it was due.
+
+When the last word has settled the page holds exactly what `renderMarkdown()` gives and nothing runs. Everything is there at once when a reply fails, is stopped or is followed by another message, and when its conversation is opened again.
+
+`useChatScroll` opens a conversation at its end and glides along as the page gets longer, until the writer scrolls up. It watches the height of the page and not the store, because words appear later than they arrive. Only scrolling up stops it. It also keeps the place when the message box grows or a long name arrives above, because WebKit does not.
 
 ### An open entry
 

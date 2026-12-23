@@ -25,7 +25,7 @@ export function ChatMessageList({ session, ready, onRetry }: {
       {/* Pointing at a message redraws this list, but no message: ChatMessage is memoised. */}
       {messages.map((message) => (
         <div key={message.id} className="message" {...rowProps(message.id)}>
-          <ChatMessage message={message} />
+          <ChatMessage message={message} answered={message !== messages.at(-1)} />
           <MessageTime timestamp={message.timestamp} shown={shownRow === message.id} />
         </div>
       ))}

@@ -379,7 +379,10 @@ body::before {
 .chat-message-content p {
   margin-bottom: 0.85em;
 }
-.chat-message-content p:last-child {
+.chat-message-content p:last-child,
+/* A list changes from tight to loose when a blank line arrives. This keeps the
+   words where they are: the same room above a list inside it, either way. */
+.chat-message-content li > p:has(+ :is(ul, ol)) {
   margin-bottom: 0;
 }
 .chat-message-content :is(ul, ol) {
@@ -561,6 +564,65 @@ body::before {
   line-height: 1.7;
   color: var(--manuscript);
 }
+/* A reply while it arrives (ArrivingWords). A word comes up out of the paper by
+   its colour. Fading the opacity would put it on a layer of its own, where text
+   can be drawn a little heavier or lighter. */
+@keyframes ink {
+  from { color: transparent; }
+}
+.ink { animation: ink ease-out; } /* inkPage.ts says how long, on each word */
+@keyframes ink-emoji {
+  from { opacity: 0; }
+}
+.ink-emoji { animation: ink-emoji ease-out; }
+/* The line under a link belongs to the link, so it would be there before the
+   word. Until the link has settled, each word draws its own. */
+.chat-message-content .ink-link { text-decoration-color: transparent; }
+.ink-underlined { text-decoration: underline; }
+/* A bullet, a quotation's bar, the lines of a table. */
+@keyframes ink-frame {
+  from { border-color: transparent; background-color: transparent; }
+}
+@keyframes ink-marker {
+  from { color: transparent; }
+}
+.ink-frame, .ink-frame > :is(td, th) { animation: ink-frame ease-out; }
+.ink-frame > :is(td, th) { animation-duration: inherit; animation-delay: inherit; }
+li.ink-frame { animation-name: ink-marker; }
+/* A table is as wide from its first word as it will be. Rows still to come take no height. */
+.ink-later { visibility: hidden; }
+.chat-message-content .ink-later-row > :is(td, th) {
+  visibility: hidden;
+  padding-block: 0;
+  border-block-width: 0;
+  line-height: 0;
+}
+.chat-message-content table:has(.ink-later-row) { overflow-y: hidden; } /* their borders are not worth a scrollbar */
+/* A line of its own height, so the first word can take its place. */
+.typing-dots { display: block; }
+.typing-dots > span {
+  display: inline-flex;
+  gap: 4px;
+}
+.typing-dots > span > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--forest);
+  animation: typing 1.5s ease-in-out infinite;
+}
+@keyframes dots-go {
+  from { opacity: 1; }
+}
+:not(:empty) + .typing-dots {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  animation: dots-go 200ms ease-out;
+}
+:not(:empty) + .typing-dots span { animation-play-state: paused; }
+.companion-words .chat-message-content { position: relative; }
 /* The writer's words on their paper, being written or already sent. */
 .writer-words {
   padding: 16px var(--words-inset);
