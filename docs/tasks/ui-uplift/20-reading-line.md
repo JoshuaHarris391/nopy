@@ -40,6 +40,7 @@ On the left, a button that is a sentence:
 - Nothing chosen: "Reads only this conversation".
 - What does not fit is said in the line, in `--monitor-text`: "Also reads this entry and 2 notes · no room for 1 note". Older messages that do not fit: "no room for the first 4 messages". Both: "no room for 1 note and the first 4 messages".
 - A deleted entry: "This entry was deleted, so it isn't read" stands where "this entry" would, in a way that reads as a sentence.
+- An entry that is named, here or in the panel, is named as `entryInWords` does, never by its file's name. That goes for a deleted one too: when only a date is known, "an entry that was deleted".
 - It follows every change at once, including the length of what is being typed, as the strip does.
 - When it cannot be known yet, the line is empty and its place is kept.
 
@@ -80,7 +81,7 @@ What nopy reads (`/context`) itself, what is put in the prompt, the message box,
 
 ## Files
 
-Owns `ReadingStrip.tsx`, which becomes `ReadingLine.tsx`, its panel, and `.reading-strip*` in `index.css`. In the conversation's page, only the lines that place it: out from under the header, and directly under the message box, inside the same column. Spec 19 is changing that page at the same time, so keep that change as small as possible and say exactly where it is in the hand-over.
+Owns `ReadingStrip.tsx`, which becomes `ReadingLine.tsx`, its panel, and `.reading-strip*` in `index.css`. In the conversation's page, only the lines that place it: out from under the header, and directly under the message box, inside the same column. Spec 19 is changing that page at the same time, and will probably move that code to a component of its own, so keep your change there to a line or two and say exactly where it is in the hand-over.
 
 `textDestination.ts` may move somewhere both can use it, with its test.
 

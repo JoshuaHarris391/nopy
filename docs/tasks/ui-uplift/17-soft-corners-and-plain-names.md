@@ -1,6 +1,6 @@
 # 17 Soft corners and plain names
 
-**Status:** built, waiting for review. **Wave 5**, branch `feat/soft-corners-and-plain-names`. Built beside spec 18, which owns the companion's page and its list of conversations.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 5**, branch `feat/soft-corners-and-plain-names`. Built beside spec 18, which owns the companion's page and its list of conversations.
 
 ## Progress
 

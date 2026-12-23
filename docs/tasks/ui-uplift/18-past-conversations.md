@@ -1,6 +1,6 @@
 # 18 A page for past conversations
 
-**Status:** built, to be checked and merged. **Wave 5**, branch `feat/past-conversations`. Built beside spec 17, which owns names and corners. Specs 19 and 20 build on this one.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 5**, branch `feat/past-conversations`. Built beside spec 17, which owns names and corners. Specs 19 and 20 build on this one.
 
 ## Progress
 

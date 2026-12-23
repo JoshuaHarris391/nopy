@@ -62,15 +62,19 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch`, then `fix/journal-change` | 1, 3 | Merged; owner to try the launch in the real app |
 | 3 | How AI text is shown, and what the window may contact. No spec here; see "Showing AI text" in `docs/architecture/components.md` | `fix/render-ai-text`, cut from v0.11.2 so it can also be released alone | 1 | Merged; owner to try a packaged build |
 | 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs`, then `fix/small-window-month` | all | Merged |
-| 5 | [17 Soft corners and plain names](17-soft-corners-and-plain-names.md) | `feat/soft-corners-and-plain-names` | 2, 4 | Building |
-| 5 | [18 A page for past conversations](18-past-conversations.md) | `feat/past-conversations` | 4 | Building |
-| 6 | [19 The quiet room](19-quiet-room.md) | `feat/quiet-room` | 4 | Waits for 17 and 18 |
-| 6 | [20 What goes with your words](20-reading-line.md) | `feat/reading-line` | 4 | Waits for 17 and 18 |
+| 5 | [17 Soft corners and plain names](17-soft-corners-and-plain-names.md) | `feat/soft-corners-and-plain-names` | 2, 4 | Merged |
+| 5 | [18 A page for past conversations](18-past-conversations.md) | `feat/past-conversations` | 4 | Merged; owner to look at the row menus in the real app |
+| 6 | [19 The quiet room](19-quiet-room.md) | `feat/quiet-room` | 4 | Building |
+| 6 | [20 What goes with your words](20-reading-line.md) | `feat/reading-line` | 4 | Building |
 
 ## Plan log
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, director:** without a provider the companion's page has no card. Every conversation is in the list, and can be read (spec 18).
+- **23 December, director:** when the last word was the writer's, because no reply came, the card shows the start of what they said (spec 18).
+- **23 December, director:** a name the writer types is marked as theirs in the journal's own file (`namedByWriter`), so nopy never replaces it. A name from before today that is nothing but a tag, such as "<title>", is replaced once by the writer's first words, without an AI request (spec 17).
+- **23 December, director:** a block with a bar down its left side keeps that side straight, because rounding bent the bar (spec 17).
 - **23 December, director:** the way back from a conversation goes where the writer came from, as everywhere in nopy: "Companion", or "Entry" after "Talk it through" (specs 18 and 19).
 - **23 December, director:** updating insights or writing a profile is not shown beside a conversation. Its end still raises a notice (spec 19).
 - **23 December, director:** the icons that stayed on four rows at once could not be made to happen in Chromium or in Playwright's WebKit. Instead of guessing at a cause, one piece of state now decides which row shows its menu, so two can never show (spec 18).
@@ -128,6 +132,10 @@ Found and not fixed yet, each with where it will be dealt with.
 | If nopy crashes during a reply, up to about 7 seconds of the reply can be lost | Not planned |
 | Nothing records that an update was stopped, so a later visit to Insights can only say it "ended early". The count on the button is right | Not planned |
 | A very long title shows only its first line in the editor | Not planned |
+| The icons that stayed on four rows at once were seen only in the real Mac app, and their cause was not found. The new menu cannot show on two rows | Owner to look, before release |
+| Entry cards and the launcher's rows show the browser's blue focus ring, not nopy's amber one | Small, for a later tidy |
+| If a local model writes its reasoning into its answer, the first line of that becomes the conversation's name | Small, for a later tidy |
+| A file called `2026-12-23-0930.md` without a title inside is called "0930" | Small, for a later tidy |
 | If deleting an entry's file fails, the entry is gone from the list while its page stays open | Not planned |
 | In the real Mac app: the cursor returns to the text after a small panel closes, and the time field fits the calendar | Owner to try, before release |
 | Quit from the Dock's menu, logging out and shutting down skip the last save. At most about 3 seconds of typing | Not planned |

@@ -47,6 +47,7 @@ Judge every choice here by one question: does it take something away from around
   - No entry: only the time.
   - A deleted entry: "about an entry that was deleted", not a link.
   - An older conversation about an entry nopy could not match: "about" and the name it has, not a link.
+- The companion's page (`whereLeftOff.ts`) follows the same rule. When the opening message is all there is, because no reply came, its card does not show "Let's talk about ..." as something the writer said. It shows no quote.
 - A conversation without a name yet shows no title, only the time. The place for the name is kept, so nothing moves when it arrives. A screen reader is told "New conversation".
 - The opening message nopy writes for the writer ("Let's talk about ...") is not shown when the line above says the same. **It is still saved and still sent, exactly as before.** The count in the menu counts what is saved. A writer who typed those words themselves in a conversation without an entry sees them.
   - While the first reply is on its way, the typing dots stand alone under the title.
@@ -76,6 +77,8 @@ Judge every choice here by one question: does it take something away from around
 What the companion reads and how it is said (20), the companion's page (18), colours, sizes outside these, a stop button for a reply, other pages without a sidebar.
 
 ## Files
+
+Spec 18 left both addresses in `ChatView.tsx`. The conversation's page is worth a component of its own. Its parts to reuse: `ConversationMenu`, `RenameField`, `useOpenConversation`, `useShownRow` and `dayInWords.ts`.
 
 Owns the conversation's page in `src/components/chat/` except `ReadingStrip.tsx`, `AppShell.tsx`, `Sidebar.tsx` and `BottomNav.tsx`, and the styles for these in `index.css` except `.reading-strip*`. Spec 20 moves the strip out from under the header. Until it lands, leave the strip where it is and working.
 
