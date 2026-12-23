@@ -70,11 +70,13 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 7 | [22 No requests of its own](22-no-requests-of-its-own.md) | `feat/no-requests-of-its-own` | 1 | Merged; owner to try a packaged build |
 | 8 | [23 Words that appear like ink](23-words-like-ink.md) | `feat/words-like-ink` | 4 | Merged; owner to try, the pace is a matter of taste |
 | 9 | [24 One scroll for a reply](24-one-scroll.md) | `feat/one-scroll` | 4 | Building |
+| 9 | 25 A clearer page of conversations. No spec yet | | 4 | Waiting for the owner's answers |
 
 ## Plan log
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, owner:** the companion's page "does not look like an obvious chat history", and the card at the top "does not even look like my most recent chat". Its order is right; its look is not: the card puts the companion's words on the paper that holds the writer's words in a conversation. Three versions and three questions are with the owner (spec 25, not written yet).
 - **23 December, owner:** the page no longer moves with every new line of a reply. When the words reach the bottom it makes one large, smooth scroll that puts the beginning of the reply at the top (spec 24). Built by a subagent at high effort, at the owner's word.
 - **23 December, director:** after that one scroll the page lies still, also when the reply is longer than the view. Words come up about three times as fast as people read, so a second scroll would take away what has not been read yet (spec 24).
 - **23 December, owner:** a reply should fade in, "smooth almost harry potter type feel of words appearing on the page", instead of arriving in jerks (spec 23).
