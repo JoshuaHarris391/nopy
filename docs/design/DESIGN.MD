@@ -251,7 +251,7 @@ Nopy uses a **mixed-family system**: serifs for content (what the user reads and
 
 Four tokens name one face today. They are kept apart by role, so that one voice can change without the others.
 
-The four families are loaded in `index.html`, and a token names only a face that loads or a fallback for it. After the face comes a near equivalent where one exists (Charter, Nunito Sans, Fira Code), then a common face or the system's own serif, sans or mono.
+The four families come with the app and are loaded in `src/fonts.css`, which claims only the weights and scripts nopy is drawn with. A token names only a face that loads or a fallback for it. After the face comes a near equivalent where one exists (Charter, Nunito Sans, Fira Code), then a common face or the system's own serif, sans or mono.
 
 ### 5.2 The Companion Has Its Own Type
 

@@ -208,9 +208,10 @@ Replies, profiles and context cards are markdown. `renderMarkdown()` in `src/uti
 
 How links, list marks and tables look is one set of rules in `src/index.css`, for `.chat-message-content`, `.profile-markdown` and `.context-markdown` together. A table wider than its column scrolls inside itself. Headings and quotes are set for each: for replies in `src/index.css`, for the other two in `ProfileView.tsx` and `ContextItemViewer.tsx`.
 
-The packaged app also has a content security policy, in `src-tauri/tauri.conf.json`. It allows scripts from the app only, and connections only to the addresses nopy uses. It does not apply under `npm run dev` or `npm run tauri dev`, so check a change against it:
+The packaged app also has a content security policy, in `src-tauri/tauri.conf.json`. It allows scripts, styles and typefaces from the app only, and connections only to the addresses nopy uses. It does not apply under `npm run dev` or `npm run tauri dev`, so check a change against it:
 
 - A new hosted provider, or any other address called with the window's own `fetch`, must be added to `connect-src`. Calls through the Tauri HTTP plugin, such as those to a local model server, do not need an entry.
+- A typeface must be a file of its own in the build. `data:` is refused, so `vite.config.ts` keeps small font files out of the stylesheet, and `src/__tests__/design/typefaces.test.ts` checks the built result. The rules are in `src/fonts.css`.
 - `eval` is not allowed. This is why the files in `src/schemas/` turn off zod's generated validators.
 - Components may use inline styles and `<style>` elements. `dangerousDisableAssetCspModification` keeps Tauri from adding a nonce to `style-src`, which would switch that off.
 

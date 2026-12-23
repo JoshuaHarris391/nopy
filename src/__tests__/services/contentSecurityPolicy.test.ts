@@ -25,6 +25,22 @@ describe('Content security policy of the desktop app', () => {
     expect(policy['frame-src']).toBe("'none'")
   })
 
+  it('takes styles and typefaces from the app only', () => {
+    /**
+     * PRIVACY TEST: later work must not weaken it. nopy used to load its
+     * typefaces from Google at every start, which told Google that somebody had
+     * opened it. They are part of the app now, so no other address is needed
+     * and none is allowed. `data:` is not on the list either: see
+     * typefaces.test.ts, which checks that the build never needs it.
+     * Expected: the app itself, and for styles also the inline ones that
+     * components use.
+     */
+    expect(policy['font-src']).toBe("'self'")
+    expect(policy['style-src']).toBe("'self' 'unsafe-inline'")
+    expect(policy['default-src']).toBe("'self'")
+    expect(JSON.stringify(policy)).not.toMatch(/google/)
+  })
+
   it.each([
     ['Anthropic', anthropic('demo').baseURL],
     ['OpenAI', openai('demo').baseURL],
