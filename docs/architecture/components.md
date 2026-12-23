@@ -123,12 +123,21 @@ View components are page-level components rendered by the router. Each lives in 
 | Settings | `components/settings/` | `SettingsView.tsx`, `sections/AppearanceSection.tsx`, `sections/ApiSection.tsx`, `sections/DataPrivacySection.tsx`, `sections/MaintenanceSection.tsx` ("Insights and profile"; `InsightsPausedSection.tsx` stands in for it in private mode) |
 | All entries (`/journal/list`) | `components/index/` | `IndexView.tsx`, `EntryRow.tsx`, `EntryInsightPanel.tsx` (the row's detail), `useOptionalColumns.ts` |
 | Sidebar | `components/sidebar/` | `Sidebar.tsx`, `BottomNav.tsx` (under 768px), `navItems.ts` (the pages of both), `useRunningWork.ts`, `RunningWorkList.tsx` |
+| Launch | `components/launcher/` | `Launch.tsx`, `JournalLauncher.tsx` |
 
 ### Sidebar
 
 `navItems.ts` holds the groups Write, Talk and Look back for the sidebar and the bottom bar, and `isCurrent()` decides which item a page belongs to: `/context` counts as Companion. Private mode leaves Write. All entries and What nopy reads are reached from the journal and the companion's page.
 
 **Running work is told once.** Insights, Profile and an entry's page each show their own work with Stop. `useRunningWork()` returns the work that the page being shown says nothing about. The open sidebar shows it as rows, the folded one as rings that lead to its page, and under 768px it is a card among the notices. It is not in a live region, because the writer started it. If one entry fails after its page was left, the hook raises a notice.
+
+### Launch
+
+`AppShell` renders `Launch` until a journal is open (desktop only), and no page before that. Opening clears every store, so a page could otherwise show an earlier journal or take words that are then lost.
+
+- One recent journal that is also `journalPath`: opened without asking, once. The nopy mark shows meanwhile, with "Still opening" after three seconds.
+- None, several, or the two disagree: `JournalLauncher` asks.
+- The folder is missing or cannot be read: `JournalLauncher` with the reason. Nothing has been cleared. `switchJournal()` checks that it can read the folder before it clears anything, and adds the journal to `recentJournals` once it is open.
 
 ### All entries
 

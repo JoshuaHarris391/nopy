@@ -28,6 +28,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 }))
 vi.mock('@tauri-apps/plugin-dialog', () => ({ open: vi.fn(async () => disk.picked) }))
 
+import { exists, readDir } from '@tauri-apps/plugin-fs'
 import App from '../../App'
 import { entryToMarkdown } from '../../services/fs'
 import { useJournalStore } from '../../stores/journalStore'
@@ -110,5 +111,98 @@ describe('Starting nopy', () => {
     expect(await screen.findByText('Open a journal')).toBeInTheDocument()
     expect(recents()).toEqual([B, A])
     expect(screen.queryByText('Monday walk')).not.toBeInTheDocument()
+  })
+  it('opens the only journal without asking, and opens it once', async () => {
+    /**
+     * Most people have one journal, and a question with one answer only stands
+     * between them and writing. Opening clears nopy's stores and reads the
+     * folder again, so doing it twice at once could mix the two readings.
+     *
+     * Input: one journal in the list, also the one last used; start nopy.
+     * Expected: a page with its entry, without the launcher having been there.
+     * The folder was read for entries once, even though StrictMode runs effects
+     * twice.
+     */
+    useSettingsStore.setState({ journalPath: A })
+    useSettingsStore.getState().recordJournal(A)
+    const sync = vi.spyOn(useJournalStore.getState(), 'syncFromDisk')
+
+    await startNopy()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(await screen.findByText('Monday walk')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /New Entry/ })).toBeInTheDocument()
+    expect(sync).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows no page, and nothing to type in, until the journal is open', async () => {
+    /**
+     * nopy keeps a copy of the last journal it showed, and clears it before it
+     * reads the folder. A page shown too early could show entries that are no
+     * longer there, or take words that are then thrown away.
+     *
+     * Input: a copy with an entry that has since gone from the folder; start
+     * nopy with a disk that does not answer yet; then let it answer.
+     * Expected: while it waits, a screen reader hears that the journal is
+     * opening, and there is no link, button or text box. After that the entry
+     * in the folder is there and the old one is not.
+     */
+    idbStore.set('nopy-entries', [makeEntry({ id: 'gone', title: 'Thrown away' })])
+    useSettingsStore.setState({ journalPath: A })
+    useSettingsStore.getState().recordJournal(A)
+    let answer = () => {}
+    vi.mocked(exists).mockImplementationOnce(() => new Promise((resolve) => { answer = () => resolve(true) }))
+
+    await startNopy()
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Opening everyday'))
+    for (const role of ['link', 'button', 'textbox']) expect(screen.queryByRole(role)).not.toBeInTheDocument()
+
+    answer()
+    expect(await screen.findByText('Monday walk')).toBeInTheDocument()
+    expect(screen.queryByText('Thrown away')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['is gone', () => { disk.folders.delete(A); disk.files.clear() }, /could not find the folder of "everyday"/],
+    ['cannot be read', () => { vi.mocked(readDir).mockRejectedValueOnce(new Error('Permission denied')) }, /could not read the folder.*Permission denied/],
+  ])('explains itself when the folder %s, and keeps what it had stored', async (_, breakFolder, reason) => {
+    /**
+     * A journal can be on a disk that is not connected today. Nothing is wrong
+     * with the writing, so nopy must not treat the journal as empty: it clears
+     * its own copy only once it knows that it can read the folder.
+     *
+     * Input: one journal, last used, with a copy in nopy's own storage. Its
+     * folder is missing, or refuses to be read. Start nopy.
+     * Expected: the launcher with the reason; the copy, the list of journals
+     * and the journal last used are as they were.
+     */
+    useSettingsStore.setState({ journalPath: A })
+    useSettingsStore.getState().recordJournal(A)
+    const copy = [makeEntry({ id: 'kept', title: 'Monday walk' })]
+    idbStore.set('nopy-entries', copy)
+    breakFolder()
+
+    await startNopy()
+    expect(await screen.findByRole('alert')).toHaveTextContent(reason)
+    expect(screen.getByRole('button', { name: /Open other folder/ })).toBeInTheDocument()
+    expect(idbStore.get('nopy-entries')).toBe(copy)
+    expect(recents()).toEqual([A])
+    expect(useSettingsStore.getState().journalPath).toBe(A)
+  })
+
+  it('asks when the only journal in the list is not the one last used', async () => {
+    /**
+     * People who changed journal in Settings before nopy remembered it still
+     * have a list with only their old journal. nopy cannot tell which one they
+     * mean, and must not open the old one by itself.
+     *
+     * Input: A in the list, B last used; start nopy.
+     * Expected: the launcher asks, and nothing is opened.
+     */
+    useSettingsStore.setState({ journalPath: B })
+    useSettingsStore.getState().recordJournal(A)
+    await startNopy()
+    expect(await screen.findByText('Open a journal')).toBeInTheDocument()
+    expect(screen.queryByText('Monday walk')).not.toBeInTheDocument()
+    expect(useSettingsStore.getState().journalPath).toBe(B)
   })
 })

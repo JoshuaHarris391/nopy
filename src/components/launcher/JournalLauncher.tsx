@@ -4,10 +4,17 @@ import { Button } from '../ui/Button'
 import { slugify, pickJournalDirectory, grantFsScope, journalPathExists, createJournalFolder } from '../../services/fs'
 import { switchJournal as runJournalSwitch } from '../../services/journalSwitch'
 import { useSettingsStore } from '../../stores/settingsStore'
-import nopyLogo from '../../assets/nopy_logo_v2_detail.png'
-import nopyLogoDark from '../../assets/nopy_logo_v2_detail_white.png'
+import { NopyMark } from '../ui/NopyMark'
+
+/** Why nopy could not open the journal by itself. */
+export interface LaunchProblem {
+  message: string
+  /** The folder that was not there, if that was why. */
+  missing: string | null
+}
 
 interface JournalLauncherProps {
+  problem?: LaunchProblem | null
   /** Called once a journal has been created or opened and the app has switched into it. */
   onChosen: () => void
 }
@@ -15,8 +22,8 @@ interface JournalLauncherProps {
 type View = 'picker' | 'create-name' | 'create-location'
 
 /**
- * Full-screen journal launcher shown on every app start (mounted by AppShell,
- * desktop-only). The user either opens a previously-used journal, browses to an
+ * Full-screen journal launcher, shown at the start unless `Launch` can open the
+ * only journal by itself (desktop-only). The user either opens a previously-used journal, browses to an
  * existing journal folder, or creates a new one. A fresh install has no recents,
  * so the picker renders its welcome / first-journal state.
  *
@@ -24,23 +31,17 @@ type View = 'picker' | 'create-name' | 'create-location'
  * to enter the app — so there is no Escape handler, backdrop-click close, or
  * cancel action. The only ways out are opening or creating a journal.
  */
-export function JournalLauncher({ onChosen }: JournalLauncherProps) {
+export function JournalLauncher({ problem = null, onChosen }: JournalLauncherProps) {
   const recentJournals = useSettingsStore((s) => s.recentJournals)
   const journalPath = useSettingsStore((s) => s.journalPath)
   const removeRecentJournal = useSettingsStore((s) => s.removeRecentJournal)
-  const theme = useSettingsStore((s) => s.theme)
-
-  const [systemDark, setSystemDark] = useState(
-    () => window.matchMedia('(prefers-color-scheme: dark)').matches,
-  )
-  const isDark = theme === 'dark' || (theme === 'system' && systemDark)
 
   const [view, setView] = useState<View>('picker')
   const [name, setName] = useState('')
   const [parent, setParent] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [missing, setMissing] = useState<Set<string>>(new Set())
+  const [error, setError] = useState<string | null>(problem?.message ?? null)
+  const [missing, setMissing] = useState<Set<string>>(() => new Set(problem?.missing ? [problem.missing] : []))
 
   const nameInputRef = useRef<HTMLInputElement>(null)
   const prevFocusRef = useRef<HTMLElement | null>(null)
@@ -61,14 +62,6 @@ export function JournalLauncher({ onChosen }: JournalLauncherProps) {
   const highlightedPath = recents.some((j) => j.path === journalPath)
     ? journalPath
     : recents[0]?.path ?? null
-
-  // Track theme changes from the OS so the logo swaps live.
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    const handler = (e: MediaQueryListEvent) => setSystemDark(e.matches)
-    mq.addEventListener('change', handler)
-    return () => mq.removeEventListener('change', handler)
-  }, [])
 
   // Save/restore focus around the takeover for accessibility.
   useEffect(() => {
@@ -189,11 +182,7 @@ export function JournalLauncher({ onChosen }: JournalLauncherProps) {
           boxShadow: '0 12px 40px var(--shadow-warm-deep)',
         }}
       >
-        <img
-          src={isDark ? nopyLogoDark : nopyLogo}
-          alt="nopy"
-          style={{ width: 56, height: 56, objectFit: 'contain', alignSelf: 'center' }}
-        />
+        <NopyMark size={56} style={{ alignSelf: 'center' }} />
 
         {view === 'picker' && (
           <PickerView
@@ -202,8 +191,9 @@ export function JournalLauncher({ onChosen }: JournalLauncherProps) {
             missing={missing}
             highlightedPath={highlightedPath}
             busy={busy}
+            error={error}
             onOpen={handleOpen}
-            onRemove={removeRecentJournal}
+            onRemove={(path) => { setError(null); removeRecentJournal(path) }}
             onBrowse={handleBrowse}
             onCreate={() => { setError(null); setView('create-name') }}
           />
@@ -282,14 +272,16 @@ interface PickerViewProps {
   missing: Set<string>
   highlightedPath: string | null
   busy: boolean
+  error: string | null
   onOpen: (path: string) => void
   onRemove: (path: string) => void
   onBrowse: () => void
   onCreate: () => void
 }
 
-function PickerView({ headingId, recents, missing, highlightedPath, busy, onOpen, onRemove, onBrowse, onCreate }: PickerViewProps) {
+function PickerView({ headingId, recents, missing, highlightedPath, busy, error, onOpen, onRemove, onBrowse, onCreate }: PickerViewProps) {
   const hasRecents = recents.length > 0
+  const nothingToOpen = recents.every((j) => missing.has(j.path))
   return (
     <div className="flex flex-col" style={{ gap: 18 }}>
       <div className="flex flex-col" style={{ gap: 6, textAlign: 'center' }}>
@@ -299,9 +291,11 @@ function PickerView({ headingId, recents, missing, highlightedPath, busy, onOpen
         <p style={bodyStyle}>
           {hasRecents
             ? 'Pick up where you left off, or start a new journal.'
-            : 'Create your first journal to start writing. It stays on your device. If you connect a hosted AI provider, the text you talk about or index is sent to it.'}
+            : 'Create your first journal to start writing. It stays on your device. If you connect a hosted AI provider, the entries you talk about or update insights from are sent to it.'}
         </p>
       </div>
+
+      {error && <ErrorRow message={error} />}
 
       {hasRecents && (
         <div className="flex flex-col" style={{ gap: 8 }}>
@@ -358,7 +352,7 @@ function PickerView({ headingId, recents, missing, highlightedPath, busy, onOpen
       )}
 
       <div className="flex" style={{ gap: 10, justifyContent: hasRecents ? 'space-between' : 'center', marginTop: 2 }}>
-        <Button variant="secondary" onClick={onBrowse} disabled={busy}>
+        <Button variant="secondary" onClick={onBrowse} autoFocus={hasRecents && nothingToOpen} disabled={busy}>
           <FolderOpen size={14} strokeWidth={1.8} /> Open other folder…
         </Button>
         <Button variant="primary" onClick={onCreate} autoFocus={!hasRecents} disabled={busy}>
@@ -371,9 +365,9 @@ function PickerView({ headingId, recents, missing, highlightedPath, busy, onOpen
 
 function ErrorRow({ message }: { message: string }) {
   return (
-    <div className="flex items-center" style={{ gap: 8, color: 'var(--coral-text)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)' }}>
+    <div role="alert" className="flex items-center" style={{ gap: 8, color: 'var(--coral-text)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)' }}>
       <AlertTriangle size={15} strokeWidth={1.8} style={{ flexShrink: 0 }} />
-      <span>{message}</span>
+      <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{message}</span>
     </div>
   )
 }
