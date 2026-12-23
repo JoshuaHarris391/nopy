@@ -402,6 +402,18 @@ No parallax. No loading spinners where a skeleton will do. No decorative motion.
 
 A single permitted ambient motion: a soft, slow blink on the text cursor when the user is invited to write. This is the app breathing — not decorative, but alive. It suggests the page is listening. The cursor is the system's own, colored Forest.
 
+### 7.4 Words Like Ink
+
+A reply from the companion comes up out of the page, one word after another, as if the page were writing it. Nothing types and nothing blinks.
+
+- A word fades in once, by its color, where it will stay. After that it is ordinary text and never moves.
+- About 25 words a second, 700ms for each, so that several are coming up at once and a line surfaces from left to right. A bullet, a quotation's bar and the lines of a table come up with their first word.
+- The pace belongs to the page. How the words arrived is never seen, and the end is never more than about 3 seconds behind.
+- When a new line begins the page glides along: it gathers speed and slows down.
+- Only a reply that is being written does this. Everything else that is opened is simply there. With "Reduce motion" on, whole words appear as they arrive.
+
+The three numbers are in `src/components/chat/inkPace.ts`.
+
 ---
 
 ## 8. Iconography

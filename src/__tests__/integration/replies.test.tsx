@@ -536,3 +536,49 @@ describe('Trying again', () => {
     expect(JSON.stringify(next.messages)).not.toContain('line went dead')
   })
 })
+
+describe('A reply that is still appearing', () => {
+  /** More words than the page writes out while a test looks at it. */
+  const words = Array.from({ length: 60 }, (_, i) => `word${i}`).join(' ')
+  const page = () => document.querySelector('.conversation-scroll')
+
+  it.each([
+    ['the reply fails', async (reply: SentRequest) => { await then(() => reply.fail(new Error('The line went dead.'))) }],
+    ['private mode ends it', async () => {
+      act(() => setPrivateMode(true))
+      act(() => setPrivateMode(false))
+      await open('work', 'About work')
+    }],
+    ['the writer leaves and comes back', async () => {
+      await press('Leave')
+      await open('work', 'About work')
+    }],
+    ['the writer sends the next message', async (reply: SentRequest) => {
+      await then(() => reply.finish())
+      await ask('And then?')
+    }],
+  ])('is all there at once when %s', async (_, happens) => {
+    /**
+     * The page writes a reply out word by word, slower than it arrives. That is
+     * only for someone reading it as it comes. When it breaks off, or the
+     * writer goes away or carries on, the rest must not trickle in.
+     *
+     * Input: 60 words that arrive at once, which take more than two seconds to
+     * appear. Straight away one of four things happens.
+     * Expected: the last words were not on the page before, and are after. All
+     * of them were in the store from the start, so nothing is lost by closing nopy.
+     */
+    await openJournal(conversation('work', 'About work'))
+    renderApp()
+    await open('work', 'About work')
+    const reply = await ask('Tell me.')
+    await then(() => reply.say(`${words} `))
+    expect(page()).not.toHaveTextContent('word50')
+    expect(chat().activeSession!.messages.at(-1)!.content).toBe(`${words} `)
+
+    await happens(reply)
+
+    expect(page()).toHaveTextContent(words)
+    expect(page()!.querySelector('.ink')).toBeNull()
+  })
+})

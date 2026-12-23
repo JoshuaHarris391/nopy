@@ -2,13 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { ChatSession } from '../../types/chat'
 
 /**
- * Scroll behavior for the chat message area: momentum-scrolls toward the
- * bottom while streaming (as long as the user is near the bottom), stops
+ * Scroll behavior for the chat message area: glides toward the bottom as the
+ * page gets longer (as long as the user is near the bottom), stops
  * chasing when they scroll up to read, and snaps hard to the bottom when
  * they send a new message or open another conversation.
  */
 export function useChatScroll(session: ChatSession | null) {
-  const messages = session?.messages
   const sessionId = session?.id
   /** What scrolls with the messages above the first of them. */
   const headRef = useRef<HTMLDivElement>(null)
@@ -16,18 +15,20 @@ export function useChatScroll(session: ChatSession | null) {
   const isNearBottomRef = useRef(true)
   const rafRef = useRef<number | null>(null)
 
-  // Smooth momentum scroll toward bottom using lerp
+  // Glide to the bottom: gather speed, then slow down towards the end
   const smoothScrollToBottom = useCallback(() => {
     if (rafRef.current !== null) return // already running
     const el = scrollContainerRef.current
     if (!el) return
 
+    let speed = 0
     const tick = () => {
       const before = el.scrollTop
       const left = el.scrollHeight - el.clientHeight - before
-      // 12% of what is left per frame feels smooth but responsive. In whole
-      // pixels, because a browser may drop a fraction and never arrive.
-      el.scrollTop = before + Math.ceil(left * 0.12)
+      // At most 12% of what is left per frame feels smooth but responsive. In
+      // whole pixels, because a browser may drop a fraction and never arrive.
+      speed = Math.min(left * 0.12, speed + Math.max(0.5, left * 0.02))
+      el.scrollTop = before + Math.ceil(speed)
       rafRef.current = el.scrollTop === before ? null : requestAnimationFrame(tick)
     }
 
@@ -41,13 +42,6 @@ export function useChatScroll(session: ChatSession | null) {
     const el = scrollContainerRef.current
     if (sessionId && el) el.scrollTop = el.scrollHeight
   }, [sessionId])
-
-  // Trigger smooth scroll on message updates if near bottom
-  useEffect(() => {
-    if (isNearBottomRef.current) {
-      smoothScrollToBottom()
-    }
-  }, [messages, smoothScrollToBottom])
 
   // Cancel any in-flight scroll animation on unmount
   useEffect(() => {
@@ -76,6 +70,8 @@ export function useChatScroll(session: ChatSession | null) {
     }
   }, [])
 
+  // What is said makes the page longer, and it glides along. It goes by the
+  // height of the page: a reply appears later than it arrives.
   // The message box and the line under it grow and take room from the messages, and a
   // name that arrives can be longer than the line kept for it. Someone reading
   // the end should still see the end, and someone reading further up the same
@@ -85,7 +81,12 @@ export function useChatScroll(session: ChatSession | null) {
     if (!el || typeof ResizeObserver === 'undefined') return
     const head = headRef.current
     let headHeight = head?.offsetHeight ?? 0
-    const observer = new ResizeObserver(() => {
+    const words = el.firstElementChild
+    const observer = new ResizeObserver((changes) => {
+      if (changes.every((change) => change.target === words)) {
+        if (isNearBottomRef.current) smoothScrollToBottom()
+        return
+      }
       const grown = (head?.offsetHeight ?? 0) - headHeight
       headHeight += grown
       if (isNearBottomRef.current) el.scrollTop = el.scrollHeight
@@ -93,8 +94,9 @@ export function useChatScroll(session: ChatSession | null) {
     })
     observer.observe(el)
     if (head) observer.observe(head)
+    if (words) observer.observe(words)
     return () => observer.disconnect()
-  }, [sessionId]) // the messages are only on the page while a conversation is
+  }, [sessionId, smoothScrollToBottom]) // the messages are only on the page while a conversation is
 
   // Hard snap used when the user sends a message: re-arm bottom-following,
   // cancel any momentum animation, and jump once the new messages are in
