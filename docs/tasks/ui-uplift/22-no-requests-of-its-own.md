@@ -1,15 +1,15 @@
 # 22 No requests of its own
 
-**Status:** building. **Wave 7**, branch `feat/no-requests-of-its-own`. Beside spec 21, which owns `EntryCard.tsx`.
+**Status:** built, to be checked and merged. **Wave 7**, branch `feat/no-requests-of-its-own`. Beside spec 21, which owns `EntryCard.tsx`.
 
 ## Progress
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. Typefaces come with the app | [ ] | |
-| 2. The model list only for an online provider | [ ] | |
-| Docs updated | [ ] | |
-| Hand-over written | [ ] | |
+| 1. Typefaces come with the app | [x] | `0d4249f` |
+| 2. The model list only for an online provider | [x] | `1f1ebd9` |
+| Docs updated | [x] | with each step |
+| Hand-over written | [x] | below |
 
 ## Why
 
@@ -76,3 +76,43 @@ Then serve the production build with the policy from `tauri.conf.json` and every
 ## Done when
 
 With no provider or a local one, nopy starts, looks the same as before, and contacts nobody, also with the network cable pulled out.
+
+## Hand-over
+
+### Choices made
+
+- **The order of the font rules is Google's, with Latin last.** The first version had Latin first. The pixel comparison caught it: WebKit then drew the underline of "Update insights first" on Profile through the tails of the letters. A comment in `src/fonts.css` says so.
+- Small font files are kept out of the stylesheet by one line in `vite.config.ts`, which holds for every `.woff2`. One file needs it today: JetBrains Mono, Cyrillic Extended, 2 KB.
+- The licence is `public/typeface-licenses.txt`, so it is in every build. The copyright lines of the two Adobe typefaces come from inside the font files, because the packages only say "Google Inc.".
+- When the list is due but may not be fetched, the store stays "not loaded" and looks again at the next visit. That is how a provider set up later is noticed. If GitHub cannot be reached, nopy tries again at the next visit, as before.
+- `docs/design/DESIGN.MD` said that the typefaces are loaded in `index.html`. That sentence was corrected too.
+
+### Something the spec has slightly wrong
+
+The packages do not hold the exact files Google serves. For Lora, Source Sans 3 and Source Serif 4 the outlines, widths and characters are the same, and a 7-byte hinting switch is added. JetBrains Mono also covers the weights 100 to 399, which nopy does not use.
+
+### Tests
+
+- New: `integration/noRequestsOfItsOwn.test.tsx` (the promise, through the app) and `design/typefaces.test.ts` (reads a real build, made in memory). Each was seen to fail against the old store, or with its mistake put back.
+- `contentSecurityPolicy.test.ts` has one more test, and nothing was loosened. `modelCatalogStore.test.ts` has one more test, and its setup now has a provider with a key, because without one nothing is fetched. No expectation changed.
+
+### Numbers
+
+| Check | Result |
+|---|---|
+| Whole suite | 716 tests in 98 files pass |
+| `tsc -b --noEmit`, `eslint src vite.config.ts` | nothing reported |
+| Pictures before and after: 10 pages, 2 sizes, 2 themes, Chromium and WebKit | In the first run of the final styles all 80 were identical |
+| A sheet of the 4 typefaces in 6 weights, upright and italic, 6 scripts | 6 to 8 pixels of JetBrains Mono differ by 1 step in 255: rounding, from its wider range of weights |
+| Later runs with the same styles | Two things come and go. In WebKit, the pictures of the logo and covers are scaled slightly differently, also between two runs of the old version. In Chromium, a row's menu shows when the test's pointer rests on it |
+| Production build with the real policy, everything outside blocked | 39 of 39 font files load, nothing refused, in both engines |
+| 13 page visits with no provider, a local model, or private mode | Nobody contacted |
+| Size | The fonts add 1.0 MB to the app |
+
+### Not checked
+
+The packaged Mac app, and nopy with the network cable pulled out. The nearest checks were the production build in WebKit, and a browser with every outside address blocked.
+
+### Found and not fixed
+
+Nothing outside the spec's files.
