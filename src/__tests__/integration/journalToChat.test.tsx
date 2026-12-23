@@ -274,7 +274,7 @@ describe('Journal entry → first chat message', () => {
 
     // Empty state — click the "New conversation" button to create a fresh
     // session. The textarea only renders once activeSession exists.
-    const newBtn = await screen.findByRole('button', { name: /new conversation/i })
+    const [newBtn] = await screen.findAllByRole('button', { name: 'New conversation' })
     await act(async () => {
       fireEvent.click(newBtn)
     })
@@ -348,7 +348,7 @@ describe('Journal entry → first chat message', () => {
 
     renderChatOnly()
 
-    const newBtn = await screen.findByRole('button', { name: /new conversation/i })
+    const [newBtn] = await screen.findAllByRole('button', { name: 'New conversation' })
     await act(async () => {
       fireEvent.click(newBtn)
     })

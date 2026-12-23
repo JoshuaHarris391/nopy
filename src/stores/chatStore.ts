@@ -284,7 +284,12 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
 
   // Private mode promises that nothing more is sent. The page that asked may
   // be gone, and the switch can be flipped from anywhere, so watch the setting.
-  useSettingsStore.subscribe((s) => { if (s.privateMode) stopRequests({ keep: true }) })
+  // An entry waiting for a provider would be sent later, so it is let go too.
+  useSettingsStore.subscribe((s) => {
+    if (!s.privateMode) return
+    stopRequests({ keep: true })
+    if (usePendingEntryStore.getState().pendingEntryId) usePendingEntryStore.getState().setPendingEntry(null)
+  })
 
   // Nobody is going to finish a reply that was arriving when nopy last closed.
   const withoutAbandoned = (session: ChatSession): ChatSession => {

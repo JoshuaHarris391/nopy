@@ -1,45 +1,23 @@
-import { useEffect, useRef, useCallback } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useCallback } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
 import { useChatStore } from '../../stores/chatStore'
 import { useProfileStore } from '../../stores/profileStore'
-import { useJournalStore } from '../../stores/journalStore'
-import { usePendingEntryStore } from '../../stores/pendingEntryStore'
 import { useContextStore } from '../../stores/contextStore'
 import { useModelCatalogStore } from '../../stores/modelCatalogStore'
 import { isLlmConfigured } from '../../services/llm'
-import { talkAboutMessage } from '../../services/conversationLinks'
-import { useEnsureEntriesLoaded } from '../../hooks/useEnsureEntriesLoaded'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { Button } from '../ui/Button'
+import { EmptyState } from '../ui/EmptyState'
 import { MainHeader } from '../ui/MainHeader'
 import { formatUsage, usageBreakdown } from '../../utils/formatUsage'
-import { entryTitle } from '../../utils/entryTitle'
 import { ChatInput } from './ChatInput'
 import { ChatSessionPanel } from './ChatSessionPanel'
 import { ChatMessageList } from './ChatMessageList'
+import { CompanionSetup, SetupLine } from './CompanionSetup'
+import { useArrival } from './useArrival'
 import { useChatScroll } from './useChatScroll'
 import { useChatSend } from './useChatSend'
-
-/**
- * What a page passes to open the companion on an entry. The entry* fields are
- * what EntryEditor still sends; they go when the editor sends `talkAbout`.
- */
-interface ChatRouteState {
-  talkAbout?: string
-  entryTitle?: string
-  entryContent?: string
-  entryDate?: string
-}
-
-/** The entry a route state asks about. Creation times rarely repeat; title and text settle it when they do. */
-function entryIdFromState(state: ChatRouteState): string | null {
-  if (state.talkAbout) return state.talkAbout
-  let matches = useJournalStore.getState().entries.filter((e) => e.createdAt === state.entryDate)
-  if (matches.length > 1) matches = matches.filter((e) => entryTitle(e) === state.entryTitle)
-  if (matches.length > 1) matches = matches.filter((e) => e.content === state.entryContent)
-  return matches[0]?.id ?? null
-}
 
 export function ChatView() {
   const llmConfig = useSettingsStore(useShallow(selectLlmConfig))
@@ -57,9 +35,7 @@ export function ChatView() {
   const loaded = useChatStore((s) => s.loaded)
   const draft = useChatStore((s) => (s.activeSessionId && s.drafts[s.activeSessionId]) || '')
   const setDraft = useChatStore((s) => s.setDraft)
-  const loadSessionList = useChatStore((s) => s.loadSessionList)
   const startConversation = useChatStore((s) => s.startConversation)
-  const openConversationForEntry = useChatStore((s) => s.openConversationForEntry)
   const loadSession = useChatStore((s) => s.loadSession)
   const updateSessionTitle = useChatStore((s) => s.updateSessionTitle)
   const deleteSession = useChatStore((s) => s.deleteSession)
@@ -67,16 +43,6 @@ export function ChatView() {
   const loadProfile = useProfileStore((s) => s.loadProfile)
   const contextLoaded = useContextStore((s) => s.loaded)
   const loadContext = useContextStore((s) => s.loadContext)
-
-  const location = useLocation()
-  const navigate = useNavigate()
-  const handledArrival = useRef<ChatRouteState | null>(null)
-  const entriesLoaded = useEnsureEntriesLoaded()
-  const pendingEntryId = usePendingEntryStore((s) => s.pendingEntryId)
-
-  useEffect(() => {
-    if (!loaded) loadSessionList()
-  }, [loaded, loadSessionList])
 
   // Load the psychological profile from IDB on mount so the first send has
   // it available. Without this, a user opening the app and going straight
@@ -113,40 +79,20 @@ export function ChatView() {
     snapToBottom,
   })
 
+  const { waitingEntry, readInstead, backToEntry } = useArrival({ ready, onSend: handleSend })
+  // The entry the writer came from takes the page until they pick a conversation.
+  const shown = waitingEntry ? null : activeSession
+
   const handleNewSession = useCallback(async () => {
     await startConversation()
   }, [startConversation])
 
-  const handleSelectSession = useCallback(async (id: string) => {
+  const handleSelectSession = async (id: string) => {
+    readInstead()
     await loadSession(id)
-  }, [loadSession])
+  }
 
-  // Arriving from an entry: note which one, and drop the route state so that
-  // Back or a reload does not ask again.
-  useEffect(() => {
-    const state = location.state as ChatRouteState | null
-    if (!entriesLoaded || !(state?.talkAbout || state?.entryContent) || handledArrival.current === state) return
-    handledArrival.current = state
-    navigate('/chat', { replace: true, state: null })
-    usePendingEntryStore.getState().setPendingEntry(entryIdFromState(state))
-  }, [location.state, entriesLoaded, navigate])
-
-  // Open the conversation about that entry once a provider is ready, which may
-  // be on a later visit. A new one opens with a message; one being continued
-  // waits for the writer.
-  useEffect(() => {
-    if (!pendingEntryId || !ready || !loaded || !entriesLoaded) return
-    const entryId = usePendingEntryStore.getState().takePendingEntry()
-    const entry = useJournalStore.getState().entries.find((e) => e.id === entryId)
-    if (!entry) return
-    void (async () => {
-      const { id, created } = await openConversationForEntry(entry)
-      const active = useChatStore.getState().activeSession
-      if (created && active?.id === id) await handleSend(talkAboutMessage(active.entryContext?.title ?? entryTitle(entry)))
-    })().catch((e) => console.error('[ChatView] Could not open the conversation about an entry:', e))
-  }, [pendingEntryId, ready, loaded, entriesLoaded, openConversationForEntry, handleSend])
-
-  const isStreaming = activeSession?.messages.some((m) => m.streaming) ?? false
+  const isStreaming = shown?.messages.some((m) => m.streaming) ?? false
 
   return (
     <div className="flex flex-1 overflow-hidden relative">
@@ -154,9 +100,9 @@ export function ChatView() {
         collapsed={sessionPanelCollapsed}
         onToggle={toggleSessionPanel}
         sessions={sessions}
-        activeSessionId={activeSessionId}
+        activeSessionId={waitingEntry ? null : activeSessionId}
         onSelect={handleSelectSession}
-        onCreate={handleNewSession}
+        onCreate={ready ? handleNewSession : undefined}
         onRename={(id, title) => updateSessionTitle(id, title)}
         onDelete={(id) => deleteSession(id)}
         generatingTitleId={generatingTitleId}
@@ -165,26 +111,33 @@ export function ChatView() {
       {/* Chat area with its own header */}
       <div className="flex-1 flex flex-col overflow-hidden">
         <MainHeader title="Chat">
-          {activeSession && (
+          {shown && (
             <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}>
-              {activeSession.messages.length} messages
+              {shown.messages.length} {shown.messages.length === 1 ? 'message' : 'messages'}
             </span>
           )}
-          {showTokenUsage && activeSession?.usage && (
+          {showTokenUsage && shown?.usage && (
             <span
-              title={`Estimated tokens billed for this conversation, cache-adjusted (reads ~0.1×, writes ~1.25×). Raw: ${usageBreakdown(activeSession.usage)}`}
+              title={`Estimated tokens billed for this conversation, cache-adjusted (reads ~0.1×, writes ~1.25×). Raw: ${usageBreakdown(shown.usage)}`}
               style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}
             >
-              {formatUsage(activeSession.usage)}
+              {formatUsage(shown.usage)}
             </span>
           )}
         </MainHeader>
 
         <ChatMessageList
-          session={activeSession}
+          session={shown}
           ready={ready}
-          provider={llmConfig.provider}
-          onNewSession={handleNewSession}
+          placeholder={!loaded ? null : !ready
+            ? <CompanionSetup onBackToEntry={waitingEntry ? backToEntry : undefined} />
+            : (
+              <EmptyState
+                title="Start a conversation"
+                description="Say what’s on your mind, and the companion will reply."
+                action={<Button onClick={handleNewSession}>New conversation</Button>}
+              />
+            )}
           onRetry={retry}
           scrollContainerRef={scrollContainerRef}
           onScroll={handleScroll}
@@ -192,15 +145,17 @@ export function ChatView() {
         />
 
         {/* Input pinned below scroll area */}
-        {activeSession && (
+        {shown && (
           <div style={{ padding: '0 44px' }}>
             <div style={{ maxWidth: 'var(--content-max)', margin: '0 auto' }}>
-              <ChatInput
-                value={draft}
-                onChange={(text) => setDraft(activeSession.id, text)}
-                onSend={(text) => { setDraft(activeSession.id, ''); void handleSend(text) }}
-                disabled={!ready || isStreaming}
-              />
+              {ready ? (
+                <ChatInput
+                  value={draft}
+                  onChange={(text) => setDraft(shown.id, text)}
+                  onSend={(text) => { setDraft(shown.id, ''); void handleSend(shown.id, text) }}
+                  disabled={isStreaming}
+                />
+              ) : <SetupLine />}
             </div>
           </div>
         )}

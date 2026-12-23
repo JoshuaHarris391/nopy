@@ -23,7 +23,8 @@ export function ChatSessionPanel({
   sessions: ChatSessionMeta[]
   activeSessionId: string | null
   onSelect: (id: string) => void
-  onCreate: () => void
+  /** Absent without a provider: a new conversation could not be used. */
+  onCreate?: () => void
   onRename: (id: string, title: string) => void
   onDelete: (id: string) => void
   generatingTitleId: string | null

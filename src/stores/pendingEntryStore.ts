@@ -2,10 +2,11 @@ import { create } from 'zustand'
 
 /**
  * The entry a writer asked to talk about before the companion could start:
- * usually because no provider is set up yet. ChatView starts the conversation
+ * usually because no provider is set up yet. `useArrival` starts the conversation
  * the next time it is open and a provider is ready.
  *
- * Not persisted, and cleared with the conversations on a journal switch.
+ * Not persisted, and cleared with the conversations on a journal switch and by
+ * private mode.
  */
 interface PendingEntryState {
   pendingEntryId: string | null

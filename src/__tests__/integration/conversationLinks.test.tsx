@@ -110,7 +110,8 @@ function renderApp(path = '/entries') {
   )
 }
 const press = async (name: string | RegExp) => {
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name })) })
+  // An empty page has two "New conversation" buttons, which do the same.
+  await act(async () => { fireEvent.click(screen.getAllByRole('button', { name })[0]) })
 }
 const say = async (text: string) => {
   const input = await screen.findByPlaceholderText(/share what's on your mind/i)
@@ -456,7 +457,7 @@ describe('The "+" button', () => {
     await openJournal(makeEntry('mon', 'Monday', 'x', 'monday.md'))
     const { id: aboutMonday } = await chat().openConversationForEntry(entry('mon'))
     renderApp('/chat')
-    for (let i = 0; i < 3; i++) await press('Start a conversation')
+    for (let i = 0; i < 3; i++) await press('New conversation')
 
     await waitFor(() => expect(chat().activeSessionId).not.toBe(aboutMonday))
     expect(chat().sessions).toHaveLength(2)

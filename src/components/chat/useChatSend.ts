@@ -43,7 +43,7 @@ function joinTurns(messages: Turn[]): Turn[] {
 }
 
 /**
- * The chat send pipeline, extracted from ChatView: session bootstrap,
+ * The chat send pipeline, extracted from ChatView:
  * context assembly (profile + journal index + Context Workspace), streaming
  * with inline + toast error surfacing, and post-exchange title generation.
  * ChatView keeps only layout and navigation concerns.
@@ -204,13 +204,8 @@ export function useChatSend({
     await nameConversation(sessionId)
   }, [llmConfig, maxOutputTokens, contextBudget, therapyType, snapToBottom, nameConversation])
 
-  const handleSend = useCallback(async (content: string) => {
+  const handleSend = useCallback(async (sessionId: string, content: string) => {
     if (!ready) return
-    // Read activeSessionId from the store at call time, not from the
-    // useCallback closure. ChatView opens a conversation about an entry and
-    // sends its first message straight after, and the closure would still
-    // hold the conversation, if any, from the render before that.
-    const sessionId = useChatStore.getState().activeSessionId ?? await useChatStore.getState().createSession()
     await requestReply(sessionId, { id: crypto.randomUUID(), role: 'user', content, timestamp: new Date().toISOString() })
   }, [ready, requestReply])
 

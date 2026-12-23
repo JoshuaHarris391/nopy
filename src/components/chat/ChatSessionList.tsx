@@ -8,7 +8,7 @@ interface ChatSessionListProps {
   sessions: ChatSessionMeta[]
   activeSessionId: string | null
   onSelect: (id: string) => void
-  onCreate: () => void
+  onCreate?: () => void
   onRename: (id: string, title: string) => void
   onDelete: (id: string) => void
   generatingTitleId: string | null
@@ -26,6 +26,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
   const [pendingDelete, setPendingDelete] = useState<ChatSessionMeta | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const newButtonRef = useRef<HTMLButtonElement>(null)
+  const headingRef = useRef<HTMLSpanElement>(null)
   const openButtonRefs = useRef(new Map<string, HTMLButtonElement>())
   /** The name the rename field opened with. */
   const renamedFrom = useRef('')
@@ -51,7 +52,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
     focusAfterDelete.current = null
     if (document.activeElement !== document.body) return
     const next = target.nextId ? openButtonRefs.current.get(target.nextId) : undefined
-    ;(next ?? newButtonRef.current)?.focus()
+    ;(next ?? newButtonRef.current ?? headingRef.current)?.focus()
   }, [sessions])
 
   const startRename = (session: ChatSessionMeta) => {
@@ -93,18 +94,19 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
       style={{ width: 300, background: 'var(--warm-cream)', borderColor: 'var(--stone)' }}
     >
       <div className="flex items-center justify-between border-b flex-shrink-0" style={{ height: 64, padding: '0 24px', borderColor: 'var(--stone)' }}>
-        <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-ui)', fontWeight: 600, color: 'var(--ink)' }}>
-          Sessions
+        <span ref={headingRef} tabIndex={-1} style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-ui)', fontWeight: 600, color: 'var(--ink)', outline: 'none' }}>
+          Conversations
         </span>
-        <button
+        {onCreate && <button
           ref={newButtonRef}
           onClick={onCreate}
-          aria-label="Start a conversation"
+          aria-label="New conversation"
+          title="New conversation"
           className="nopy-focus flex items-center justify-center cursor-pointer"
           style={{ width: 30, height: 30, borderRadius: 'var(--radius-sm)', background: 'transparent', border: 'none', color: 'var(--sage)', transition: 'all var(--transition-gentle)' }}
         >
           <Plus size={16} strokeWidth={2} />
-        </button>
+        </button>}
       </div>
       <div className="flex-1 overflow-y-auto">
         {activeSessions.length === 0 ? (
@@ -214,7 +216,7 @@ function SessionMeta({ session }: { session: ChatSessionMeta }) {
   return (
     <span className="block" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)', marginTop: 2 }}>
       {formatDistanceToNow(new Date(session.updatedAt), { addSuffix: true })}
-      {session.messageCount > 0 && ` · ${session.messageCount} msgs`}
+      {session.messageCount > 0 && ` · ${session.messageCount} ${session.messageCount === 1 ? 'message' : 'messages'}`}
     </span>
   )
 }

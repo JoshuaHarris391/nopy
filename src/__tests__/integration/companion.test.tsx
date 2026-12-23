@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react'
-import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 
 /**
  * A pretend computer: `disk` is the journal folder and `idb` is the browser
@@ -82,6 +82,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
 }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => {}) }))
 
+import { HistoryMirror } from '../../app/HistoryMirror'
 import { PrivateModeGuard } from '../../app/PrivateModeGuard'
 import { ChatView } from '../../components/chat/ChatView'
 import { flushChatSave } from '../../services/chatPersistence'
@@ -142,17 +143,24 @@ function Links() {
     </>
   )
 }
+/** Stands in for Settings, and says which section it was opened at. */
+function Settings() {
+  return <p>Settings {useLocation().hash}</p>
+}
 /** StrictMode runs every effect twice, as it does while developing nopy. */
 function renderApp() {
   render(
     <StrictMode>
       <MemoryRouter initialEntries={['/chat']}>
+        <HistoryMirror />
         <Links />
         <Routes>
           <Route element={<PrivateModeGuard />}>
             <Route path="/chat" element={<ChatView />} />
           </Route>
           <Route path="/journal" element={<p>The journal</p>} />
+          <Route path="/journal/:id" element={<p>The entry</p>} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/elsewhere" element={<p>Another page</p>} />
         </Routes>
       </MemoryRouter>
@@ -162,7 +170,8 @@ function renderApp() {
 /** Private mode can be switched from anywhere, so the tests do not go through a page. */
 const setPrivateMode = (on: boolean) => useSettingsStore.getState().setPrivateMode(on)
 const press = async (name: string | RegExp) => {
-  const button = await screen.findByRole('button', { name })
+  // An empty page has two "New conversation" buttons, which do the same.
+  const [button] = await screen.findAllByRole('button', { name })
   await act(async () => { fireEvent.click(button) })
 }
 /** Click a conversation in the list and wait until it is the one showing. */
@@ -275,5 +284,106 @@ describe('Words that have not been sent', () => {
     await press('Come back')
     await open('work', 'About work')
     expect(await input()).toHaveValue('I think I should')
+  })
+})
+
+describe('Without a provider', () => {
+  beforeEach(() => useSettingsStore.setState({ apiKey: '' }))
+
+  it('says what is missing, and starts the waiting entry once when that is put right', async () => {
+    /**
+     * The companion cannot answer until the writer has chosen where it runs.
+     * The page used to say so with nothing to press. Someone who pressed "Talk
+     * it through" on an entry must also learn that the entry is safe, and find
+     * its conversation started when they return with a provider. Choosing a
+     * provider is not a request to send anything, so Settings itself sends
+     * nothing.
+     *
+     * Input: no provider; talk about an entry; go back to it; come to the
+     * companion again and follow the link to Settings; add a provider there;
+     * return, leave and return again.
+     * Expected: no conversation can be made before that. One request, holding
+     * the entry, and only on the first return.
+     */
+    await openJournal()
+    renderApp()
+    await screen.findByText('The companion isn’t set up yet.')
+    expect(screen.queryByText(/Your entry is saved/)).toBeNull()
+
+    await press('Talk about Monday')
+    await screen.findByText(/Your entry is saved/)
+    expect(screen.queryByRole('button', { name: 'New conversation' })).toBeNull()
+    expect(screen.queryByRole('textbox')).toBeNull()
+    await press('Back to the entry')
+    await screen.findByText('The entry')
+
+    await press('Come back')
+    await screen.findByText(/Your entry is saved/)
+    await act(async () => { fireEvent.click(screen.getByRole('link', { name: 'Set up the companion' })) })
+    await screen.findByText('Settings #provider')
+    act(() => useSettingsStore.getState().setApiKey('made-up'))
+    await settle()
+    expect(requests).toEqual([])
+    expect(chat().sessions).toEqual([])
+
+    await press('Come back')
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0].system).toContain('The review went badly.')
+    await press('Leave')
+    await press('Come back')
+    await settle()
+    expect(requests).toHaveLength(1)
+    expect(chat().sessions).toHaveLength(1)
+  })
+
+  it('lets go of a waiting entry that is deleted, or when private mode is turned on', async () => {
+    /**
+     * Between asking to talk about an entry and setting up a provider the
+     * writer can change their mind. Deleting the entry says that, and so does
+     * private mode, which promises that nothing already asked for is sent
+     * later.
+     *
+     * Input: ask to talk about an entry; turn private mode on and off; add a
+     * provider; return. Then the same again, deleting the entry instead.
+     * Expected: no request and no conversation either time.
+     */
+    await openJournal()
+    renderApp()
+    await press('Talk about Monday')
+    await screen.findByText(/Your entry is saved/)
+    await act(async () => { setPrivateMode(true) })
+    await act(async () => { setPrivateMode(false); useSettingsStore.getState().setApiKey('made-up') })
+    await press('Come back')
+    await settle()
+
+    act(() => useSettingsStore.getState().setApiKey(''))
+    await press('Leave')
+    await press('Talk about Monday')
+    await screen.findByText(/Your entry is saved/)
+    await press('Leave')
+    await act(async () => { await useJournalStore.getState().deleteEntry('mon') })
+    act(() => useSettingsStore.getState().setApiKey('made-up'))
+    await press('Come back')
+    await settle()
+    expect(requests).toEqual([])
+    expect(chat().sessions).toEqual([])
+  })
+
+  it('still opens earlier conversations, with a way to set up the companion in place of the box', async () => {
+    /**
+     * Someone who removes their key, or opens an old journal on a new computer,
+     * can still read what was said. A message box that does nothing would be a
+     * dead end, so a line with a link stands there instead.
+     *
+     * Input: no provider and one conversation; open it.
+     * Expected: its messages, no message box, and the link to Settings.
+     */
+    await openJournal(conversation('work', 'About work'))
+    renderApp()
+    await open('work', 'About work')
+    await screen.findByText('An earlier answer.')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Set up the companion' })).toHaveAttribute('href', '/settings#provider')
+    expect(await saved('work')).toEqual(['An earlier question.', 'An earlier answer.'])
   })
 })

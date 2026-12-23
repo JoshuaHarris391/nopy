@@ -152,7 +152,7 @@ describe('Chat stream → DOM rendering', () => {
 
     renderChatInsideShell()
 
-    const newBtn = await screen.findByRole('button', { name: /new conversation/i })
+    const [newBtn] = await screen.findAllByRole('button', { name: 'New conversation' })
     fireEvent.click(newBtn)
 
     const textarea = await screen.findByPlaceholderText(/share what's on your mind/i)
@@ -201,7 +201,7 @@ describe('Chat stream → DOM rendering', () => {
 
     renderChatInsideShell()
 
-    const newBtn = await screen.findByRole('button', { name: /new conversation/i })
+    const [newBtn] = await screen.findAllByRole('button', { name: 'New conversation' })
     fireEvent.click(newBtn)
 
     const textarea = await screen.findByPlaceholderText(/share what's on your mind/i)

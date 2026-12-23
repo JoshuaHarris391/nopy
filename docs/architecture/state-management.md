@@ -96,11 +96,11 @@ Changes to a stored conversation (`changeSession` inside the store) run one at a
 
 `chatStore` subscribes to `journalStore` for two things: matching older conversations once entries have loaded, and taking the text of a deleted entry out of its conversations. See [`data-pipeline.md`](data-pipeline.md#conversations-and-their-entries).
 
-To open the companion on an entry, a page saves it and calls `navigate('/chat', { state: { talkAbout: entryId } })`. `ChatView` does the rest.
+To open the companion on an entry, a page saves it and calls `navigate('/chat', { state: { talkAbout: entryId } })`. `useArrival` (`components/chat/`) does the rest. Starting an entry's conversation is the only thing the page sends without a press on it.
 
 ### `pendingEntryStore`
 
-Holds one field, `pendingEntryId`: the entry the writer asked to talk about, until `ChatView` can act on it. With a provider set up that is at once. Without one it stays until the companion is next open with a provider ready. `takePendingEntry()` reads and clears it in one step, so an entry is picked up once. Not persisted; cleared by `chatStore.clear()`.
+Holds one field, `pendingEntryId`: the entry the writer asked to talk about, until `useArrival` can act on it. With a provider set up that is at once. Without one it stays until the companion is next open with a provider ready, unless the entry already has a conversation, which can be read without one. `takePendingEntry()` reads and clears it in one step, so an entry is picked up once. Not persisted; cleared by `chatStore.clear()` and by private mode.
 
 ### `settingsStore`
 
