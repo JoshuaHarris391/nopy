@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useChatStore, UNNAMED } from '../../stores/chatStore'
 import { useProfileStore } from '../../stores/profileStore'
@@ -62,8 +62,6 @@ export function useChatSend({
   const localModelsRef = useRef(localModels)
   useEffect(() => { localModelsRef.current = localModels }, [localModels])
 
-  const [generatingTitleId, setGeneratingTitleId] = useState<string | null>(null)
-
   /** Give a conversation a title after its first exchange. */
   const nameConversation = useCallback(async (sessionId: string) => {
     const { getSession, startRequest, suggestSessionTitle } = useChatStore.getState()
@@ -71,7 +69,6 @@ export function useChatSend({
     try {
       const session = await getSession(sessionId)
       if (signal.aborted || !session || session.title !== UNNAMED || session.messages.length < 2) return
-      setGeneratingTitleId(sessionId)
       const snippet = session.messages.slice(0, 4).map((m) => `${m.role}: ${m.content.slice(0, 200)}`).join('\n')
       const answer = await sendMessage(
         llmConfig,
@@ -87,7 +84,6 @@ export function useChatSend({
       if (!signal.aborted) console.error('Title generation failed:', e)
     } finally {
       done()
-      setGeneratingTitleId((current) => (current === sessionId ? null : current))
     }
   }, [llmConfig])
 
@@ -183,5 +179,5 @@ export function useChatSend({
     if (ready) await requestReply(sessionId)
   }, [ready, requestReply])
 
-  return { handleSend, retry, generatingTitleId }
+  return { handleSend, retry }
 }
