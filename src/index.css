@@ -567,18 +567,51 @@ body::before {
   line-height: 1.7;
   color: var(--manuscript);
 }
-/* A reply while it arrives (ArrivingWords). A word comes up out of the paper by
-   its colour. Fading the opacity would put it on a layer of its own, where text
-   can be drawn a little heavier or lighter. It is nearly invisible at first and
-   then swells: a word that can be read at once looks typed, with a fade on top. */
+/* A reply while it arrives (ArrivingWords). A word floats up out of the paper: it
+   starts a little below its place and to one side, out of focus and nearly
+   invisible, and comes to rest. inkPage.ts says when and how long, on each word.
+   A word that can be read at once looks typed, with a fade on top. To one side
+   only a little: more than half a space, and it runs into the word beside it. */
+:is(.ink, .ink-emoji) {
+  --from-side: calc(var(--lean) * 0.12em);
+  --from-below: calc(0.7em + var(--lean) * 0.2em);
+}
+@keyframes ink-rise {
+  from { opacity: 0; }
+}
+@keyframes ink-float {
+  from { transform: translate(var(--from-side), var(--from-below)) rotate(calc(var(--lean) * 2.5deg)); filter: blur(3px); }
+  to { transform: none; filter: blur(0); }
+}
+/* The word itself keeps its place unseen, and a copy floats on a layer of its
+   own. Moving the word would go in steps of whole pixels, and making it a block
+   of its own would shift the line a little when it has landed. */
+.ink-afloat > span { position: relative; -webkit-text-fill-color: transparent; }
+.ink-afloat > span::after {
+  content: attr(data-word);
+  content: attr(data-word) / ''; /* not read out: the word itself is */
+  position: absolute;
+  inset: 0 auto auto 0;
+  line-height: normal;
+  white-space: pre;
+  pointer-events: none;
+  -webkit-text-fill-color: currentcolor;
+  animation: ink-rise ease-in-out both, ink-float cubic-bezier(0.39, 0.575, 0.565, 1) both;
+}
+.ink-afloat > span, .ink-afloat > span::after { animation-duration: inherit; animation-delay: inherit; }
+/* The few words that a copy would not fit: with a dash inside, in a link, an emoji. */
 @keyframes ink {
   from { color: transparent; }
 }
-.ink { animation: ink ease-in-out backwards; } /* inkPage.ts says when and how long, on each word */
-@keyframes ink-emoji {
-  from { opacity: 0; }
+@keyframes ink-drift {
+  from { left: var(--from-side); top: var(--from-below); }
+  to { left: 0; top: 0; }
 }
-.ink-emoji { animation: ink-emoji ease-in-out backwards; }
+.ink:not(.ink-afloat), .ink-emoji {
+  position: relative;
+  animation: ink ease-in-out backwards, ink-drift cubic-bezier(0.39, 0.575, 0.565, 1) backwards;
+}
+.ink-emoji { animation-name: ink-rise, ink-drift; } /* WebKit draws an emoji whatever its colour */
 /* The line under a link belongs to the link, so it would be there before the
    word. Until the link has settled, each word draws its own. */
 .chat-message-content .ink-link { text-decoration-color: transparent; }
@@ -623,7 +656,7 @@ li.ink-frame { animation-name: ink-marker; }
   top: 0;
   left: 0;
   opacity: 0;
-  animation: dots-go 600ms ease-in-out;
+  animation: dots-go 350ms ease-out;
 }
 :not(:empty) + .typing-dots span { animation-play-state: paused; }
 .companion-words .chat-message-content { position: relative; }

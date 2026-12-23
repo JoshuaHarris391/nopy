@@ -8,6 +8,14 @@ const FRAMES = new Set(['LI', 'BLOCKQUOTE', 'TR', 'HR'])
 const madeFor = new WeakMap<Node, string>()
 /** WebKit draws an emoji at full strength whatever its colour, so a word with one fades as a whole. */
 const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\ufe0f/u
+/**
+ * Words that a line cannot break inside, so that a copy of one fits exactly on
+ * it. Not those with a dash, or in scripts that break between letters or run
+ * from right to left.
+ */
+const FLOATS = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}\p{N}.,:;!?…'’"“”()*]+$/u
+/** From -1 to 1, and different from the words beside it: which way a word drifts. */
+const lean = (word: number) => ((word * 0.382) % 1) * 2 - 1
 const isWord = (node: Node) => !!madeFor.get(node)?.startsWith('word')
 
 function span(className: string, text: string): HTMLSpanElement {
@@ -49,7 +57,17 @@ function copyShown(source: Node, { pieces, spans }: Words, { births, shown }: In
       const { word, end } = parts[i]
       const letters = text.slice(from, end)
       const className = EMOJI.test(letters) ? 'ink-emoji' : link ? 'ink ink-underlined' : 'ink'
-      out.push(fade(span('', letters), className, word, 'word'))
+      const el = fade(span('', letters), className, word, 'word')
+      const [, space, letter] = /^(\s*)(.*)$/s.exec(letters)!
+      if (className === 'ink' && FLOATS.test(letter)) {
+        // Without the space before it, which can be on the line above.
+        const own = span('', letter)
+        own.dataset.word = letter
+        el.className = 'ink ink-afloat'
+        el.replaceChildren(space, own)
+      }
+      el.style.setProperty('--lean', lean(word).toFixed(2))
+      out.push(el)
       from = end
     }
     const due = i === parts.length

@@ -247,6 +247,23 @@ describe('When the words of a reply appear', () => {
     expect(seen()).toEqual(['One', 'two', 'three'])
   })
 
+  it('floats in on a copy, except a word that a line can break inside', () => {
+    /**
+     * A word keeps its place, unseen, while a copy of it floats there. That way
+     * no other word moves. The copy is always on one line, so it would not fit
+     * on "here—and" when a line ends after the dash.
+     * Input: a reply with a word like that, in the middle of coming up.
+     * Expected: the others have a copy. That one fades in by itself. The words
+     * of the page are there once, because the copies are only drawn.
+     */
+    const { arrive } = openReply()
+    arrive('Stay here—and rest. ')
+    pass(500)
+    expect(fading()).toEqual(['Stay', 'here—and', 'rest.'])
+    expect([...words().querySelectorAll<HTMLElement>('[data-word]')].map((el) => el.dataset.word)).toEqual(['Stay', 'rest.'])
+    expect(seen()).toEqual(['Stay', 'here—and', 'rest.'])
+  })
+
   it('what was due while the window was hidden is simply there', () => {
     /**
      * A hidden window is not drawn. Coming back to it, the writer should not

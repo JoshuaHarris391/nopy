@@ -32,6 +32,12 @@ What holds now, instead of the numbers under "Behaviour":
 - A fade takes 1.6 seconds, and starts slowly.
 - A word begins up to 0.35 seconds later than its turn, differently from the words beside it.
 
+Then the owner said: "better, can you make it a bit more magical, like a bit of displacment and floating into place? and make it like 20% slower?" So:
+
+- 11 words a second, up to 18, and 2 seconds for each. A word begins up to 0.45 seconds late.
+- A word floats up from about 0.7em below its place, up to 0.12em to one side, tilted up to 2.5 degrees and blurred by 3px. Each word comes its own way.
+- When it lands, no pixel of any other word may change. This was compared in the Mac's own engine with a finished reply: three letters of 600 were one device pixel to the side, by rounding.
+
 ## Read first
 
 - `ChatMessage.tsx` and `ChatMessageList.tsx`: how a message is drawn. `message.streaming` says that a reply is arriving, and `unfinished` and `error` how it ended.

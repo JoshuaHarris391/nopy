@@ -1,11 +1,11 @@
-/** How long one word takes to come up out of the paper. */
-export const FADE_MS = 1600
-/** How fast words appear, about a line in a second. Still three times faster than reading. */
-export const WORDS_PER_SECOND = 14
+/** How long one word takes to float up out of the paper. How far it floats is in index.css, at `.ink`. */
+export const FADE_MS = 2000
+/** How fast words appear, a little less than a line in a second. Still more than twice as fast as reading. */
+export const WORDS_PER_SECOND = 11
 /** Ink does not come through evenly: a word begins up to this much later than its turn, so no edge runs along the line. */
-export const UNEVEN_MS = 350
+export const UNEVEN_MS = 450
 /** A long reply goes a little faster while hundreds of words are waiting, but never faster than this. */
-export const MOST_WORDS_PER_SECOND = 22
+export const MOST_WORDS_PER_SECOND = 18
 
 /** So many waiting words that they would take longer than this make the page go faster. */
 const PATIENCE_MS = 15_000
