@@ -13,6 +13,7 @@ vi.mock('idb-keyval', () => ({
 }))
 
 import { useModelCatalogStore, parseLiteLLMWindows } from '../../stores/modelCatalogStore'
+import { useSettingsStore } from '../../stores/settingsStore'
 
 const IDB_KEY = 'nopy-litellm-windows'
 const LIVE_IDB_KEY = 'nopy-provider-windows'
@@ -20,6 +21,8 @@ const LIVE_IDB_KEY = 'nopy-provider-windows'
 beforeEach(() => {
   idbStore.clear()
   useModelCatalogStore.setState({ windows: {}, liveWindows: {}, loaded: false, fetching: false })
+  // The list is only fetched for a hosted provider that is set up.
+  useSettingsStore.setState({ provider: 'anthropic', apiKey: 'demo', privateMode: false })
   vi.restoreAllMocks()
 })
 
@@ -86,6 +89,35 @@ describe('useModelCatalogStore', () => {
 
     expect(fetchMock).not.toHaveBeenCalled()
     expect(useModelCatalogStore.getState().windows).toEqual({ 'gpt-4o': 99999 })
+  })
+
+  it('asks for nothing in private mode, and for an old list only once a hosted provider is chosen', async () => {
+    /**
+     * PRIVACY TEST: later work must not weaken it. The request tells GitHub that
+     * nopy was opened. In private mode nopy keeps to itself, even with a key
+     * saved, and a model on the writer's own computer has no use for the list.
+     * The pages that ask are hidden in private mode, but the rule is here so
+     * that a new caller cannot forget it.
+     * Input: a list saved eight days ago, so due for renewal. First private
+     * mode with a key, then a local model, then Anthropic.
+     * Expected: no request in the first two cases, though the saved list can be
+     * read. Changing to Anthropic fetches the new list without a restart.
+     */
+    idbStore.set(IDB_KEY, { at: Date.now() - 8 * 24 * 60 * 60 * 1000, windows: { 'gpt-4o': 99_999 } })
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ 'gpt-4o': { max_input_tokens: 128_000 } }))
+    const { ensure, contextWindowFor } = useModelCatalogStore.getState()
+
+    useSettingsStore.setState({ privateMode: true })
+    await ensure()
+    useSettingsStore.setState({ privateMode: false, provider: 'local', localModel: 'demo-model' })
+    await ensure()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(contextWindowFor('gpt-4o')).toBe(99_999)
+
+    useSettingsStore.setState({ provider: 'anthropic' })
+    await ensure()
+    expect(fetchMock).toHaveBeenCalledOnce()
+    expect(contextWindowFor('gpt-4o')).toBe(128_000)
   })
 
   it('does not throw when the fetch fails, leaving the store usable', async () => {

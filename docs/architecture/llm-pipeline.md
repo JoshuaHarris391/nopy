@@ -265,7 +265,7 @@ Strips markdown fences and trailing prose, `JSON.parse`s, pipes through `schema.
 
 **File**: `src/services/models.ts`
 
-`TOKEN_LIMITS` holds the output caps per operation (`entryMetadata: 8000`, `profileNarrative: 4000`, `fullProfile: 10000`, `titleGeneration: 1024`). They are ceilings, not spend; the two short tasks leave room for the thinking that current models do by default. `getModelContextWindow()` resolves the active model's context window (manual override → LM Studio's reported window → provider-reported window → LiteLLM catalog → static map → provider default); the profile steps use it to decide how many records fit.
+`TOKEN_LIMITS` holds the output caps per operation (`entryMetadata: 8000`, `profileNarrative: 4000`, `fullProfile: 10000`, `titleGeneration: 1024`). They are ceilings, not spend; the two short tasks leave room for the thinking that current models do by default. `getModelContextWindow()` resolves the active model's context window (manual override → LM Studio's reported window → provider-reported window → LiteLLM catalog → static map → provider default); the profile steps use it to decide how many records fit. The LiteLLM catalog is there only for somebody who has set up a hosted provider: `modelCatalogStore` fetches it for nobody else, and never in private mode.
 
 The provider-reported layer matters for Venice: its `/models` response carries each text model's real usable window at `model_spec.availableContextTokens` (e.g. 1M for the Kimi models), which LiteLLM doesn't index under Venice's ids. `useVeniceModels` records those windows into `modelCatalogStore` on fetch, so the meter on "What nopy reads" and message budgeting use the true number instead of the conservative Venice default.
 

@@ -144,7 +144,7 @@ The id says what a note is; its title and file can change. Notes use `saveToDisk
 
 ### `modelCatalogStore`
 
-How much text each hosted model can take. `ensure()` reads a saved copy of the public LiteLLM list and fetches it again when it is a week old or missing. `recordLiveWindows()` keeps what a provider reports about its own models, which comes first. `contextWindowFor(id)` answers from both. If neither knows, `getModelContextWindow()` in `src/services/models.ts` has a table and a safe default.
+How much text each hosted model can take. `ensure()` reads a saved copy of the public LiteLLM list. When that is a week old or missing, it fetches the list from GitHub, but only if the chosen provider is hosted and set up (`isLlmConfigured`), and never in private mode. The rule is in the store, so a caller cannot forget it. Until the list may be fetched `loaded` stays false, so that the next `ensure()` notices a provider set up in the meantime. `recordLiveWindows()` keeps what a provider reports about its own models, which comes first. `contextWindowFor(id)` answers from both. If neither knows, `getModelContextWindow()` in `src/services/models.ts` has a table and a safe default.
 
 ### `notificationStore`
 
