@@ -127,7 +127,7 @@ For **Venice**, [Venice's privacy architecture](https://venice.ai/privacy#privac
 
 **What nopy fetches for itself**
 
-Three requests carry nothing you have written. When it starts, nopy loads its typefaces from Google Fonts. When you open the companion or What nopy reads, it downloads a public list of model sizes from GitHub, at most once a week, whether or not you use a provider. And when you have entered a key, Settings asks that provider which models it offers. As with any request, the other side sees your internet address.
+Its typefaces come with the app. Two requests carry nothing you have written. When you open the companion or What nopy reads, it downloads a public list of model sizes from GitHub, at most once a week, whether or not you use a provider. And when you have entered a key, Settings asks that provider which models it offers. As with any request, the other side sees your internet address.
 
 **Private mode** is a switch in Settings. While it is on, nothing you have written is sent to an AI provider, and a reply, an update of insights or a profile under way is stopped. The companion, What nopy reads, Insights and Profile are hidden, and so are tags, summaries and details in All entries. Moods stay. Nothing is deleted: it is all there when you switch private mode off.
 
@@ -239,3 +239,5 @@ See the [`docs/`](docs/README.md) folder for the architecture docs (data pipelin
 ## License
 
 See [LICENSE](LICENSE) for details.
+
+nopy comes with four typefaces: Lora, Source Sans 3, Source Serif 4 and JetBrains Mono. They are under the [SIL Open Font License 1.1](public/typeface-licenses.txt), which travels with the app.
