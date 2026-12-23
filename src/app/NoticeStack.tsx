@@ -3,7 +3,7 @@ import { NotificationCard } from '../components/ui/NotificationCard'
 import { useNotificationStore } from '../stores/notificationStore'
 
 interface NoticeStackProps {
-  /** The sidebar is open and has room for them. Otherwise they are at the top right, under the page header. */
+  /** The sidebar is open and has room for them. Otherwise they are at the top right, under the top of the page. */
   inSidebar?: boolean
   /** Shown below the notices, and not announced. */
   children?: ReactNode
@@ -13,14 +13,14 @@ interface NoticeStackProps {
  * Results and errors. Errors come first, so they are never scrolled away.
  *
  * In the sidebar they take room from nothing but the sidebar. At the top right
- * the stack reports its height as `--notice-space`, and MainHeader leaves that
- * much room beneath itself, so a notice never lies on top of something the
+ * the stack reports its height as `--notice-space`, and MainHeader, or the bar
+ * of a conversation, leaves that much room beneath itself, so a notice never lies on top of something the
  * writer needs.
  *
  * Both regions stay on the page while empty. Screen readers announce what is
  * added to a region they already know, and often miss one that arrives full.
  * For the same reason the stack never moves in the document: `Sidebar` renders
- * it in one place, and only its styles change when the sidebar folds. The time
+ * it in one place, and only its styles change when the sidebar folds or is away. The time
  * a notice stays belongs to notificationStore, so that does not change either.
  */
 export function NoticeStack({ inSidebar = false, children }: NoticeStackProps) {

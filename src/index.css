@@ -316,6 +316,14 @@ body::before {
   .app-main { padding-bottom: var(--bottom-bar); }
 }
 
+/* In a conversation it gives up its place but not its width, so nothing slides
+   when it comes back. What is in it is not rendered, apart from the notices. */
+.sidebar--away {
+  position: absolute;
+  height: 0;
+  border: none;
+}
+
 /* ── Notices (NoticeStack) ── */
 /* At the top right, when the sidebar is folded or there is none. */
 .notice-stack {
