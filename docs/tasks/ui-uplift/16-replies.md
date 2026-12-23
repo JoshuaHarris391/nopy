@@ -1,6 +1,6 @@
 # 16 Replies
 
-**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 3**, branch `feat/replies` into `ui-uplift`. Split from spec 10, which changes how the page looks and is built after this one.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 3**, branch `feat/replies` into `ui-uplift`. Split from spec 10, which changes how the page looks and is built after this one. Built as written. Left out: keeping the last few seconds of a reply if nopy crashes.
 
 ## Progress
 

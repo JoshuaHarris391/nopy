@@ -9,9 +9,8 @@ interface ProfileBuildControlProps {
 }
 
 /**
- * Whether the next profile builds on the one in use. Mirrors the
- * "Profile generation" setting in Settings → Maintenance; both write the
- * same persisted value.
+ * Whether the next profile builds on the one in use. Mirrors "How a profile
+ * is rewritten" in Settings; both write the same persisted value.
  */
 export function ProfileBuildControl({ mode, onChange, disabled }: ProfileBuildControlProps) {
   return (

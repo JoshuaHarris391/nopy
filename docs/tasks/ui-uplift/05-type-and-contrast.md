@@ -1,6 +1,6 @@
 # 05 Type and contrast
 
-**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 2**, branch `feat/type-and-contrast`. Runs after wave 1 because it touches most component files.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 2**, branch `feat/type-and-contrast`. Runs after wave 1 because it touches most component files. Built as written. The exceptions are listed in `styleScan.test.ts`.
 
 ## Problem
 

@@ -111,20 +111,22 @@ describe('useSettingsStore', () => {
     }
   })
 
-  it('toggleSidebar / toggleSessionPanel flip their boolean and completeOnboarding sets true', () => {
+  it('the two panels fold and unfold, and completeOnboarding sets true', () => {
     /**
-     * Toggles use the `set((state) => ...)` updater form rather than the
-     * direct setter — easy to break in a refactor. completeOnboarding is
-     * one-shot: once true, it stays true.
+     * The sidebar and the list of conversations are remembered as folded or
+     * not, each on its own. completeOnboarding is one-shot: once true, it
+     * stays true.
+     * Input: fold and unfold the sidebar, fold the list, complete onboarding.
+     * Expected: each value follows its own setter.
      */
-    const { toggleSidebar, toggleSessionPanel, completeOnboarding } = useSettingsStore.getState()
+    const { setSidebarCollapsed, setSessionPanelCollapsed, completeOnboarding } = useSettingsStore.getState()
 
-    toggleSidebar()
+    setSidebarCollapsed(true)
     expect(useSettingsStore.getState().sidebarCollapsed).toBe(true)
-    toggleSidebar()
+    setSidebarCollapsed(false)
     expect(useSettingsStore.getState().sidebarCollapsed).toBe(false)
 
-    toggleSessionPanel()
+    setSessionPanelCollapsed(true)
     expect(useSettingsStore.getState().sessionPanelCollapsed).toBe(true)
 
     completeOnboarding()

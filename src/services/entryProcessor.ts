@@ -25,11 +25,10 @@ export interface ProcessedEntry extends EntryRecord {
 }
 
 /** Which entries an indexing run should (re)process. */
-export type IndexRunMode = 'unindexed' | 'needed' | 'all'
+export type IndexRunMode = 'needed' | 'all'
 
 export function selectEntriesForIndexing(entries: JournalEntry[], mode: IndexRunMode): JournalEntry[] {
   switch (mode) {
-    case 'unindexed': return entries.filter((e) => !e.indexed)
     // Never indexed, indexed without a usable record, or rewritten since.
     case 'needed': return entries.filter(needsInsight)
     case 'all': return entries

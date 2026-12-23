@@ -30,6 +30,7 @@ The guiding split is **instrument versus analyst**:
 | Summary profile | lightweight | profile generation | corpus report + brief records | themes, patterns, strengths, growth areas, trends (JSON) |
 | Full profile | main | profile generation | corpus report + standard/digest records (+ the selected prior profile in incremental mode) | a 2000–3500 word clinical markdown document |
 | Chat | main | each message | assembled context (below) | streamed reply |
+| Conversation title | lightweight | by itself, after a reply, while the conversation has no name | the first 200 characters of each of the first four messages | the conversation's title |
 
 The Insights page makes no calls at all. Everything on it is computed from the stored records.
 
@@ -42,7 +43,7 @@ The dispatcher takes an `LlmConfig` slice from `settingsStore` and resolves a **
 - **All-or-nothing scope.** With `provider === 'local'`, *every* AI call goes to LM Studio. There is no mixed mode where indexing stays on a hosted provider, which would silently send journal data elsewhere.
 - **Blank lightweight slots fall back to the main slot** for OpenAI, Venice and local providers, so a single-model setup works with no extra configuration.
 
-Venice is OpenAI-compatible — same `{ model, messages, stream }` request and SSE response shape — so `src/services/venice.ts` is a thin specialisation of `src/services/openai.ts` that only pins the base URL (`https://api.venice.ai/api/v1`) and the provider-name error copy. Its dropdown merges a small curated model list into whatever the live `/models` response returns, so the supported models always appear even if the API listing omits them.
+Venice is OpenAI-compatible — same `{ model, messages, stream }` request and SSE response shape — so `src/services/venice.ts` is built from the same parts as `src/services/openai.ts` with its own base URL (`https://api.venice.ai/api/v1`), error copy and cache key. Its dropdown merges a small curated model list into whatever the live `/models` response returns, so the supported models always appear even if the API listing omits them.
 
 **Prompt caching.** Anthropic caches only what we mark, so `anthropic.ts` places explicit `cache_control` breakpoints on the system block and the last message. Venice caches automatically for supported models and injects Anthropic's own markers server-side, so `venice.ts` needs no equivalent — it only sends `prompt_cache_key` (the chat session id, threaded through the dispatcher as an optional trailing argument) so the turns of one conversation keep landing on the backend that holds the warm prefix. Cached usage is read back the same way in both providers and accumulated onto `ChatSession.usage`: Venice requests set `stream_options: { include_usage: true }` and the trailing chunk's `usage` is mapped to `ChatUsage`, with `inputTokens` reduced to the *uncached* remainder because Venice (like OpenAI) reports `prompt_tokens` as a total that already includes cache reads and writes.
 
@@ -59,7 +60,7 @@ Indexing is the only place an entry's body is handed to a model. `processEntry()
 ```
 journalStore.processEntries(config, mode, onProgress, signal)
   └─ processAllEntries(entries, config, mode, onProgress, signal, { onRecord })
-       ├─ mode selects the batch: 'needed' | 'unindexed' | 'all'
+       ├─ mode selects the batch: 'needed' | 'all'
        └─ for each entry, oldest first:
             hints = buildIndexHints(entries so far, entry)     ← roster, recurring phrases, stated mood
             processEntry(entry, config, signal, hints)
@@ -165,7 +166,7 @@ The streaming calls (chat, profile generation) are not retried; a rejected cap t
 
 ## Profile generation
 
-Orchestrated by `profileStore.generateProfile()` (`src/stores/profileStore.ts`). Before anything runs, the entry list is narrowed by the Profile page's **scope** setting (all entries, newest N, or last N months), and every step below sees that same list.
+Orchestrated by `profileStore.generateProfile()` (`src/stores/profileStore.ts`). Before anything runs, the entry list is narrowed by the Profile page's **scope** setting, called "Entries to include" there (all entries, newest N, or last N months), and every step below sees that same list.
 
 The profile is written from the records there are. Entries that need updating are left alone: the page says how many there are and links to Insights, where the writer can update them first.
 
@@ -173,7 +174,7 @@ The profile is written from the records there are. Entries that need updating ar
 2. **Corpus report** — `buildCorpusReport()` (`src/services/entryRecords.ts`) computes deterministic rollups from the records, never re-estimated: per month, the writer's mood mean/min/max, the indexer's mood, each state's mean over confident values, top emotions, domains, people with how the writer felt afterwards, coping with mean effect, sleep and substances, safety flags; plus a people roster with first/last-seen dates, recurring verbatim phrases with counts, the predictions made, and every safety flag with its date. Rendered as compact markdown. No call.
 3. **Summary profile** — `generateProfileFromEntries()` (lightweight): the corpus report plus **brief** records (summary, realisations, safety) for the recent window and one-line **digests** for older entries, fitted to the lightweight model's context window. Output validated by `ProfileResponseSchema`.
 4. **Full profile** — `generateFullProfile()` (main): the corpus report plus **standard** records (summary, people, quotes, focal chain, realisations, prediction, safety, observations) for the recent window (last 90 days or newest 60 entries) and digests for the rest, fitted to the main model's window; oldest records are omitted first and the prompt says how many. In **incremental** mode (the default setting) the selected prior profile is sent too and the model revises it with only the records it has not seen, and those of entries that were rewritten and updated since it saw them, which one line of the message names as replacing what it read before; a scope change forces a full write. The evidence rules in `src/services/prompts/fullProfile.ts` tell the analyst how to weigh each field: the writer's mood is primary, quotes are the only verbatim material, observations are leads to confirm by convergence, safety flags are never averaged away.
-5. **Persist** — the result becomes a new **version** (`id`, `createdAt`, `scope`, `basedOn`, `isRevision`). Every version is kept; the newest is selected automatically, and the selected version is what Context and Chat inject. See [`data-pipeline.md`](./data-pipeline.md#profile-generation) for storage.
+5. **Persist** — the result becomes a new **version** (`id`, `createdAt`, `scope`, `basedOn`, `isRevision`). Every version is kept; the newest is selected automatically, and the selected version is what the companion reads. See [`data-pipeline.md`](./data-pipeline.md#profile-generation) for storage.
 
 Each phase updates `phase` and `progress` for the UI, and `stopGenerating()` ends the run between or during requests without saving a profile. Turning on private mode calls it. A failed full-profile step keeps the prior full profile rather than dropping it.
 
@@ -181,7 +182,7 @@ Each phase updates `phase` and `progress` for the UI, and `stopGenerating()` end
 
 ## Insights
 
-`src/services/insightSeries.ts` turns the stored records into time series for the Insights page: mood points (writer-rated vs inferred) with bucket means, state means at confidence ≥ 0.5, emotion and domain counts with a top-N-plus-other rule, sleep and body events, a window summary and the safety rows. Buckets come from `src/utils/timeSeries.ts` (week → days, month → weeks, year and all-time → months). The charts involve no model; only the page's "Update insights" button does, and only when it is pressed. It counts the entries for which `needsInsight()` is true, over the whole journal, and a line under the period says how many of them are in the period on show. The page works offline and in private mode is hidden along with the other AI-derived surfaces.
+`src/services/insightSeries.ts` turns the stored records into time series for the Insights page: mood points (writer-rated vs inferred) with bucket means, state means at confidence ≥ 0.5, emotion and domain counts with a top-N-plus-other rule, sleep and body events, a window summary and the safety rows. Buckets come from `src/utils/timeSeries.ts` (week → days, month → weeks, year and all-time → months). The charts involve no model; only the page's "Update insights" button does, and only when it is pressed. It counts the entries for which `needsInsight()` is true, over the whole journal, and a line under the period says how many of them are in the period on show. The charts work offline. In private mode the page is hidden along with the other AI-derived surfaces.
 
 ---
 
@@ -205,17 +206,19 @@ New work is refused in the stores: `startReply`, `reindexEntry`, `processEntries
 `assembleContext()` (`src/services/contextAssembler.ts`) builds the system prompt and message history for chat sessions. It is a **pure function** with clean ordering:
 
 1. **Base system prompt** — the active therapy agent's system prompt (see [Therapy agent selection](#therapy-agent-selection)) plus today's date.
-2. **Psychological profile** — the selected version's full profile markdown (or its summary as a fallback), then its recurring themes.
-3. **Journal index** — a markdown table of indexed entries (title, date, mood, tags, summary), capped by the `journalIndexLimit` setting. The structured `insight` record is not injected into chat.
-4. **Focused entry context** — if the user navigated to chat from a specific entry, that entry's full content is injected, as it reads when the message is sent (see [`data-pipeline.md`](./data-pipeline.md#conversations-and-their-entries)).
-5. **Session summary** — if the session has a rolling summary and the message count is high, the summary is prepended as synthetic user/assistant messages.
-6. **Message history** — the session's messages, truncated from the oldest when the token budget is exceeded. A question that got no answer is followed by the writer's next one; `useChatSend` joins neighbours from the same side into one message, because some local models refuse two in a row.
+2. **The items chosen on "What nopy reads"**, in the writer's order. There are three kinds:
+   - the **profile**: the selected version's full markdown (or its summary as a fallback), then its recurring themes;
+   - **recent entries**: a markdown table of entries that have insights (title, date, mood, tags, summary), newest first, capped by the `journalIndexLimit` setting. The structured `insight` record is not part of it;
+   - **notes** the writer wrote for the companion: title and text, without their tags.
+3. **Focused entry context** — if the conversation is about an entry, that entry's full content is injected, as it reads when the message is sent (see [`data-pipeline.md`](./data-pipeline.md#conversations-and-their-entries)).
+4. **Session summary** — a session with a `summary` and more than 20 messages has it put in front as a synthetic user and assistant message. Nothing writes that summary at present.
+5. **Message history** — the session's messages, truncated from the oldest when the token budget is exceeded. A question that got no answer is followed by the writer's next one; `useChatSend` joins neighbours from the same side into one message, because some local models refuse two in a row.
 
 The function has explicit **token budgeting** — it estimates token usage and drops the oldest messages first when the history exceeds the budget. The token estimator is at `src/utils/tokenEstimator.ts`.
 
 **What is left out.** The items the writer chose on "What nopy reads" (`/context`) go in after the base prompt, in their order there. Room for them is the model's window less the longest reply (`maxOutputTokens`) and a share kept for the conversation (`conversationReserve()`). An item that would go past it is skipped, and the ones after it are still tried. The page's meter does not work this out for itself: `fitPrompt()` (`components/context/promptFit.ts`) asks `buildSystemPrompt()`, below.
 
-It is made of two parts: `buildSystemPrompt()` (1 to 4), which also reports which of the chosen items had room, and `fitMessages()` (5 and 6), which also reports how many of the oldest messages did not. Both are pure.
+It is made of two parts: `buildSystemPrompt()` (1 to 3), which also reports which of the chosen items had room, and `fitMessages()` (4 and 5), which also reports how many of the oldest messages did not. Both are pure.
 
 The strip under the companion's header, `ReadingStrip`, says what the next message will carry by calling the same two. `components/chat/companionPrompt.ts` gathers what they need: `currentSources()` when a message is sent, `useSources()` to follow every change on the page. To change what goes into a prompt, change it there or in `contextAssembler.ts`, never in one of the two callers. The copy of the entry comes from `currentEntryContext()` in `conversationLinks.ts` for both.
 
@@ -227,7 +230,7 @@ Tests: `src/__tests__/services/contextAssembler.test.ts` for the prompt, and `sr
 
 ## Therapy agent selection
 
-The live chat agent's therapeutic frame is user-selectable. The registry at `src/services/prompts/therapists/` maps a `TherapyType` key to a full `TherapyAgent` definition (label, description, `systemPrompt`). `ChatView.tsx` reads the current `therapyType` from the settings store, calls `getTherapyPrompt(therapyType)`, and passes the result as the base system prompt to `assembleContext()`.
+The live chat agent's therapeutic frame is user-selectable. The registry at `src/services/prompts/therapists/` maps a `TherapyType` key to a full `TherapyAgent` definition (label, description, `systemPrompt`). `promptFor()` in `src/components/chat/companionPrompt.ts` takes `therapyType` from the settings, calls `getTherapyPrompt(therapyType)`, and passes the result as the base system prompt to `assembleContext()`.
 
 ```
 src/services/prompts/therapists/

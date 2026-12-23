@@ -1,6 +1,6 @@
 # 13 Sidebar and launch
 
-**Status:** built, merged into `ui-uplift` on 23 December 2026, with `fix/journal-change` right after it. **Wave 3**, branch `feat/sidebar-and-launch`. Built after specs 10 and 11, which settle the pages it names.
+**Status:** built, merged into `ui-uplift` on 23 December 2026, with `fix/journal-change` right after it. **Wave 3**, branch `feat/sidebar-and-launch`. Built after specs 10 and 11, which settle the pages it names. Built as written. Added: nothing shows until a journal is open, and a finished profile raises a notice.
 
 ## Progress
 

@@ -1,6 +1,6 @@
 # 04 Page frame
 
-**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 1**, branch `feat/page-frame`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 1**, branch `feat/page-frame`. Built: two widths, tokens, the remembered fold and announced notices. Changed later: notices are in the sidebar while it is open (spec 13), and every page names a width (spec 14).
 
 ## Problem
 

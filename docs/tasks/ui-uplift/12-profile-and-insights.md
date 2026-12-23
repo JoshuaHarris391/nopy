@@ -1,6 +1,6 @@
 # 12 Profile and Insights
 
-**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 3**, branch `feat/profile-and-insights`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 3**, branch `feat/profile-and-insights`. Built as written. Added: the only profile can be deleted, and Revise reads rewritten entries. Left out: noting that an update was stopped, so a later visit can only say it ended early.
 
 ## Progress
 

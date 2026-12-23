@@ -6,7 +6,7 @@
  */
 import type { JournalEntry, MoodLabel, StateKey } from '../types/journal'
 import { STATE_KEYS, REPORT_STATE_CONFIDENCE, DomainSchema } from '../schemas/journal'
-import { hasStructuredIndex, isWriterRated, isStaleIndex } from './entryRecords'
+import { hasStructuredIndex, isWriterRated } from './entryRecords'
 import { computeWindowedStats } from './entryProcessor'
 import { moodLabelColors } from '../utils/mood'
 import { entryTitle } from '../utils/entryTitle'
@@ -240,10 +240,6 @@ export interface WindowSummary {
   reflectionDepth: 'Low' | 'Medium' | 'High' | null
   distribution: Array<{ label: MoodLabel; count: number; percentage: number; color: string }>
   structuredCount: number
-  /** Entries never indexed: fixed by Update Index on the Index page. */
-  unindexedCount: number
-  /** Indexed entries with an older or missing record: fixed by Re-index in Settings. */
-  staleCount: number
 }
 
 const LABEL_ORDER: MoodLabel[] = ['great', 'good', 'neutral', 'mixed', 'low']
@@ -267,8 +263,6 @@ export function windowSummary(entries: JournalEntry[], window: TimeWindow): Wind
     reflectionDepth: stats.reflectionDepth,
     distribution,
     structuredCount: inside.filter(hasStructuredIndex).length,
-    unindexedCount: inside.filter((e) => !e.indexed).length,
-    staleCount: inside.filter(isStaleIndex).length,
   }
 }
 

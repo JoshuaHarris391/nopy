@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { isMac } from '../../utils/platform'
 import { monthPath, type MonthRef } from '../../services/journalBooks'
 
 export interface Neighbour {
@@ -19,7 +20,7 @@ interface EntryNavProps {
   onNext: () => void
 }
 
-const MOD = typeof navigator !== 'undefined' && navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl+'
+const MOD = isMac() ? '⌘' : 'Ctrl+'
 
 /** ‹ Sep 2026 › : flip between diary pages from the editor header. */
 export function EntryNav({ prev, next, location, onPrev, onNext }: EntryNavProps) {

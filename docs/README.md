@@ -6,17 +6,19 @@ The top-level [README](../README.md) tells you what nopy is and how to run it. T
 
 | If you want to… | Read |
 |---|---|
-| Understand how entries, the index, profiles and chat move between memory, IndexedDB and disk | [`architecture/data-pipeline.md`](architecture/data-pipeline.md) |
-| Understand what the AI is asked, when, and what it is never shown | [`architecture/llm-pipeline.md`](architecture/llm-pipeline.md) |
+| Understand how entries, insights, profiles and conversations move between memory, IndexedDB and disk | [`architecture/data-pipeline.md`](architecture/data-pipeline.md) |
+| Understand what the AI is asked, and when | [`architecture/llm-pipeline.md`](architecture/llm-pipeline.md) |
 | Touch the markdown files or the Tauri filesystem calls | [`architecture/filesystem-layer.md`](architecture/filesystem-layer.md) |
 | Add or change a Zustand store | [`architecture/state-management.md`](architecture/state-management.md) |
 | Build UI with the existing primitives and hooks | [`architecture/components.md`](architecture/components.md) |
 | Run a local model instead of a hosted provider | [`architecture/local-llm-integration.md`](architecture/local-llm-integration.md) |
 | Understand the visual language | [`design/DESIGN.MD`](design/DESIGN.MD) |
 
-## Feature specs
+## Feature notes
 
-[`features/`](features/) holds proposals and specs for larger features (currently the Context Workspace). A spec describes intent; the architecture docs describe what shipped.
+[`features/`](features/) says why a larger feature exists and what was decided about it. How it works is in the architecture docs.
+
+- [What nopy reads](features/context-workspace.md): choosing what the companion is given
 
 ## Task notes
 

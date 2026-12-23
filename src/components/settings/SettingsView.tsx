@@ -35,7 +35,7 @@ export function SettingsView() {
             About
           </h3>
           <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)', lineHeight: 1.6 }}>
-            nopy — shelter for your inner world. An open-source, AI-assisted journaling app. Your journal stays on your device. If you connect a hosted AI provider, the text you talk about or index is sent to it.
+            nopy — shelter for your inner world. An open-source, AI-assisted journaling app. Your journal stays on your device. If you connect a hosted AI provider, it is sent what you tell the companion, what the companion reads, the entries you update insights from, and the insights a profile is written from.
           </p>
         </div>
       </PageBody>

@@ -395,7 +395,7 @@ describe('The entry\'s menu', () => {
      * Delete now sits in a menu, further from an accidental press, but it
      * still cannot be undone, so it still asks. Someone who says no goes on
      * writing from where they were. The file is only in the desktop app, so
-     * in a browser there is nothing to show in Finder.
+     * in a browser there is no file to show.
      *
      * Input: type; open the menu; Delete entry; Cancel. Then Delete entry and
      * Delete.
@@ -406,7 +406,7 @@ describe('The entry\'s menu', () => {
     body().focus()
     type('Typed just before thinking about it')
     openMenu()
-    expect(screen.queryByRole('button', { name: 'Show in Finder' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Show in/ })).toBeNull()
     press('Delete entry')
     press('Cancel')
     expect(document.activeElement).toBe(body())

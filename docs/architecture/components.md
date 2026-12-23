@@ -14,27 +14,33 @@ The UI building blocks: shared primitives, custom hooks, and component organizat
 
 ## UI primitives
 
-All shared presentational components live in `src/components/ui/`. These are small, stateless (or minimally stateful), and reusable across views.
+All shared presentational components live in `src/components/ui/`. They are reusable across views and keep little or no state of their own.
 
 | Component | File | Props | Purpose |
 |---|---|---|---|
-| `Button` | `Button.tsx` | `variant: 'primary' \| 'secondary' \| 'danger'`, `onClick`, `disabled`, `children` | Standard button with three visual variants |
-| `MoodDot` | `MoodDot.tsx` | `value: number` | Colored circle indicating mood level |
+| `Button` | `Button.tsx` | `variant?: 'primary' \| 'secondary' \| 'danger'`, `children`, `ref?`, and any `<button>` attribute | Standard button with three visual variants |
+| `MoodDot` | `MoodDot.tsx` | `mood: MoodScore \| null` | Coloured circle for a mood |
 | `ProgressBar` | `ProgressBar.tsx` | `current: number`, `total: number` | Horizontal progress indicator |
-| `EmptyState` | `EmptyState.tsx` | `title: string`, `description: string` | Centered message for empty views |
-| `MainHeader` | `MainHeader.tsx` | `width?: 'reading' \| 'wide'` (see [Page frame](#page-frame)), `title?`, `leading?` (replaces the title, e.g. a breadcrumb), `back?: { label, onBack }` (always show the arrow, run this), `hideBack?`, `children` (right-side actions) | Page-level header bar. Shows the back arrow itself on pages reached from inside content (see `navigationStore`) |
-| `PageBody` | `PageBody.tsx` | `width?`, `scrollRef?`, `onScroll?`, `style?` (the scroll area), `columnStyle?` (the column inside it), `children` | The scrolling part of a page, with its centred column |
-| `BackButton` | `BackButton.tsx` | `label: string`, `onClick`, `hanging?` (sit in the gutter) | Icon-only `ArrowLeft` labelled "Back to {label}"; rendered by `MainHeader` |
-| `Tag` | `Tag.tsx` | `label: string` | Inline tag chip |
+| `EmptyState` | `EmptyState.tsx` | `title: string`, `description: string`, `action?` | Centred message for empty views, with a button if there is something to do |
+| `MainHeader` | `MainHeader.tsx` | `width: 'reading' \| 'wide'` (see [Page frame](#page-frame)), `title?`, `leading?` (replaces the title, e.g. a breadcrumb), `back?: { label, onBack }` (always show the arrow, run this), `hideBack?`, `children` (right-side actions) | Page-level header bar. Shows the back arrow itself on pages reached from inside content (see `navigationStore`) |
+| `PageBody` | `PageBody.tsx` | `width`, `scrollRef?`, `onScroll?`, `style?` (the scroll area), `columnStyle?` (the column inside it), `children` | The scrolling part of a page, with its centred column |
+| `BackButton` | `BackButton.tsx` | `label: string`, `onClick` | Icon-only `ArrowLeft` labelled "Back to {label}"; rendered by `MainHeader` |
+| `Tag` | `Tag.tsx` | `children: string` | Tag chip. No page uses it at present |
 | `MoodBar` | `MoodBar.tsx` | `value: number \| null`, `onChange: (v: number \| null) => void` | Row of ten dots. Pressing the chosen one clears it (`null`). One Tab stop; arrow keys move focus without rating |
-| `ConfirmDialog` | `ConfirmDialog.tsx` | `open`, `title`, `body`, `confirmLabel`, `cancelLabel`, `danger`, `onConfirm`, `onCancel` | Accessible confirmation modal with focus trap (`utils/keepTabInside.ts`), rendered at `document.body` |
+| `ConfirmDialog` | `ConfirmDialog.tsx` | `open`, `title`, `body`, `confirmLabel?`, `cancelLabel?`, `danger?`, `onConfirm`, `onCancel` | Accessible confirmation modal with focus trap (`utils/keepTabInside.ts`), rendered at `document.body` |
 | `Popover` | `Popover.tsx` | `label`, `trigger: (button) => ReactNode`, `align?`, `clearOfWriting?`, `onOpenChange?`, `style?`, `children: (close) => ReactNode` | Small panel that opens from a button. See [Popover](#popover) |
-| `SettingsRow` | `SettingsRow.tsx` | `label`, `description?`, `children` | Label and description with the control on the right; below 800px the control goes under them |
+| `SettingsRow` | `SettingsRow.tsx` | `label`, `description?`, `descriptionFont?: 'ui' \| 'mono'`, `children` | Label and description with the control on the right; below 800px the control goes under them |
 | `SettingsSection` | `SettingsSection.tsx` | `id`, `title`, `children` | Section wrapper with heading for settings. `/settings#id` lands on it, and a line in the margin marks it while the heading has focus |
 | `NopyMark` | `NopyMark.tsx` | `size: number`, `style?` | The nopy mark, in the version that suits the theme |
 | `RunButton` | `RunButton.tsx` | `running`, `idleLabel`, `icon`, `sizes?`, `variant?`, `disabled?`, `onRun`, `onStop` | Button for work that takes a while. It reads "Stop" for as long as the work runs |
-| `CancellableActionButton` | `CancellableActionButton.tsx` | `state`, `result`, `error`, `idleLabel`, `icon`, `onRun`, `onAbort` | `RunButton` with its outcome beside it |
 | `SteadyLabel` | `SteadyLabel.tsx` | `children: string`, `sizes: string[]`, `icon?` | The changing words on a button, laid out so that the button keeps one width |
+| `DateTimePicker` | `DateTimePicker.tsx` | `value: string` (ISO), `onChange`, `onOpenChange?` | An entry's date and time, in a `Popover` with a calendar |
+| `HelpTooltip` | `HelpTooltip.tsx` | `children`, `maxWidth?`, `label?` | A question mark that explains a setting |
+| `IndexLimitInput` | `IndexLimitInput.tsx` | `value: number`, `onChange` | How many recent entries the companion reads, with "All". Shared by Settings and What nopy reads |
+| `MetricCard` | `MetricCard.tsx` | `label`, `value`, `trend?`, `testId?` | One number on Insights |
+| `ProfileSection` | `ProfileSection.tsx` | `title`, `children`, `aside?` | A titled section of the profile or of Insights |
+| `NotificationCard` | `NotificationCard.tsx` | `title`, `description?`, `progress?`, `accent?`, `onDismiss?`, `action?`, `inProgress?` | One notice, or one piece of running work |
+| `NewJournalDialog` | `NewJournalDialog.tsx` | `onCreate: (name) => void`, `onCancel` | Asks for the name of a new journal |
 
 When adding a new UI element that will appear in more than one view, create it here rather than inlining it.
 
@@ -67,10 +73,9 @@ const { onScroll } = useRememberedScroll(scrollRef, loaded)
 ```
 
 - `reading` is `--content-max` (720px), for prose, forms and charts. `wide` is `--content-wide` (1000px), for tables and cards. `--page-gutter` is the space at the sides.
-- **The title and the content share a left edge.** The styled scrollbar takes room from the body and not from the header. So a framed `PageBody` always keeps that room, even on a short page. It measures the room into `--scrollbar-room`, and the header leaves the same on its right.
+- **The title and the content share a left edge.** The styled scrollbar takes room from the body and not from the header. So `PageBody` always keeps that room, even on a short page. It measures the room into `--scrollbar-room`, and the header leaves the same on its right.
 - **The back arrow hangs in the gutter**, so it never moves the title. The title shortens with an ellipsis; buttons keep their size.
 - A page that needs its content to fill the height passes `style={{ display: 'flex', flexDirection: 'column' }}` and `columnStyle={{ flex: 1 }}`.
-- Without `width`, both keep the older layout: fixed 44px sides and no column. This is only for pages that have not moved over yet.
 
 **Notices** (`app/NoticeStack.tsx`) are results and errors. `Sidebar` renders the stack in one place at every width, and only its styles change:
 
@@ -78,7 +83,7 @@ const { onScroll } = useRememberedScroll(scrollRef, loaded)
 - With the sidebar folded, or under 768px, they are at the top right under the header. The stack then writes its height to `--notice-space`, and `MainHeader` leaves that much room beneath itself, so notices push the page down and never cover it. Every page needs a `MainHeader` for this to work.
 - Errors are announced at once (`role="alert"`), everything else when the screen reader is free (`role="status"`). The regions are never taken off the page, because putting one back announces everything in it again. This is why the sidebar keeps an empty box under 768px. Do not render the stack twice or move it when the layout changes.
 
-**Colours and sizes** are tokens in `src/index.css`. For text use `--sage-text`, `--bark-text`, `--coral-text` and `--green-text`; the plain Sage, Bark, Coral and Gentle Green are for lines and icons. `--on-accent` is text on Forest, and `--on-danger` is text on `--danger-fill`. `__tests__/design/contrast.test.ts` holds them all to 4.5:1.
+**Colours and sizes** are tokens in `src/index.css`. For text use `--forest-text`, `--sage-text`, `--bark-text`, `--coral-text` and `--green-text`; the plain Forest, Sage, Bark, Coral and Gentle Green are for lines and icons. `--on-accent` is text on Forest and on `--bark-fill`, and `--on-danger` is text on `--danger-fill`. `__tests__/design/contrast.test.ts` holds them all to 4.5:1, and `__tests__/design/styleScan.test.ts` fails on a font size typed as a number. [DESIGN.MD](../design/DESIGN.MD) says what each is for.
 
 ---
 
@@ -90,9 +95,13 @@ All custom hooks live in `src/hooks/`. Each hook encapsulates a single reusable 
 |---|---|---|---|---|
 | `useKeyboardShortcut` | `useKeyboardShortcut.ts` | `shortcut: 'mod+s' \| 'mod+enter' \| 'escape' \| 'mod+[' \| 'mod+]'`, `handler: () => void`, `enabled?: boolean` | `void` | Bind a keyboard shortcut with a ref-stable handler (no re-registration on handler change). When several components bind the same shortcut, only the one enabled last hears it, so Escape reaches the top dialog only. Pass `enabled` as false while mounted but closed |
 | `useAutosave` | `useAutosave.ts` | `save: ({ leaving }) => Promise<void>`, `{ delay?, maxWait? }` | `{ markDirty, markClean, saveNow, flush }` | Saves after a pause, at least every 3 seconds while typing, and when the page is hidden, closed or left |
-| `useAutoResizeTextarea` | `useAutoResizeTextarea.ts` | `ref: RefObject<HTMLTextAreaElement>`, `content: string`, `fontSize: number` | `{ resize: () => void }` | Auto-resize a textarea to fit its content |
-| `useAnthropicModels` | `useAnthropicModels.ts` | `apiKey: string` | `{ models, loading }` | Fetch available Claude models for the settings model picker |
-| `useCancellableTask` | `useCancellableTask.ts` | `resultTimeout?: number` | `{ state, progress, result, error, run, abort }` | State machine for async tasks with AbortSignal support |
+| `useAutoResizeTextarea` | `useAutoResizeTextarea.ts` | `ref: RefObject<HTMLTextAreaElement>`, `content: string`, `deps?: unknown[]`, `minHeight?: number` | `{ resize, glideNextResize }` | Auto-resize a textarea to fit its content. `glideNextResize(ms)` makes the next change smooth, for when another entry is swapped in |
+| `useAnthropicModels`, `useOpenaiModels`, `useVeniceModels` | `useProviderModels.ts` | `apiKey: string` | `{ models, loading, error }` | The provider's own list of models, for the pickers in Settings. Without a key nothing is asked |
+| `useLocalModels` | `useLocalModels.ts` | `baseUrl: string` | `{ models, loading, error, refresh }` | The models loaded in LM Studio or another local server, with their context length when LM Studio reports it. An empty address asks nothing |
+| `useMediaQuery` | `useMediaQuery.ts` | `query: string` | `boolean` | Follow a CSS media query |
+| `useJournalIndex` | `useJournalIndex.ts` | none | `JournalIndex` | The entries sorted and grouped by year and month (`services/journalBooks.ts`), worked out once per change |
+| `useEnsureEntriesLoaded` | `useEnsureEntriesLoaded.ts` | none | `boolean` | Load the entries from IndexedDB if nothing has yet |
+| `usePageSwipe` | `usePageSwipe.ts` | `ref`, `{ onCommit, onProgress?, onCancel?, threshold?, enabled?, locked? }` | `void` | Turn a page with a sideways trackpad swipe |
 | `useFold` | `useFold.ts` | `remembered: boolean`, `remember: (folded: boolean) => void` | `{ folded, setFolded, narrow }` | Fold a side panel: the writer's remembered choice in a wide window; folded at first below 1024px, where opening it is not remembered |
 | `useRememberedState` | `usePageMemory.ts` | `name: string`, `initial: T` | `[value, setValue]` | `useState` remembered per history entry, so history Back finds it and a fresh visit starts from `initial` |
 | `useRememberedScroll` | `usePageMemory.ts` | `ref: RefObject<HTMLElement>`, `ready?: boolean` | `{ onScroll }` | Restore a page's scroll container on Back (before paint, once `ready`); save on scroll and unmount |
@@ -115,19 +124,19 @@ View components are page-level components rendered by the router. Each lives in 
 
 | View | Directory | Key files |
 |---|---|---|
-| Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryPage.tsx`, `PagePreview.tsx`, `EntryNav.tsx`, `EntryMenu.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx` |
+| Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryPage.tsx`, `PagePreview.tsx`, `EntryNav.tsx`, `EntryMenu.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx`, `PageCarousel.tsx` (turning a page) |
 | Companion | `components/chat/` | `ChatView.tsx`, `useArrival.ts` (what is showing when the writer arrives), `useChatSend.ts`, `ReadingStrip.tsx` and `companionPrompt.ts` (what the next message carries), `CompanionSetup.tsx` (the page without a provider), `ChatMessage.tsx`, `ChatInput.tsx`, `ChatSessionPanel.tsx`, `ChatSessionList.tsx` |
-| Profile | `components/profile/` | `ProfileView.tsx`, `ProfileOverview.tsx` (the profile in short), `EmptyProfile.tsx` (what the page says before there is one), `NextProfile.tsx` (what the next one is written from), `ProfileHistoryPanel.tsx`, `LeafCatcherGame.tsx` |
+| Profile | `components/profile/` | `ProfileView.tsx`, `ProfileOverview.tsx` (the profile in short), `EmptyProfile.tsx` (what the page says before there is one), `NextProfile.tsx` (what the next one is written from), `ProfileProgress.tsx`, `ProfileHistoryPanel.tsx`, `LeafCatcherGame.tsx` (while one is written) |
 | Insights | `components/insights/` | `InsightsView.tsx`, `InsightsSections.tsx`, `InsightsUpdate.tsx` (the update button, its progress and what it left), `useInsightsUpdate.ts`, `charts/` |
 | What nopy reads (`/context`) | `components/context/` | `ContextView.tsx`, `ContextShelf.tsx` ("Reads"), `ContextGrid.tsx` ("Not read"), `ContextCard.tsx`, `ContextBudgetBar.tsx` (the meter), `promptFit.ts`, `ContextNoteEditor.tsx`, `ContextItemViewer.tsx` |
-| Settings | `components/settings/` | `SettingsView.tsx`, `sections/AppearanceSection.tsx`, `sections/ApiSection.tsx`, `sections/DataPrivacySection.tsx`, `sections/MaintenanceSection.tsx` ("Insights and profile"; `InsightsPausedSection.tsx` stands in for it in private mode) |
+| Settings | `components/settings/` | `SettingsView.tsx`, `sections/AppearanceSection.tsx`, `sections/PrivateModeSection.tsx`, `sections/TherapySection.tsx` ("Companion style"), `sections/ApiSection.tsx` ("Provider"), `sections/DataPrivacySection.tsx` ("Journal"), `sections/MaintenanceSection.tsx` ("Insights and profile"; `InsightsPausedSection.tsx` stands in for it in private mode) |
 | All entries (`/journal/list`) | `components/index/` | `IndexView.tsx`, `EntryRow.tsx`, `EntryInsightPanel.tsx` (the row's detail), `useOptionalColumns.ts` |
 | Sidebar | `components/sidebar/` | `Sidebar.tsx`, `BottomNav.tsx` (under 768px), `navItems.ts` (the pages of both), `useRunningWork.ts`, `RunningWorkList.tsx` |
 | Launch | `components/launcher/` | `Launch.tsx`, `JournalLauncher.tsx` |
 
 ### Sidebar
 
-`navItems.ts` holds the groups Write, Talk and Look back for the sidebar and the bottom bar, and `isCurrent()` decides which item a page belongs to: `/context` counts as Companion. Private mode leaves Write. All entries and What nopy reads are reached from the journal and the companion's page.
+`navItems.ts` holds the groups Write, Talk and Look back for the sidebar and the bottom bar, and `isCurrent()` decides which item a page belongs to: `/context` counts as Companion. Private mode leaves Write. Folding or unfolding the sidebar moves focus to the button that undoes it. All entries and What nopy reads are reached from the journal and the companion's page.
 
 **Running work is told once.** Insights, Profile and an entry's page each show their own work with Stop. `useRunningWork()` returns the work that the page being shown says nothing about. The open sidebar shows it as rows, the folded one as rings that lead to its page, and under 768px it is a card among the notices. It is not in a live region, because the writer started it. If one entry fails after its page was left, the hook raises a notice.
 
@@ -181,7 +190,7 @@ Under the choice of provider, Settings says "Runs on this computer" or "Sends te
 
 Replies, profiles and context cards are markdown. `renderMarkdown()` in `src/utils/renderMarkdown.ts` is the only place where nopy turns text into HTML, and every component that shows markdown calls it. Only markdown's own formatting comes out: HTML in the text is shown as the characters typed, web and mail addresses become links that open outside nopy, and pictures are shown as their description, never loaded. `src/__tests__/utils/renderMarkdown.test.ts` fails if a file parses markdown or writes HTML any other way.
 
-How links, lists and tables look is one set of rules in `src/index.css`, for `.chat-message-content`, `.profile-markdown` and `.context-markdown` together. A table wider than its column scrolls inside itself.
+How links, list marks and tables look is one set of rules in `src/index.css`, for `.chat-message-content`, `.profile-markdown` and `.context-markdown` together. A table wider than its column scrolls inside itself. Headings and quotes are set for each: for replies in `src/index.css`, for the other two in `ProfileView.tsx` and `ContextItemViewer.tsx`.
 
 The packaged app also has a content security policy, in `src-tauri/tauri.conf.json`. It allows scripts from the app only, and connections only to the addresses nopy uses. It does not apply under `npm run dev` or `npm run tauri dev`, so check a change against it:
 
@@ -195,7 +204,7 @@ The packaged app also has a content security policy, in `src-tauri/tauri.conf.js
 
 ### File size
 
-No component file should exceed ~300 lines. When a file grows past this:
+Aim for ~300 lines at most in a component file. A few are over it (`EntryEditor.tsx`, `JournalLauncher.tsx`, `ContextView.tsx`, `Sidebar.tsx`). When a file grows past this:
 
 1. **Extract hooks** — any `useEffect`/`useState` cluster that manages a distinct concern (autosave, keyboard shortcuts, resize, API calls) should become a hook in `src/hooks/`.
 2. **Extract sub-components** — any JSX block with its own state or conditional rendering should become a named component in the same directory.
@@ -210,7 +219,7 @@ Components read from stores via **selectors**, not full destructure:
 const entries = useJournalStore(s => s.entries)
 
 // Bad — re-renders on every store change
-const { entries, forceProgress, ... } = useJournalStore()
+const { entries, syncing, ... } = useJournalStore()
 ```
 
 Action references (functions returned by the store) are stable and don't cause re-renders, so they can be selected individually.

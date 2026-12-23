@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { Settings, ChevronsLeft, ChevronsRight, Lock } from 'lucide-react'
@@ -25,9 +25,19 @@ export function Sidebar() {
   const rememberedCollapsed = useSettingsStore((s) => s.sidebarCollapsed)
   const setSidebarCollapsed = useSettingsStore((s) => s.setSidebarCollapsed)
   const { folded: collapsed, setFolded } = useFold(rememberedCollapsed, setSidebarCollapsed)
-  const toggleSidebar = () => setFolded(!collapsed)
+  const toggleSidebar = () => {
+    togglePressed.current = true
+    setFolded(!collapsed)
+  }
   const privateMode = useSettingsStore((s) => s.privateMode)
   const { pathname } = useLocation()
+  // Folding swaps the footer, which would leave focus on nothing.
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const togglePressed = useRef(false)
+  useEffect(() => {
+    if (togglePressed.current) toggleRef.current?.focus()
+    togglePressed.current = false
+  }, [collapsed])
   const noSidebar = useMediaQuery(NO_SIDEBAR)
   const work = useRunningWork()
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -130,6 +140,7 @@ export function Sidebar() {
             )}
             <SettingsCogButton reducedMotion={reducedMotion} folded />
             <button
+              ref={toggleRef}
               onClick={toggleSidebar}
               aria-label="Expand sidebar"
               className="flex items-center justify-center cursor-pointer"
@@ -164,6 +175,7 @@ export function Sidebar() {
               <StatusLink reducedMotion={reducedMotion} />
             </div>
             <button
+              ref={toggleRef}
               onClick={toggleSidebar}
               aria-label="Collapse sidebar"
               className="flex items-center justify-center cursor-pointer"

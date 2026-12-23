@@ -1,6 +1,6 @@
 # 03 Honest status
 
-**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 1**, branch `feat/honest-status`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 1**, branch `feat/honest-status`. Built as written. Specs 11 and 13 later changed some of its words, and one entry's own update moved to its menu (spec 09).
 
 ## Problem
 

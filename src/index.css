@@ -52,16 +52,16 @@
   --concern-fill: rgba(196, 72, 60, 0.16);
   --concern-line: rgba(196, 72, 60, 0.5);
 
-  --font-display: 'p22-mackinac-pro', 'Lora', Georgia, serif;
-  --font-heading: 'p22-mackinac-pro', 'Lora', Georgia, serif;
+  --font-display: 'Lora', Georgia, serif;
+  --font-heading: 'Lora', Georgia, serif;
   --font-body: 'Source Serif 4', Charter, Georgia, serif;
   --font-ui: 'Source Sans 3', 'Nunito Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-  --font-agent: 'p22-mackinac-pro', 'Lora', Georgia, serif;
+  --font-agent: 'Lora', Georgia, serif;
 
   --sidebar-width: 221px;
   --bottom-bar: 56px;
-  --font-title: 'freight-text-pro', 'Lora', Georgia, serif;
+  --font-title: 'Lora', Georgia, serif;
 
   /* The page frame (MainHeader and PageBody): reading and wide columns. */
   --content-max: 720px;
@@ -84,8 +84,6 @@
   /* Cards, panels and dialogs are cut; things a person presses are rounded. */
   --radius-surface: 0px;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
   --transition-gentle: 280ms ease-out;
   --transition-fast: 150ms ease-out;
   --transition-slow: 450ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -188,12 +186,6 @@ body::before {
   background-size: 256px;
 }
 
-/* OpenType features for Mackinac Pro */
-[data-mackinac] {
-  font-feature-settings: "liga" 1, "kern" 1, "onum" 1;
-  text-rendering: optimizeLegibility;
-}
-
 /* ── Animations ── */
 @keyframes appIn {
   from { opacity: 0; }
@@ -226,12 +218,9 @@ body::before {
 .page-header {
   flex-shrink: 0;
   height: 64px;
-  padding: 0 44px;
   border-bottom: 1px solid var(--stone);
   background: var(--parchment);
-}
-/* The body's scrollbar takes room on the right, so the header gives up the same. */
-.page-header--framed {
+  /* The body's scrollbar takes room on the right, so the header gives up the same. */
   padding: 0 calc(var(--page-gutter) + var(--scrollbar-room)) 0 var(--page-gutter);
 }
 .page-header-column {
@@ -262,30 +251,25 @@ body::before {
 .page-body {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  padding: 36px 44px;
-}
-/* Always a scrollbar's worth of room, so the column stays put when a page grows. */
-.page-body--framed {
+  /* Always a scrollbar's worth of room, so the column stays put when a page grows. */
   overflow-y: scroll;
   padding: 36px var(--page-gutter);
 }
-/* The header's back arrow: a larger tap target on touch, glyph still on the 44px column. */
-@media (pointer: coarse) {
-  .nopy-back { width: 40px !important; height: 40px !important; margin-left: -12px !important; }
-}
-/* In a framed header the arrow hangs in the gutter, clear of the title. */
-.nopy-back--hanging {
+/* The header's back arrow hangs in the gutter, clear of the title. */
+.nopy-back {
   position: absolute;
   right: calc(100% + 2px);
-  margin: 0 !important;
+}
+/* A larger tap target on touch. */
+@media (pointer: coarse) {
+  .nopy-back { width: 40px !important; height: 40px !important; }
 }
 
 @media (max-width: 639px) {
   :root { --page-gutter: 20px; }
   /* A 20px gutter only has room for the glyph, so the rest of the button's
      target lies, without a background, over the start of the title. */
-  .nopy-back--hanging {
+  .nopy-back {
     left: -19px;
     right: auto;
     justify-content: flex-start;
@@ -387,20 +371,6 @@ body::before {
   background: var(--sage);
 }
 
-/* ── Cancellable Button ── */
-.btn-cancellable {
-  display: inline-grid !important;
-}
-.btn-cancellable > * {
-  grid-area: 1 / 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.btn-cancellable:active {
-  transform: scale(0.95);
-}
-
 /* ── Text from markdown: replies, profiles and context cards ── */
 .chat-message-content p {
   margin-bottom: 0.85em;
@@ -412,6 +382,26 @@ body::before {
   margin-bottom: 0.85em;
   padding-left: 24px;
 }
+.chat-message-content :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-heading);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  margin: 1.2em 0 0.5em;
+}
+.chat-message-content :is(h1, h2) { font-size: var(--text-title); }
+.chat-message-content blockquote {
+  margin: 0 0 0.85em;
+  padding: 8px 16px;
+  border-left: 3px solid var(--amber);
+  background: var(--warm-cream);
+  border-radius: var(--radius-surface);
+  color: var(--bark-text);
+  font-style: italic;
+}
+.chat-message-content :is(h1, h2, h3, h4, h5, h6, blockquote):first-child { margin-top: 0; }
+.chat-message-content blockquote:last-child { margin-bottom: 0; }
 :is(.chat-message-content, .profile-markdown, .context-markdown) {
   overflow-wrap: break-word; /* a long address must not widen the page */
 }

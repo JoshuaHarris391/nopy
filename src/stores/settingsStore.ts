@@ -12,9 +12,7 @@ interface SettingsState extends UserSettings {
   setPreferredModel: (model: string) => void
   setAnthropicLightweightModel: (model: string) => void
   completeOnboarding: () => void
-  toggleSidebar: () => void
   setSidebarCollapsed: (collapsed: boolean) => void
-  toggleSessionPanel: () => void
   setSessionPanelCollapsed: (collapsed: boolean) => void
   setShowTokenUsage: (value: boolean) => void
   setPrivateMode: (value: boolean) => void
@@ -85,9 +83,7 @@ export const useSettingsStore = create<SettingsState>()(
       setJournalIndexLimit: (count) => set({ journalIndexLimit: count }),
       setModelContextWindowOverride: (tokens) => set({ modelContextWindowOverride: tokens }),
       completeOnboarding: () => set({ onboardingComplete: true }),
-      toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
-      toggleSessionPanel: () => set((state) => ({ sessionPanelCollapsed: !state.sessionPanelCollapsed })),
       setSessionPanelCollapsed: (collapsed) => set({ sessionPanelCollapsed: collapsed }),
       setShowTokenUsage: (value) => set({ showTokenUsage: value }),
       setPrivateMode: (value) => set({ privateMode: value }),
