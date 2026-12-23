@@ -220,11 +220,11 @@ The function has explicit **token budgeting** — it estimates token usage and d
 
 It is made of two parts: `buildSystemPrompt()` (1 to 3), which also reports which of the chosen items had room, and `fitMessages()` (4 and 5), which also reports how many of the oldest messages did not. Both are pure.
 
-The strip under the companion's header, `ReadingStrip`, says what the next message will carry by calling the same two. `components/chat/companionPrompt.ts` gathers what they need: `currentSources()` when a message is sent, `useSources()` to follow every change on the page. To change what goes into a prompt, change it there or in `contextAssembler.ts`, never in one of the two callers. The copy of the entry comes from `currentEntryContext()` in `conversationLinks.ts` for both.
+The line under the message box and the panel it opens, both in `ReadingLine`, say what the next message will carry by calling the same two. `readingWords.ts` only puts the answer into words. Of the recent entries the line says "summaries of 30 entries", because entries without insights are passed over and no entry's own text is sent. `components/chat/companionPrompt.ts` gathers what they need: `currentSources()` when a message is sent, `useSources()` to follow every change on the page. To change what goes into a prompt, change it there or in `contextAssembler.ts`, never in one of the two callers. The copy of the entry comes from `currentEntryContext()` in `conversationLinks.ts` for both.
 
 Anthropic and Venice reuse a prompt they have just seen and charge less for it, so any change to the text or its order costs the writer money.
 
-Tests: `src/__tests__/services/contextAssembler.test.ts` for the prompt, and `src/__tests__/integration/companion.test.tsx`, which compares the strip with the request that is sent.
+Tests: `src/__tests__/services/contextAssembler.test.ts` for the prompt, and `src/__tests__/integration/companion.test.tsx`, which compares the panel's names with the request that is sent.
 
 ---
 

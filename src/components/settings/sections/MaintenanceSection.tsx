@@ -10,7 +10,7 @@ import { useSettingsStore, selectLlmConfig } from '../../../stores/settingsStore
 import { useJournalStore } from '../../../stores/journalStore'
 import { useIndexingStore } from '../../../stores/indexingStore'
 import { isLlmConfigured, type LlmConfig } from '../../../services/llm'
-import { textDestination } from './api/textDestination'
+import { textDestination } from '../../../services/textDestination'
 import { selectStyle } from './styles'
 
 /** The name a rebuild is recorded under in the indexing store. */

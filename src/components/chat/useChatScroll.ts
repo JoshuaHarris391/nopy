@@ -83,7 +83,7 @@ export function useChatScroll(session: ChatSession | null) {
     }
   }, [])
 
-  // The message box and the strip grow and take room from the messages, and a
+  // The message box and the line under it grow and take room from the messages, and a
   // name that arrives can be longer than the line kept for it. Someone reading
   // the end should still see the end, and someone reading further up the same
   // words. (WebKit does not see to that itself, so `overflow-anchor` is off.)

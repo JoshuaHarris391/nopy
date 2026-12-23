@@ -74,7 +74,7 @@ describe('The pages in the sidebar', () => {
 
   it('leads to What nopy reads when no conversation is open, with a provider and without', async () => {
     /**
-     * The strip above an open conversation links to What nopy reads. Without a
+     * The line under the message box of an open conversation leads to What nopy reads. Without a
      * conversation there is no strip, so the page itself has to offer the way.
      *
      * Input: the companion's page without conversations; first with no

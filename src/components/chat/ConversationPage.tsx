@@ -11,7 +11,7 @@ import { ChatMessageList } from './ChatMessageList'
 import { SetupLine } from './CompanionSetup'
 import { ConversationHead } from './ConversationHead'
 import { ConversationMenu } from './ConversationMenu'
-import { ReadingStrip } from './ReadingStrip'
+import { ReadingLine } from './ReadingLine'
 import { WayBack } from './WayBack'
 import type { useChatScroll } from './useChatScroll'
 
@@ -88,9 +88,6 @@ export function ConversationPage({ session, ready, llmConfig, localModels, scrol
       {/* Room for the notices that NoticeStack shows here, as under a MainHeader. */}
       <div aria-hidden className="notice-space" />
 
-      {/* What the companion reads. */}
-      {session && ready && <ReadingStrip session={session} draft={draft} llmConfig={llmConfig} localModels={localModels} />}
-
       <div ref={wordsRef} className="conversation-words">
         <div ref={scrollContainerRef} onScroll={onScroll} className="conversation-scroll">
           {session && (
@@ -121,6 +118,7 @@ export function ConversationPage({ session, ready, llmConfig, localModels, scrol
                 disabled={session.messages.some((m) => m.streaming)}
               />
             ) : <SetupLine />}
+            {ready && <ReadingLine session={session} draft={draft} llmConfig={llmConfig} localModels={localModels} />}
           </div>
         </div>
       )}

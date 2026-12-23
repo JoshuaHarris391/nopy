@@ -125,7 +125,7 @@ View components are page-level components rendered by the router. Each lives in 
 | View | Directory | Key files |
 |---|---|---|
 | Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryPage.tsx`, `PagePreview.tsx`, `EntryNav.tsx`, `EntryMenu.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx`, `PageCarousel.tsx` (turning a page) |
-| Companion | `components/chat/` | `ChatView.tsx` (both addresses), `CompanionPage.tsx` (where the writer left off, and past conversations), `ConversationPage.tsx` (one conversation), `ConversationHead.tsx` (its name and what it is about), `WayBack.tsx`, `ChatMessageList.tsx`, `whereLeftOff.ts` (the words on its card), `ConversationMenu.tsx`, `RenameField.tsx`, `useShownRow.ts`, `useOpenConversation.ts` (the conversation at the address), `useArrival.ts` (from an entry to its conversation), `useChatSend.ts`, `ReadingStrip.tsx` and `companionPrompt.ts` (what the next message carries), `CompanionSetup.tsx` (without a provider), `ChatMessage.tsx`, `ChatInput.tsx` |
+| Companion | `components/chat/` | `ChatView.tsx` (both addresses), `CompanionPage.tsx` (where the writer left off, and past conversations), `ConversationPage.tsx` (one conversation), `ConversationHead.tsx` (its name and what it is about), `WayBack.tsx`, `ChatMessageList.tsx`, `whereLeftOff.ts` (the words on its card), `ConversationMenu.tsx`, `RenameField.tsx`, `useShownRow.ts`, `useOpenConversation.ts` (the conversation at the address), `useArrival.ts` (from an entry to its conversation), `useChatSend.ts`, `ReadingLine.tsx`, `readingWords.ts` and `companionPrompt.ts` (what the next message carries), `CompanionSetup.tsx` (without a provider), `ChatMessage.tsx`, `ChatInput.tsx` |
 | Profile | `components/profile/` | `ProfileView.tsx`, `ProfileOverview.tsx` (the profile in short), `EmptyProfile.tsx` (what the page says before there is one), `NextProfile.tsx` (what the next one is written from), `ProfileProgress.tsx`, `ProfileHistoryPanel.tsx`, `LeafCatcherGame.tsx` (while one is written) |
 | Insights | `components/insights/` | `InsightsView.tsx`, `InsightsSections.tsx`, `InsightsUpdate.tsx` (the update button, its progress and what it left), `useInsightsUpdate.ts`, `charts/` |
 | What nopy reads (`/context`) | `components/context/` | `ContextView.tsx`, `ContextShelf.tsx` ("Reads"), `ContextGrid.tsx` ("Not read"), `ContextCard.tsx`, `ContextBudgetBar.tsx` (the meter), `promptFit.ts`, `ContextNoteEditor.tsx`, `ContextItemViewer.tsx` |
@@ -198,7 +198,7 @@ While someone writes at the end of an entry, the page scrolls only when the last
 
 ### Where text goes
 
-Under the choice of provider, Settings says "Runs on this computer" or "Sends text to OpenAI". `textDestination()` (`components/settings/sections/api/textDestination.ts`) decides which. For the local provider it reads the typed address the way `localServer.ts` does before sending, so a server on another machine is named instead of being called local. Use it wherever a page says who will receive text.
+Under the choice of provider, Settings says "Runs on this computer" or "Sends text to OpenAI". The line under a conversation's message box says "Stays on this computer" or "Sent to OpenAI". `textDestination()` (`services/textDestination.ts`) decides which for both. For the local provider it reads the typed address the way `localServer.ts` does before sending, so a server on another machine is named instead of being called local. Use it wherever a page says who will receive text.
 
 ---
 

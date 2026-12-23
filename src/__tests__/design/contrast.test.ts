@@ -47,6 +47,8 @@ const PAIRS: [text: string, backgrounds: string[]][] = [
   ...['ink', 'manuscript', 'forest-text', 'sage-text', 'bark-text', 'coral-text', 'green-text'].map(
     (text): [string, string[]] => [text, ['parchment', 'warm-cream']],
   ),
+  // Beside the message box, what there is no room for is said without a marker's fill.
+  ['monitor-text', ['parchment']],
   ['on-accent', ['forest', 'bark-fill']],
   ['on-danger', ['danger-fill']],
 ]
