@@ -59,7 +59,7 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
           if (accent) accent.style.background = 'transparent'
         }}
       >
-        {/* Left accent bar */}
+        {/* Left accent bar. The card cuts its corners. */}
         <div
           data-accent
           className="absolute left-0 top-0 bottom-0"
@@ -67,7 +67,6 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
             width: 3,
             background: 'transparent',
             transition: 'background var(--transition-gentle)',
-            borderRadius: '0 2px 2px 0',
           }}
         />
 
