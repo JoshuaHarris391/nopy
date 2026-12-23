@@ -1,12 +1,49 @@
 # 13 Sidebar and launch
 
-**Status:** planned. **Wave 3**, branch `feat/sidebar-and-launch`.
+**Status:** planned. **Wave 3**, branch `feat/sidebar-and-launch`. Built after specs 10 and 11, which settle the pages it names.
+
+## Progress
+
+| Step | Done | Commit |
+|---|---|---|
+| 1. Every journal that is opened is remembered | [ ] | |
+| 2. Launch: straight into the only journal | [ ] | |
+| 3. Sidebar groups, names and bottom bar | [ ] | |
+| 4. Running work and notices in the sidebar | [ ] | |
+| 5. Words | [ ] | |
+| Docs updated | [ ] | |
+| "Done when" checked line by line | [ ] | |
+| Hand-over written | [ ] | |
+
+## Read first
+
+- [04-page-frame.md](04-page-frame.md): why a notice pushes the page down, and `useFold`.
+- [06-insight-freshness.md](06-insight-freshness.md) and the hand-over in [12-profile-and-insights.md](12-profile-and-insights.md): what runs, how it is stopped, and `ending`.
+- `app/NoticeStack.tsx` with `integration/notices.test.tsx`: how notices are announced.
+- `components/launcher/JournalLauncher.tsx`: the order it opens a journal in. Permission for the folder comes first, then whether it exists, then the switch, then remembering it.
+- `services/journalSwitch.ts`: it clears everything from the old journal before it loads the new one.
+- `stores/indexingStore.ts`: `run` with `job`, and `entryRun` for one entry.
 
 ## Problem
 
 The sidebar lists six pages in an order that suits the code: Chat, Context, Profile, Insights and Index all under "Understand". People write, then talk, then look back. And nopy asks which journal to open every time, even when there is only one.
 
+Notices push the page down while someone is writing. The ones for running work repeat what Insights and Profile already say, in technical words ("Step 2/4 — Computing metrics...").
+
+There is also a trap for the launch. "Change folder…" and "Create…" in Settings switch the journal but do not add it to `recentJournals`. Someone who changed journal there has one recent journal, and it is the wrong one.
+
 ## Behaviour
+
+**Remembering journals**
+- Every way of opening a journal adds it to `recentJournals`: the launcher, and both buttons in Settings. It is added once the switch has worked.
+
+**Launch**
+- nopy opens a journal without asking when there is exactly one recent journal, it is the one in `journalPath`, and its folder is there. If those two disagree, the launcher asks.
+- It shows the nopy mark on paper while it loads, for as long as it takes and no longer. After about three seconds it adds "Still opening [name]…". Screen readers hear that a journal is opening.
+- With none, or two or more, the launcher shows as today.
+- If the folder is missing or cannot be opened, the launcher shows with the reason, and nothing has been cleared or changed for a folder that is missing.
+- Opening this way loads from disk exactly as choosing it does, and happens once. React runs effects twice in development.
+- Changing journal stays in Settings, under Journal. The web version has no launcher and does not change.
 
 **Sidebar**
 
@@ -17,41 +54,74 @@ The sidebar lists six pages in an order that suits the code: Chat, Context, Prof
 | Look back | Insights, Profile |
 
 - Companion opens `/chat` and is also active on `/context`. Journal is active on every `/journal` page.
-- The All entries page is reached from Journal, and What nopy reads from Companion. Neither is in the sidebar.
+- The All entries page is reached from Journal, and What nopy reads from the companion's page. Neither is in the sidebar. Check that both links exist before removing these.
 - Private mode leaves Write and the status line.
-- With the sidebar folded, each icon has a tooltip and a name.
+- With the sidebar folded, each icon has a tooltip and a name. Today the pages have neither.
 - `labelForPath` gives the new names, so "Back to…" reads correctly.
-- The window title, if any page sets one, matches.
 
-**Work in the background**
-- Updating insights and writing a profile show in the sidebar above the status line: what is running, how far, and Stop. Folded, it is a small ring with the same words in its tooltip.
-- Notices show there too while the sidebar is open: results and errors stack above the status line, in the sidebar's width. Nothing on the page is covered, and nothing moves. Since spec 04 a notice pushes the page down, which would shift the text under someone who is writing.
-- With the sidebar folded, or on the web under 768px, notices stay where spec 04 put them, at the top right. Running work is the ring when folded and a notice under 768px.
-- They are announced to screen readers once, wherever they show.
+**Running work**
+- It is told once. Insights reports its own update, Profile its own writing, and an entry the update of that entry, each with Stop. On that page the sidebar says nothing about it. Everywhere else the sidebar does, Settings included, because the section there can be scrolled out of sight.
+- In the sidebar, above the status line: what is running, how far, and Stop. "Updating insights, 12 of 50." "Writing your profile." Both can show at once.
+- Folded, it is a small ring that fills, with the same words in its tooltip and name. Pressing it opens the page that shows the work.
+- Under 768px it is a notice at the top right, by the same rule.
+- Stop works from there as it does on the page. Private mode still stops everything.
+- Starting is not announced, since the writer pressed the button. Results and errors are.
+
+**Notices**
+- Results and errors show in the sidebar while it is open, above running work, in the sidebar's width. Nothing on the page is covered, and nothing on it moves.
+- At most about a third of the window's height; more than that scrolls inside. The pages in the sidebar and the status line stay reachable at 800 × 600 with three notices up.
+- With the sidebar folded, or under 768px, they stay where spec 04 put them, at the top right.
+- Folding or unfolding while a notice is up moves it. It is not announced again, and its time does not start again.
+- Errors come first, and stay in `role="alert"`. Everything is announced once, wherever it shows.
 
 **Bottom bar** (web, under 768px)
-- Journal, Companion, Insights, Profile, Settings.
-- Pages end above the bar, so it never covers the editor's footer or the message box.
+- Journal, Companion, Insights, Profile, Settings. In private mode, Journal and Settings.
+- Pages end above the bar, so it never covers the editor's foot or the message box. Today it covers both.
 
-**Launch**
-- With exactly one recent journal, and its folder there, nopy opens it. The page shows the nopy mark on paper while it loads, for as long as it takes and no longer.
-- With none, or two or more, the launcher shows as today.
-- If the folder is missing or cannot be opened, the launcher shows with the reason.
-- Opening this way loads from disk exactly as choosing it does.
-- Changing journal stays in Settings, under Journal.
+**Words**
+- "Indexing complete", "Indexing failed", "Indexing stopped" and "3 entries not indexed" speak of insights instead: "Insights updated", "Insights could not be updated", "Insights stopped", "3 entries could not be read". The same goes for the messages under them and for `describeIndexRun`.
+- The profile's steps are plain and unnumbered: "Reading your entries", "Finding what recurs", "Writing the full profile", "Saving". No model names.
+- On screen, "Used for entry indexing" becomes "Used for insights", "pauses indexing" becomes "pauses insights", and the "not indexed" mark becomes "not included".
+
+## Settled
+
+- Group names, and opening the only journal: the owner, 23 December.
+- Updating insights is always started by the writer. Nothing here may start one.
+- Names in code, store fields and the journal's files keep the words they have.
+- `profileStore` keeps the run on screen for two seconds after it ends (`ending`). Do not show Stop in that time.
+- A save that failed stays up until it is dismissed or the save works (`services/pendingSaves.ts`). It must stay visible wherever notices show.
+- The journal must never be cleared because the wrong folder was opened or a folder could not be reached.
+
+## Out of scope
+
+What the launcher looks like, a switcher for journals in the sidebar, a badge for replies that arrived, system notifications, and tags on the month cards.
 
 ## Files
 
-Owns `app/NoticeStack.tsx`, `components/ui/NotificationCard.tsx`, `components/sidebar/*`, `components/launcher/*`, `app/*`, `services/routeLabels.ts` apart from spec 08's two labels, and `services/journalSwitch.ts`.
+Owns `app/*`, `components/sidebar/*`, `components/launcher/*`, `components/ui/NotificationCard.tsx`, `services/routeLabels.ts`, `services/journalSwitch.ts`, `sections/DataPrivacySection.tsx`, and the notice rules in `index.css`. For words only: `stores/indexingStore.ts`, `stores/profileStore.ts`, `index/InsightMarkers.tsx`, and the model descriptions in Settings.
+
+`App.tsx` is not in the list. If the launch needs it, say why in the hand-over.
+
+Docs: `docs/architecture/components.md`, and wherever `docs/` describes the launcher, the sidebar or the notices.
 
 ## Tests
 
+- **Failing first, on its own commit:** open journal A, change to B in Settings, start again. B is in the list of recent journals, and A does not open by itself.
 - Start with one recent journal: its entries are showing and no launcher appeared.
-- Start with two: the launcher asks. Start with one whose folder is gone: the launcher explains.
+- Start with two: the launcher asks. Start with one whose folder is gone: the launcher explains, and what nopy had stored is untouched.
 - On `/context`, Companion is the active item.
 - In private mode, Journal is the only page listed.
-- Start an update, move to another page: the sidebar shows it running, and Stop stops it.
+- Start an update on Insights and move to the journal: the sidebar shows it running, and Stop stops it. Back on Insights, only the page shows it.
+- An error raised while the sidebar is open shows there once, in an alert, and is still there once after folding.
+
+Existing tests of names may change the name they look for and nothing else. List each in the hand-over.
 
 ## Done when
 
-One action, New Entry, separates launch from the first word for someone with one journal.
+- One action, New Entry, separates launch from the first word for someone with one journal.
+- With the sidebar open, nothing nopy has to say moves the text under someone who is writing. Measure it: the caret's position before and after an error, a result, and running work.
+- No text on screen says "index", "indexed" or "indexing", apart from the sentence about privacy under About, which is not to change here.
+
+## Hand-over
+
+Filled in by the builder: choices made, checks run, what was not tried, and anything found outside this spec.

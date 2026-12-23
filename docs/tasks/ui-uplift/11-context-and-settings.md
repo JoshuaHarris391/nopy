@@ -1,6 +1,6 @@
 # 11 What nopy reads, and Settings
 
-**Status:** planned. **Wave 3**, branch `feat/context-and-settings`. Built after spec 12 (merged): this one takes the update button out of Settings, and Insights has it now.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 3**, branch `feat/context-and-settings`. Built after spec 12 (merged): this one takes the update button out of Settings, and Insights has it now.
 
 ## Progress
 
