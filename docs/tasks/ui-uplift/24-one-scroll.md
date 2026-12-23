@@ -1,15 +1,15 @@
 # 24 One scroll for a reply
 
-**Status:** building. **Wave 9**, branch `feat/one-scroll`.
+**Status:** built, not merged. **Wave 9**, branch `feat/one-scroll`.
 
 ## Progress
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. One scroll instead of following every line | [ ] | |
-| 2. Room under a reply, and what comes after it | [ ] | |
-| Docs updated | [ ] | |
-| Hand-over written | [ ] | |
+| 1. One scroll instead of following every line | [x] | 5538d83 |
+| 2. Room under a reply, and what comes after it | [x] | d28c162 |
+| Docs updated | [x] | d28c162 |
+| Hand-over written | [x] | this one |
 
 ## Why
 
@@ -95,3 +95,67 @@ jsdom has no layout, so the real proof is a browser. In WebKit and Chromium, at 
 A long reply can be read from its first line while it is still being written, and nothing moves under the reader's eyes.
 
 ## Hand-over
+
+### For the owner to decide
+
+- **In a longer conversation the scroll comes at the second line of the reply.** After sending, the page goes to the end, as before, so the dots stand just above the message box and there is room for one line. The scroll then starts about a second after the first word. It is early, but nobody has read much by then. To get it later, or not at all for a short reply, the sent message would have to go higher on the page.
+- Other numbers to try are in `src/config/replyScroll.ts`: 1100 ms, the easing, and 48px from the top.
+
+### How it is built
+
+- `conversationScroll.ts` is new. `ConversationScroll` decides where the page is and knows nothing of React. `useChatScroll` only ties it to the open conversation. "Where a conversation is scrolled to" in `docs/architecture/components.md` explains it.
+- The room is an empty element beside the words (`.conversation-scroll::after`), a view high, from the position the page has to reach. Nothing in the page moves when it comes or goes.
+- The travelling is counted back from where it ends, and that is measured again in each frame. So a name that arrives above during the scroll moves the page along with the words.
+- `snapToBottom` is gone from `useChatSend`. The page notices a new reply itself, before the first drawing with it. One frame later would be too late to prevent a jump.
+
+### Choices made where the spec was silent
+
+- "Under the fade" is the bottom of the line, including the space around its letters.
+- The first line lands 48px from the top, 4px below the fade. The last 18px of the message before it can be seen, faded.
+- The room comes only when the scroll starts. Until then the page cannot be scrolled further than its words.
+- After the scroll the page can be scrolled no further than where it lies, unless the reply is longer.
+- "Try again": the dots come where the failed reply began, and nothing moves if they are in view there. The question above them may be out of view then. Going to the end would have moved the page for no reason.
+- At 800 x 600 the next message often does not fit under a reply of a few lines. Then the page goes to the end at once, as the spec says.
+- When the window gets another width, somebody who is halfway a message stays as far into that message, by proportion. That is the same words within about a line, and exactly the same place when the window is as wide as before. Before this, nothing was kept when the width changed.
+- Pressing the scrollbar already stops the scroll, and so do the keys that scroll, except in the message box.
+
+### Tests
+
+- `useChatScroll.test.ts` is rewritten. "Reaches the end of it, and then rests" described following every line, which the owner changed. "Then rests" is now part of the test of the one move. "Without gliding when motion is turned off" now expects the first line at the top instead of the end. Seven tests in all.
+- `conversationNames.test.tsx` no longer passes `snapToBottom`. No expectation changed.
+- `replies.test.tsx`, `companion.test.tsx`, `quietRoom.test.tsx`, `chatStreamRender.test.tsx` and the safety tests pass as they were.
+
+### Checks
+
+- Whole suite in two halves: 741 passed in 99 files (392 and 349). Type check, lint and build: no problems.
+- Every frame recorded in WebKit and Chromium at 1200 x 800 and 800 x 600, with a pretend provider that sends uneven bursts. "Run" is one stretch of movement. All went down only and took 1.0 to 1.1 seconds from the first to the last whole pixel. The biggest step is without the frames in which a picture was taken.
+
+| Case | 1200 x 800 | 800 x 600 |
+|---|---|---|
+| A reply that fits (1200) or does not (800) | no movement | 1 run, 256px, step 11px |
+| A few paragraphs in a long conversation | 1 run, 456px, first line at 47.8 | 1 run, 256px, first line at 47.8 |
+| 673 words | 1 run, 456px, step 18px, then still for 45 s | 1 run, 256px, step 11px, then still |
+| The next message is sent | no movement | 112px down at once, to the end |
+| The reply to it | 1 run, 367px, first line at 48.1 | 1 run, 255px, first line at 48.1 |
+| The wheel halfway | stops, stays where the wheel left it | the same |
+| Scrolled up before | no movement | no movement |
+| Window smaller and back | no movement | first line at 48.1, then 47.8 |
+| Leaving and coming back, reply no longer fits | (it still fitted) | opens with it at 47.8, no movement |
+| Leaving and coming back, reply still fits | 1 run of 104px or 425px, first line at 47.8 | 1 run, 225px, first line at 47.8 |
+| Fails halfway, or all at once | 1 run, 456px, first line at 47.8 | 1 run, 256px, first line at 47.8 |
+| "Try again", and its reply | no movement | no movement |
+| "Reduce motion" | one step, first line at 47.8 | the same |
+
+- "Talk it through" (Chromium 1200 x 800, WebKit 800 x 600): 1 run of 92px, first line at 48.5.
+- A name of two lines that arrives during or after the scroll (the same two): the first line never goes back down, and ends at 48.
+- Frames asked for in the second after everything settled: 0.
+- Every word on every frame during a reply: none fades twice, none shows a mark, none moves up or down against its message. In WebKit some words shift 0.6 to 0.9px sideways when they settle. The commit before this one does exactly the same.
+- Pictures before, during and after: the first line is at full strength.
+
+Not tried: the packaged Mac app, a real provider, a real trackpad with its momentum, a touch screen, a screen reader. The scrollbar was only tried in WebKit, because Chromium shows none without a window.
+
+### Found and not fixed
+
+- In WebKit a single step of the wheel during the scroll stops it, but that step itself can get lost. The next ones count.
+- The keys that scroll stop the travelling, but Page Up did not move the page when focus was on the conversation and not in the part that scrolls. Nothing here changes where focus is.
+- When a name of two lines arrives while the page is at its very top and the reply still fits, the words below go down by that line, as before.
