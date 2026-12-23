@@ -55,7 +55,7 @@ export default function App() {
           <Route path="journal/new" element={<EntryEditor />} />
           <Route path="journal/:id" element={<EntryEditor />} />
           <Route element={<PrivateModeGuard />}>
-            <Route path="chat" element={<ChatView />} />
+            <Route path="chat/:conversationId?" element={<ChatView />} />
             <Route path="context" element={<ContextView />} />
             <Route path="profile" element={<ProfileView />} />
             <Route path="insights" element={<InsightsView />} />

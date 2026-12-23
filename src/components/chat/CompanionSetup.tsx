@@ -6,13 +6,13 @@ const PROVIDER_SETTINGS = '/settings#provider'
 
 const text: CSSProperties = { fontFamily: 'var(--font-body)', fontSize: 'var(--text-body)', lineHeight: 1.7, color: 'var(--manuscript)' }
 
-/** The page when no provider is set up and there is no conversation to read. */
+/** Stands above past conversations when no provider is set up. */
 export function CompanionSetup({ onBackToEntry }: {
   /** Given when the writer came here from an entry, which now waits. */
   onBackToEntry?: () => void
 }) {
   return (
-    <div style={{ maxWidth: 480, margin: '0 auto', padding: '48px 0', textAlign: 'center' }}>
+    <div style={{ maxWidth: 480, margin: '0 auto', padding: '48px 0 28px', textAlign: 'center' }}>
       <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--text-h2)', fontWeight: 500, lineHeight: 1.3, color: 'var(--ink)', marginBottom: 12 }}>
         The companion isn’t set up yet.
       </h3>
@@ -33,15 +33,14 @@ export function CompanionSetup({ onBackToEntry }: {
         </Link>
         {onBackToEntry && <Button variant="secondary" className="nopy-focus" onClick={onBackToEntry}>Back to the entry</Button>}
       </div>
-      <p style={{ marginTop: 20 }}><ReadsLink /></p>
     </div>
   )
 }
 
-/** The way to What nopy reads where there is no strip above a conversation to lead there. */
+/** The way to What nopy reads from the companion's page. */
 export function ReadsLink() {
   return (
-    <Link to="/context" className="nopy-focus" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)', textDecoration: 'underline' }}>
+    <Link to="/context" className="nopy-focus" style={{ marginRight: 6, fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}>
       What nopy reads
     </Link>
   )

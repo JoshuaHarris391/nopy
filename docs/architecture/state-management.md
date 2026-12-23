@@ -98,7 +98,7 @@ Changes to a stored conversation (`changeSession` inside the store) run one at a
 
 **Names and unsent words.** `updateSessionTitle` is the writer naming a conversation, and `suggestSessionTitle` is a generated name, which is ignored once there is one. `drafts` holds the words in the message box by conversation, so they are never sent in another. They last until nopy closes and are not saved. Some generated names start with a date. `conversationTitle()` (`src/utils/conversationTitle.ts`) hides it on screen; saved titles are not rewritten.
 
-**What is on the page.** `openMostRecent()` opens the conversation last written in when the writer comes to the companion and none is open. It changes nothing about it. `visibleSessionId` is the conversation in front of the writer, which `ChatView` keeps: a reply that fails there says so in the conversation, and one that fails anywhere else gets a notice.
+**What is on the page.** The address says which conversation is showing, and `activeSession` follows it (`useOpenConversation` in `components/chat/`). Never take `activeSessionId` to be what the writer sees. `visibleSessionId` is the conversation in front of the writer, which `ChatView` keeps: a reply that fails there says so in the conversation, and one that fails anywhere else gets a notice.
 
 `chatStore` subscribes to `journalStore` for two things: matching older conversations once entries have loaded, and taking the text of a deleted entry out of its conversations. See [`data-pipeline.md`](data-pipeline.md#conversations-and-their-entries).
 

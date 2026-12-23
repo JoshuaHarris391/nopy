@@ -91,19 +91,24 @@ function Entries() {
     <button key={e.id} onClick={() => navigate('/chat', { state: { talkAbout: e.id } })}>Talk about {e.id}</button>
   ))
 }
-function LeaveButton() {
+function Links() {
   const navigate = useNavigate()
-  return <button onClick={() => navigate('/entries')}>Leave</button>
+  return (
+    <>
+      <button onClick={() => navigate('/entries')}>Leave</button>
+      <button onClick={() => navigate('/chat')}>Companion</button>
+    </>
+  )
 }
 /** StrictMode runs every effect twice, as it does while developing nopy. */
 function renderApp(path = '/entries') {
   render(
     <StrictMode>
       <MemoryRouter initialEntries={[path]}>
-        <LeaveButton />
+        <Links />
         <Routes>
           <Route path="/entries" element={<Entries />} />
-          <Route path="/chat" element={<ChatView />} />
+          <Route path="/chat/:conversationId?" element={<ChatView />} />
         </Routes>
       </MemoryRouter>
     </StrictMode>,
@@ -130,7 +135,7 @@ beforeEach(async () => {
     ;(args[5] as (text: string) => void)('I am listening.')
     await (args[6] as (text: string) => Promise<void>)('I am listening.')
   })
-  useSettingsStore.setState({ journalPath: '', provider: 'anthropic', apiKey: 'made-up', sessionPanelCollapsed: false, privateMode: false })
+  useSettingsStore.setState({ journalPath: '', provider: 'anthropic', apiKey: 'made-up', privateMode: false })
   useProfileStore.setState({ profile: null, loaded: true })
   useContextStore.setState({ notes: [], injection: {}, loaded: true })
   useModelCatalogStore.setState({ loaded: true })
@@ -288,8 +293,7 @@ describe('Talking about an entry', () => {
     await waitFor(() => expect(stored()).not.toContain('Another private thing.'))
     expect(chat().sessions.map((s) => s.id).sort()).toEqual([aboutMon, aboutTue].sort())
 
-    await chat().loadSession(aboutMon)
-    renderApp('/chat')
+    renderApp(`/chat/${aboutMon}`)
     await say('What was I saying?')
     await waitFor(() => expect(streamChatResponse).toHaveBeenCalledTimes(1))
     expect(lastPrompt()).not.toContain('Current Session Focus')
@@ -339,7 +343,7 @@ describe('Talking about an entry', () => {
     await screen.findByText('I am listening.')
     cleanup()
     renderApp('/chat')
-    await screen.findByText('I am listening.')
+    await screen.findByText('“I am listening.”') // on the card, where the writer left off
     expect(streamChatResponse).toHaveBeenCalledTimes(1)
     expect(lastPrompt()).toContain('Worth talking about.')
     expect(chat().sessions).toHaveLength(1)
@@ -444,20 +448,24 @@ describe('Keeping conversations when the journal changes', () => {
   })
 })
 
-describe('The "+" button', () => {
+describe('The "New conversation" button', () => {
   it('makes one empty conversation however often it is pressed', async () => {
     /**
      * Each press used to save another empty conversation to the journal. An
      * empty one that is already there is as good as a new one. A conversation
      * about an entry is not, even before its first message.
      *
-     * Input: an empty conversation about an entry, then "+" three times.
+     * Input: an empty conversation about an entry, then the button three times.
      * Expected: one more conversation, and it is the one showing.
      */
     await openJournal(makeEntry('mon', 'Monday', 'x', 'monday.md'))
     const { id: aboutMonday } = await chat().openConversationForEntry(entry('mon'))
     renderApp('/chat')
-    for (let i = 0; i < 3; i++) await press('New conversation')
+    for (let i = 0; i < 3; i++) {
+      await press('Companion')
+      await press('New conversation')
+      await screen.findByRole('heading', { name: 'New conversation' })
+    }
 
     await waitFor(() => expect(chat().activeSessionId).not.toBe(aboutMonday))
     expect(chat().sessions).toHaveLength(2)

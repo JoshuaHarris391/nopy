@@ -32,5 +32,6 @@ export function labelForPath(pathname: string): string {
     if (y !== null) return String(y)
   }
   if (/^\/journal\/[^/]+$/.test(path)) return 'Entry'
+  if (/^\/chat\/[^/]+$/.test(path)) return 'Conversation'
   return 'previous page'
 }

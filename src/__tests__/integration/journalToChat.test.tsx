@@ -56,7 +56,7 @@ function renderApp() {
       <Routes>
         <Route path="/journal/new" element={<EntryEditor />} />
         <Route path="/journal/:id" element={<EntryEditor />} />
-        <Route path="/chat" element={<ChatView />} />
+        <Route path="/chat/:conversationId?" element={<ChatView />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -66,7 +66,7 @@ function renderChatOnly() {
   return render(
     <MemoryRouter initialEntries={['/chat']}>
       <Routes>
-        <Route path="/chat" element={<ChatView />} />
+        <Route path="/chat/:conversationId?" element={<ChatView />} />
       </Routes>
     </MemoryRouter>,
   )

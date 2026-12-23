@@ -90,7 +90,7 @@ export function useChatScroll(session: ChatSession | null) {
     const observer = new ResizeObserver(() => { if (isNearBottomRef.current) el.scrollTop = el.scrollHeight })
     observer.observe(el)
     return () => observer.disconnect()
-  }, [])
+  }, [sessionId]) // the messages are only on the page while a conversation is
 
   // Hard snap used when the user sends a message: re-arm bottom-following,
   // cancel any momentum animation, and jump once the new messages are in

@@ -445,37 +445,44 @@ body::before {
   flex-shrink: 0;
   padding: 0 calc(var(--page-gutter) + var(--scrollbar-room)) 0 var(--page-gutter);
 }
-.chat-list {
-  flex-shrink: 0;
-  width: 300px;
-  height: 100%;
-  outline: none;
-}
-.chat-list--over {
-  position: absolute;
-  top: 0;
-  left: 24px; /* beside its toggle */
-  z-index: 20;
-  max-width: calc(100% - 48px);
-  box-shadow: 6px 0 20px var(--shadow-warm-deep);
-  animation: appIn var(--transition-fast);
-}
-.chat-list-toggle {
-  flex-shrink: 0;
+/* A past conversation: the name, and the day it was last written in. */
+.conversation-row { position: relative; }
+.conversation-row-open {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  border-right: 1px solid var(--stone);
-  outline-offset: -2px !important;
-  background: var(--warm-cream);
-  color: var(--sage);
-  cursor: pointer;
-  transition: color var(--transition-fast), background var(--transition-fast);
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 13px 0;
+  text-align: left;
 }
-.chat-list-toggle:hover {
-  background: var(--parchment);
-  color: var(--forest);
+.conversation-row-name {
+  min-width: 0;
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.conversation-row-day {
+  flex-shrink: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  color: var(--sage-text);
+}
+/* In the gutter, like the back arrow, so the days line up with the column. It
+   touches the row: the pointer never leaves one on its way to the other. */
+.conversation-row-menu {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  transform: translateY(-50%);
+}
+/* The gutter is too narrow for it here, so the row makes room. */
+@media (max-width: 639px) {
+  .conversation-row { padding-right: 36px; }
+  .conversation-row-menu { left: auto; right: 0; }
 }
 
 /* ── What the companion reads (ReadingStrip) ── */

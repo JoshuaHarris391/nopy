@@ -12,6 +12,11 @@ export function contextFromEntry(entry: JournalEntry): ChatEntryContext {
   return { id: entry.id, title: entryTitle(entry), content: entry.content, date: entry.createdAt }
 }
 
+/** The address of a conversation's own page. */
+export function conversationPath(id: string): string {
+  return `/chat/${encodeURIComponent(id)}`
+}
+
 /** The first message of a conversation started from an entry. */
 export function talkAboutMessage(title: string): string {
   return `Let's talk about "${title}"`

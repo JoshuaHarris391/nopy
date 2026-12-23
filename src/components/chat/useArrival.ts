@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useChatStore } from '../../stores/chatStore'
 import { useJournalStore } from '../../stores/journalStore'
 import { selectPrevious, useNavigationStore } from '../../stores/navigationStore'
 import { usePendingEntryStore } from '../../stores/pendingEntryStore'
-import { conversationForEntry, talkAboutMessage } from '../../services/conversationLinks'
+import { conversationForEntry, conversationPath, talkAboutMessage } from '../../services/conversationLinks'
 import { useEnsureEntriesLoaded } from '../../hooks/useEnsureEntriesLoaded'
 import { entryTitle } from '../../utils/entryTitle'
-import type { JournalEntry } from '../../types/journal'
 
 /** What a page passes to open the companion on an entry. */
 interface ChatRouteState {
@@ -15,33 +14,40 @@ interface ChatRouteState {
 }
 
 /**
- * What is showing when the writer comes to the companion.
- *
- * An entry they asked to talk about starts its conversation, once, as soon as a
- * provider is ready, which may be on a later visit. Nothing else here sends
- * anything.
+ * Loads the conversations, and takes the writer from the companion's page to
+ * the conversation about an entry they asked to talk about. It starts once, as
+ * soon as a provider is ready, which may be on a later visit. Nothing else
+ * here sends anything.
  */
-export function useArrival({ ready, onSend }: {
+export function useArrival({ conversationId, onCompanionPageRef, ready, onSend }: {
+  /** The conversation in the address. None on the companion's page. */
+  conversationId: string | undefined
+  /** Whether the writer is still on the companion's page, for after a wait. */
+  onCompanionPageRef: RefObject<boolean>
   ready: boolean
   onSend: (sessionId: string, content: string) => Promise<void>
 }): {
-  /** The entry that waits for a provider, unless the writer is reading a conversation instead. */
-  waitingEntry: JournalEntry | null
-  readInstead: () => void
+  /** An entry's conversation is on its way, so nothing else should show first. */
+  arriving: boolean
+  /** An entry waits for a provider. */
+  entryWaits: boolean
   backToEntry: () => void
 } {
   const location = useLocation()
   const navigate = useNavigate()
   const loaded = useChatStore((s) => s.loaded)
+  const sessions = useChatStore((s) => s.sessions)
   const loadSessionList = useChatStore((s) => s.loadSessionList)
   const openConversationForEntry = useChatStore((s) => s.openConversationForEntry)
   const entriesLoaded = useEnsureEntriesLoaded()
   const entries = useJournalStore((s) => s.entries)
   const pendingEntryId = usePendingEntryStore((s) => s.pendingEntryId)
-  const openMostRecent = useChatStore((s) => s.openMostRecent)
-  /** An entry's conversation is on its way, so no other should show first. */
-  const opening = useRef(false)
-  const handledArrival = useRef<ChatRouteState | null>(null)
+  const talkAbout = (location.state as ChatRouteState | null)?.talkAbout
+  const [opening, setOpening] = useState(false)
+  // Finished once the address has caught up. Sooner, and the companion's page would flash past.
+  if (opening && conversationId) setOpening(false)
+
+  const handledArrival = useRef<unknown>(null)
 
   useEffect(() => {
     if (!loaded) loadSessionList()
@@ -50,44 +56,34 @@ export function useArrival({ ready, onSend }: {
   // Arriving from an entry: note which one, and drop the route state so that
   // Back or a reload does not ask again.
   useEffect(() => {
-    const state = location.state as ChatRouteState | null
-    if (!entriesLoaded || !state?.talkAbout || handledArrival.current === state) return
-    handledArrival.current = state
+    if (!entriesLoaded || !talkAbout || handledArrival.current === location.state) return
+    handledArrival.current = location.state
     navigate('/chat', { replace: true, state: null })
-    usePendingEntryStore.getState().setPendingEntry(state.talkAbout)
-  }, [location.state, entriesLoaded, navigate])
+    usePendingEntryStore.getState().setPendingEntry(talkAbout)
+  }, [location.state, talkAbout, entriesLoaded, navigate])
 
   // A new conversation opens with a message. One that is there already only
-  // opens, and waits for the writer, so it needs no provider.
+  // opens, and waits for the writer, so it needs no provider. Only from the
+  // companion's page: a conversation the writer opened is not replaced.
   useEffect(() => {
-    if (!pendingEntryId || !loaded || !entriesLoaded) return
+    if (!pendingEntryId || conversationId || !loaded || !entriesLoaded) return
     const entry = useJournalStore.getState().entries.find((e) => e.id === pendingEntryId)
     if (entry && !ready && !conversationForEntry(useChatStore.getState().sessions, entry.id)) return
     if (!usePendingEntryStore.getState().takePendingEntry() || !entry) return
-    opening.current = true
     void (async () => {
-      const { id, created } = await openConversationForEntry(entry).finally(() => { opening.current = false })
+      setOpening(true)
+      const { id, created } = await openConversationForEntry(entry).catch((e) => { setOpening(false); throw e })
+      // In place of the companion's page, so Back returns to the entry.
+      if (onCompanionPageRef.current) navigate(conversationPath(id), { replace: true })
+      else setOpening(false)
       if (!created) return
       const session = await useChatStore.getState().getSession(id)
       await onSend(id, talkAboutMessage(session?.entryContext?.title ?? entryTitle(entry)))
     })().catch((e) => console.error('[useArrival] Could not open the conversation about an entry:', e))
-  }, [pendingEntryId, ready, loaded, entriesLoaded, openConversationForEntry, onSend])
+  }, [pendingEntryId, conversationId, ready, loaded, entriesLoaded, openConversationForEntry, onSend, navigate, onCompanionPageRef])
 
-  // Otherwise carry on where the writer left off. Once for each visit and each
-  // journal: after deleting a conversation, choosing the next one is up to them.
-  const opened = useRef(false)
-  useEffect(() => {
-    if (!loaded) opened.current = false
-    if (!loaded || !entriesLoaded || opened.current) return
-    if ((location.state as ChatRouteState | null)?.talkAbout) return
-    if (usePendingEntryStore.getState().pendingEntryId || opening.current) return
-    opened.current = true
-    void openMostRecent()
-  }, [loaded, entriesLoaded, location.state, pendingEntryId, openMostRecent])
-
-  // For this visit only: coming back shows the waiting entry again.
-  const [readingInstead, setReadingInstead] = useState(false)
-  const waiting = pendingEntryId && !ready ? entries.find((e) => e.id === pendingEntryId) ?? null : null
+  const entryWaits = !!pendingEntryId && !ready && loaded && entriesLoaded
+    && entries.some((e) => e.id === pendingEntryId) && !conversationForEntry(sessions, pendingEntryId)
 
   const backToEntry = useCallback(() => {
     if (!pendingEntryId) return
@@ -97,8 +93,8 @@ export function useArrival({ ready, onSend }: {
   }, [navigate, pendingEntryId])
 
   return {
-    waitingEntry: readingInstead ? null : waiting,
-    readInstead: () => setReadingInstead(true),
+    arriving: !conversationId && (!!talkAbout || opening || (!!pendingEntryId && !entryWaits)),
+    entryWaits,
     backToEntry,
   }
 }

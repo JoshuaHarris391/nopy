@@ -52,8 +52,14 @@ const show = () => render(
 /** Sends a message to the companion and gives back the instructions that went to the provider with it. */
 async function promptSent(): Promise<string> {
   stream.mockClear()
-  await useChatStore.getState().createSession()
-  await act(async () => { render(<MemoryRouter initialEntries={['/chat']}><ChatView /></MemoryRouter>) })
+  const id = await useChatStore.getState().createSession()
+  await act(async () => {
+    render(
+      <MemoryRouter initialEntries={[`/chat/${id}`]}>
+        <Routes><Route path="/chat/:conversationId?" element={<ChatView />} /></Routes>
+      </MemoryRouter>,
+    )
+  })
   const box = await screen.findByPlaceholderText(/share what's on your mind/i)
   await act(async () => { fireEvent.change(box, { target: { value: 'Hello' } }) })
   await act(async () => { fireEvent.keyDown(box, { key: 'Enter' }) })

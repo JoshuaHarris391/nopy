@@ -16,7 +16,6 @@ const DEFAULTS = {
   modelContextWindowOverride: null,
   onboardingComplete: false,
   sidebarCollapsed: false,
-  sessionPanelCollapsed: false,
   showTokenUsage: false,
   privateMode: false,
   profileGenerationMode: 'incremental' as const,
@@ -79,7 +78,6 @@ describe('useSettingsStore', () => {
       { call: () => useSettingsStore.getState().setContextBudget(60000), expectField: 'contextBudget', expectValue: 60000 },
       { call: () => useSettingsStore.getState().setModelContextWindowOverride(32000), expectField: 'modelContextWindowOverride', expectValue: 32000 },
       { call: () => useSettingsStore.getState().setSidebarCollapsed(true), expectField: 'sidebarCollapsed', expectValue: true },
-      { call: () => useSettingsStore.getState().setSessionPanelCollapsed(true), expectField: 'sessionPanelCollapsed', expectValue: true },
       { call: () => useSettingsStore.getState().setShowTokenUsage(true), expectField: 'showTokenUsage', expectValue: true },
       { call: () => useSettingsStore.getState().setPrivateMode(true), expectField: 'privateMode', expectValue: true },
       { call: () => useSettingsStore.getState().setJournalPath('/tmp/j'), expectField: 'journalPath', expectValue: '/tmp/j' },
@@ -111,23 +109,19 @@ describe('useSettingsStore', () => {
     }
   })
 
-  it('the two panels fold and unfold, and completeOnboarding sets true', () => {
+  it('the sidebar folds and unfolds, and completeOnboarding sets true', () => {
     /**
-     * The sidebar and the list of conversations are remembered as folded or
-     * not, each on its own. completeOnboarding is one-shot: once true, it
-     * stays true.
-     * Input: fold and unfold the sidebar, fold the list, complete onboarding.
+     * The sidebar is remembered as folded or not. completeOnboarding is
+     * one-shot: once true, it stays true.
+     * Input: fold and unfold the sidebar, complete onboarding.
      * Expected: each value follows its own setter.
      */
-    const { setSidebarCollapsed, setSessionPanelCollapsed, completeOnboarding } = useSettingsStore.getState()
+    const { setSidebarCollapsed, completeOnboarding } = useSettingsStore.getState()
 
     setSidebarCollapsed(true)
     expect(useSettingsStore.getState().sidebarCollapsed).toBe(true)
     setSidebarCollapsed(false)
     expect(useSettingsStore.getState().sidebarCollapsed).toBe(false)
-
-    setSessionPanelCollapsed(true)
-    expect(useSettingsStore.getState().sessionPanelCollapsed).toBe(true)
 
     completeOnboarding()
     expect(useSettingsStore.getState().onboardingComplete).toBe(true)

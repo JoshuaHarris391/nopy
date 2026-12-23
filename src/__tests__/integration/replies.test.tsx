@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, act, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom'
 
 /**
@@ -150,7 +150,7 @@ function renderApp() {
         <Links />
         <Routes>
           <Route element={<PrivateModeGuard />}>
-            <Route path="/chat" element={<ChatView />} />
+            <Route path="/chat/:conversationId?" element={<ChatView />} />
           </Route>
           <Route path="/journal" element={<p>The journal</p>} />
           <Route path="/elsewhere" element={<p>Another page</p>} />
@@ -166,10 +166,18 @@ const press = async (name: string | RegExp) => {
   const [button] = await screen.findAllByRole('button', { name })
   await act(async () => { fireEvent.click(button) })
 }
-/** Click a conversation in the list and wait until it is the one showing. */
+/** Go to the companion's page and open a conversation there: the one on the card with Continue, any other from the list. */
 const open = async (id: string, title: string) => {
-  await press(new RegExp(`^${title}`))
-  await waitFor(() => expect(chat().activeSessionId).toBe(id))
+  if (!screen.queryByRole('heading', { name: 'Companion' })) await press('Come back')
+  const name = new RegExp(`^${title}`)
+  const button = await waitFor(() => {
+    const card = screen.queryByRole('region', { name: 'Where you left off' })
+    return card && within(card).queryByRole('heading', { name })
+      ? within(card).getByRole('button', { name: 'Continue' })
+      : screen.getByRole('button', { name })
+  })
+  await act(async () => { fireEvent.click(button) })
+  await waitFor(() => expect(chat().visibleSessionId).toBe(id))
 }
 /** Type a message, send it, and return the request it caused. */
 const ask = async (text: string) => {
@@ -190,7 +198,7 @@ beforeEach(async () => {
   vi.stubGlobal('__TAURI_INTERNALS__', {})
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  useSettingsStore.setState({ journalPath: '', provider: 'anthropic', apiKey: 'made-up', sessionPanelCollapsed: false, privateMode: false })
+  useSettingsStore.setState({ journalPath: '', provider: 'anthropic', apiKey: 'made-up', privateMode: false })
   useProfileStore.setState({ profile: null, loaded: true })
   useContextStore.setState({ notes: [], injection: {}, loaded: true })
   useModelCatalogStore.setState({ loaded: true })
@@ -269,7 +277,7 @@ describe('A reply belongs to the conversation it was asked in', () => {
 
     await press('Leave')
     await then(() => { reply.say('you gain?'); reply.finish() })
-    await press('Come back')
+    await open('work', 'About work')
 
     await screen.findByText('What would you gain?')
     expect(await input()).toBeEnabled()
@@ -338,6 +346,7 @@ describe('A conversation saved part-way through a reply', () => {
     await open('work', 'About work')
     await screen.findByText('What would')
     expect(await input()).toBeEnabled()
+    await press('Come back')
 
     const stuck = conversation('stuck', 'About sleep')
     stuck.messages.push(
@@ -383,7 +392,7 @@ describe('Turning on private mode', () => {
     expect(useNotificationStore.getState().items).toEqual([])
 
     act(() => setPrivateMode(false))
-    await press('Come back')
+    await open(chat().activeSessionId!, 'New conversation')
     await screen.findByText('That sounds')
     expect(await input()).toBeEnabled()
   })

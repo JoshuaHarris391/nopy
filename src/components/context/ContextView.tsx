@@ -275,8 +275,9 @@ export function ContextView() {
 
   // Straight back when that is where the reader came from, so it is as they left it.
   const previous = useNavigationStore(selectPrevious)
+  const cameFromConversation = !!previous?.pathname.startsWith('/chat/')
   const toCompanion = () => {
-    if (previous?.pathname === '/chat') navigate(-1)
+    if (cameFromConversation || previous?.pathname === '/chat') navigate(-1)
     else navigate('/chat', { state: ROOT_STATE })
   }
 
@@ -288,7 +289,7 @@ export function ContextView() {
 
   return (
     <>
-      <MainHeader width="wide" title="What nopy reads" back={{ label: 'the companion', onBack: toCompanion }}>
+      <MainHeader width="wide" title="What nopy reads" back={{ label: cameFromConversation ? 'the conversation' : 'the companion', onBack: toCompanion }}>
         <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
           {notes.length} {notes.length === 1 ? 'note' : 'notes'}
         </span>

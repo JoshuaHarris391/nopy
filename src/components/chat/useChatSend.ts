@@ -178,9 +178,8 @@ export function useChatSend({
     await requestReply(sessionId, { id: crypto.randomUUID(), role: 'user', content, timestamp: new Date().toISOString() })
   }, [ready, requestReply])
 
-  const retry = useCallback(async () => {
-    const sessionId = useChatStore.getState().activeSessionId
-    if (ready && sessionId) await requestReply(sessionId)
+  const retry = useCallback(async (sessionId: string) => {
+    if (ready) await requestReply(sessionId)
   }, [ready, requestReply])
 
   return { handleSend, retry, generatingTitleId }

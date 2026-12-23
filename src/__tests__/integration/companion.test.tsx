@@ -93,6 +93,7 @@ import { useChatStore } from '../../stores/chatStore'
 import { useContextStore } from '../../stores/contextStore'
 import { useJournalStore } from '../../stores/journalStore'
 import { useModelCatalogStore } from '../../stores/modelCatalogStore'
+import { useNavigationStore } from '../../stores/navigationStore'
 import { useNotificationStore } from '../../stores/notificationStore'
 import { useProfileStore } from '../../stores/profileStore'
 import { useSettingsStore } from '../../stores/settingsStore'
@@ -150,15 +151,15 @@ function Settings() {
   return <p>Settings {useLocation().hash}</p>
 }
 /** StrictMode runs every effect twice, as it does while developing nopy. */
-function renderApp() {
+function renderApp(path = '/chat') {
   render(
     <StrictMode>
-      <MemoryRouter initialEntries={['/chat']}>
+      <MemoryRouter initialEntries={[path]}>
         <HistoryMirror />
         <Links />
         <Routes>
           <Route element={<PrivateModeGuard />}>
-            <Route path="/chat" element={<ChatView />} />
+            <Route path="/chat/:conversationId?" element={<ChatView />} />
           </Route>
           <Route path="/journal" element={<p>The journal</p>} />
           <Route path="/journal/:id" element={<p>The entry</p>} />
@@ -176,13 +177,25 @@ const press = async (name: string | RegExp) => {
   const [button] = await screen.findAllByRole('button', { name })
   await act(async () => { fireEvent.click(button) })
 }
-/** Click a conversation in the list and wait until it is the one showing. */
+/** Go to the companion's page and open a conversation there: the one on the card with Continue, any other from the list. */
 const open = async (id: string, title: string) => {
-  await press(new RegExp(`^${title}`))
-  await waitFor(() => expect(chat().activeSessionId).toBe(id))
+  if (!screen.queryByRole('heading', { name: 'Companion' })) await press('Come back')
+  const name = new RegExp(`^${title}`)
+  const button = await waitFor(() => {
+    const card = screen.queryByRole('region', { name: 'Where you left off' })
+    return card && within(card).queryByRole('heading', { name })
+      ? within(card).getByRole('button', { name: 'Continue' })
+      : screen.getByRole('button', { name })
+  })
+  await act(async () => { fireEvent.click(button) })
+  await waitFor(() => expect(chat().visibleSessionId).toBe(id))
 }
-/** What the "+" button does. */
-const startNew = () => act(async () => { await chat().startConversation() })
+/** Start a conversation from the companion's page. */
+const startNew = async () => {
+  if (!screen.queryByRole('heading', { name: 'Companion' })) await press('Come back')
+  await press('New conversation')
+  await input()
+}
 /** Type a message, send it, and return the request it caused. */
 const ask = async (text: string) => {
   const before = requests.length
@@ -202,11 +215,12 @@ beforeEach(async () => {
   vi.stubGlobal('__TAURI_INTERNALS__', {})
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  useSettingsStore.setState({ journalPath: '', provider: 'anthropic', apiKey: 'made-up', sessionPanelCollapsed: false, privateMode: false })
+  useSettingsStore.setState({ journalPath: '', provider: 'anthropic', apiKey: 'made-up', privateMode: false })
   useProfileStore.setState({ profile: null, loaded: true })
   useContextStore.setState({ notes: [], injection: {}, loaded: true })
   useModelCatalogStore.setState({ loaded: true })
   useNotificationStore.setState({ items: [] })
+  useNavigationStore.setState({ entries: [], index: -1 })
   await chat().clear()
   await useJournalStore.getState().clear()
   disk.clear()
@@ -527,41 +541,215 @@ describe('What the companion is reading', () => {
 })
 
 describe('Coming to the companion', () => {
-  it('opens the conversation last written in, ready to type, and changes nothing', async () => {
+  const at = (id: string, title: string, day: string) => ({ ...conversation(id, title), updatedAt: `2026-12-${day}T09:00:00.000Z` })
+  const card = () => screen.findByRole('region', { name: 'Where you left off' })
+
+  it('shows where the writer left off and the rest by month, and changes nothing', async () => {
     /**
-     * The page used to start empty, even with conversations waiting. The
-     * writer most often wants to carry on where they stopped. Only looking
-     * must not count as writing: a conversation that moved up the list, or was
-     * sent, because it was looked at would be wrong.
+     * The writer most often wants to carry on where they stopped, so the page
+     * greets them with the last thing the companion asked. Only looking must
+     * not count as writing: a conversation that moved up the list, or was
+     * sent, because it was looked at would be wrong. An empty conversation is
+     * nothing to come back to, so it is not shown.
      *
-     * Input: three conversations, with the most recent in the middle of the
-     * list, and an empty one that is newer still. Open the page.
-     * Expected: the most recent one that holds messages is showing under its
-     * name, without the date nopy used to put in front of it, and the cursor
-     * is in the box. No request, and the file, the order and the dates are as
-     * they were. The + button gives a new conversation, which stays open.
+     * Input: four conversations with the most recent in the middle of the
+     * file, and an empty one that is newer still. Open the page, then Continue.
+     * Later, press New conversation.
+     * Expected: the card names the most recent one, without the date nopy used
+     * to put in front, and asks its last question. The others are listed under
+     * their months, newest first. No request, and the file, the order and the
+     * dates are as they were. Continue puts the cursor in the message box. New
+     * conversation opens the empty one instead of making another.
      */
-    const at = (id: string, title: string, day: string) => ({ ...conversation(id, title), updatedAt: `2026-12-${day}T09:00:00.000Z` })
+    const review = at('b', '2026-12-15 — The review', '15')
+    review.messages[1].content = 'It *stung*, then. Who said it first? **What would you tell them now?**'
     await openJournal(
-      at('a', 'About work', '03'), at('b', '2026-12-15 — The review', '15'), at('c', 'About Dad', '09'),
-      { ...at('d', 'New conversation', '20'), messages: [] },
+      at('a', 'About work', '03'), review, { ...at('old', 'Last spring', '01'), updatedAt: '2025-04-09T09:00:00.000Z' },
+      at('c', 'About Dad', '09'), { ...at('d', 'New conversation', '20'), messages: [] },
     )
     const before = { file: disk.get(`${JOURNAL}/chat.ndjson`), list: chat().sessions }
     renderApp()
-    await screen.findByRole('heading', { name: 'The review' })
-    expect(chat().activeSessionId).toBe('b')
-    expect(await input()).toHaveFocus()
-    expect(screen.getByRole('button', { name: /^The review/ })).toHaveAttribute('aria-current', 'true')
+    expect(within(await card()).getByRole('heading', { name: 'The review' })).toBeInTheDocument()
+    expect(await card()).toHaveTextContent('“What would you tell them now?”')
+    const months = screen.getAllByRole('list').map((list) => [
+      list.previousElementSibling!.textContent, ...within(list).getAllByRole('button').map((b) => b.textContent).filter(Boolean),
+    ])
+    expect(months).toEqual([['December', 'About Dad 9 December', 'About work 3 December'], ['April 2025', 'Last spring 9 April 2025']])
+
     await settle()
     await savePending()
     expect(chat().sessions).toEqual(before.list)
     expect(disk.get(`${JOURNAL}/chat.ndjson`)).toBe(before.file)
+    expect(chat().activeSessionId).toBeNull()
     expect(requests).toEqual([])
 
-    await press('New conversation')
-    await screen.findByRole('heading', { name: 'New conversation' })
-    await settle()
+    await press('Continue')
+    await screen.findByRole('heading', { name: 'The review' })
+    expect(await input()).toHaveFocus()
+
+    await startNew()
     expect(chat().activeSessionId).toBe('d')
+  })
+
+  it('shows what a reply says as plain words, never as part of the page', async () => {
+    /**
+     * A reply is written by an AI, which may have read something hostile.
+     * Shown as HTML it could load pictures or run code inside nopy. The card
+     * must show the characters as they are.
+     *
+     * Input: a last reply whose question holds an image tag.
+     * Expected: the tag is there to read, and there is no image.
+     */
+    const work = conversation('work', 'About work')
+    work.messages[1].content = 'Is this <img src="x" alt="bad"> yours?'
+    await openJournal(work)
+    renderApp()
+    expect(await card()).toHaveTextContent('“Is this <img src="x" alt="bad"> yours?”')
+    expect(screen.queryByRole('img', { name: 'bad' })).toBeNull()
+  })
+
+  it('goes back to the companion from a conversation, and no arrow leads into it again', async () => {
+    /**
+     * The arrow returns to where the writer came from and says where that is.
+     * On the companion's page it must not then offer the conversation they
+     * just left, or the two pages would send them round in circles. Someone
+     * using the keyboard carries on from the conversation they were in.
+     *
+     * Input: open a conversation and press the arrow. Then open the page
+     * straight at a conversation, with nothing before it, and press the arrow.
+     * Expected: the companion's page without an arrow both times, and focus on
+     * the button of the conversation just left.
+     */
+    await openJournal(at('work', 'About work', '03'), at('dad', 'About Dad', '09'))
+    renderApp()
+    await open('work', 'About work')
+    await press('Back to Companion')
+    await screen.findByRole('heading', { name: 'Companion' })
+    await waitFor(() => expect(screen.getByRole('button', { name: /^About work/ })).toHaveFocus())
+    expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
+
+    cleanup()
+    renderApp('/chat/dad')
+    await screen.findByRole('heading', { name: 'About Dad' })
+    await press('Back to Companion')
+    await waitFor(async () => expect(within(await card()).getByRole('button', { name: 'Continue' })).toHaveFocus())
+    expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
+  })
+
+  it('never shows one conversation at the address of another', async () => {
+    /**
+     * nopy keeps one conversation open in memory, and the address says which
+     * one the page is about. For a moment the two can differ. Private words
+     * under the wrong name would be alarming, and a message could be sent to
+     * the wrong conversation.
+     *
+     * Input: open the conversation about Dad. Make the store open the one
+     * about work, as anything else in nopy could. Watch every change to the page.
+     * Expected: the words about work are never on the page, and it settles on
+     * the conversation about Dad again.
+     */
+    const work = conversation('work', 'About work')
+    work.messages[1].content = 'WORDS ABOUT WORK'
+    await openJournal(work, conversation('dad', 'About Dad'))
+    renderApp('/chat/dad')
+    await input()
+    const seen: string[] = []
+    const observer = new MutationObserver(() => seen.push(document.body.textContent ?? ''))
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+    await act(async () => { await chat().loadSession('work') })
+    await waitFor(() => expect(chat().activeSessionId).toBe('dad'))
+    await screen.findByText('An earlier answer.')
+    observer.disconnect()
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen.join()).not.toContain('WORDS ABOUT WORK')
+  })
+
+  it('takes the place of an address with no conversation behind it', async () => {
+    /**
+     * A conversation can be deleted while its page is open, and another journal
+     * has other conversations. Its address then means nothing. An empty page,
+     * or the old words still standing there, would be wrong.
+     *
+     * Input: open an address that never existed; delete the conversation that
+     * is showing; change journal while a conversation is showing.
+     * Expected: the companion's page each time, without the old words or an
+     * arrow back to them.
+     */
+    const onCompanionPage = async () => {
+      await screen.findByRole('heading', { name: 'Companion' })
+      expect(screen.queryByText('An earlier answer.')).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
+    }
+    await openJournal(at('work', 'About work', '03'), at('dad', 'About Dad', '09'))
+    renderApp('/chat/never-was')
+    await onCompanionPage()
+
+    await open('dad', 'About Dad')
+    await screen.findByText('An earlier answer.')
+    await act(async () => { await chat().deleteSession('dad') })
+    await onCompanionPage()
+
+    await open('work', 'About work')
+    await screen.findByText('An earlier answer.')
+    await act(async () => { await switchJournal('/journals/travel') })
+    await onCompanionPage()
+    await screen.findByText('Start a conversation')
+  })
+
+  it('goes from an entry to its conversation, and back to the entry', async () => {
+    /**
+     * "Talk it through" is one step for the writer: from the entry to the
+     * conversation about it. On the way nopy passes the companion's address,
+     * which must not be left behind for Back to stop at.
+     *
+     * Input: on an entry, ask to talk about it. While the first reply is
+     * arriving, press the arrow. Then the reply finishes. Ask again.
+     * Expected: one opening message; the arrow leads to the entry; the reply is
+     * whole, and nothing more is sent the second time.
+     */
+    await openJournal()
+    renderApp('/journal/mon')
+    await press('Talk about Monday')
+    await waitFor(() => expect(requests).toHaveLength(1))
+    await then(() => requests[0].say('What went '))
+    await screen.findByText('What went')
+    await press('Back to Entry')
+    await screen.findByText('The entry')
+    await then(() => { requests[0].say('badly?'); requests[0].finish() })
+
+    await press('Talk about Monday')
+    await screen.findByText('What went badly?')
+    await settle()
+    expect(requests.filter((r) => r.kind === 'reply')).toHaveLength(1)
+    expect(chat().sessions).toHaveLength(1)
+  })
+
+  it('does not bring the writer back when they leave while a conversation is opening', async () => {
+    /**
+     * Opening an entry's conversation takes a moment, because nopy first reads
+     * what is saved. Someone can go elsewhere in that moment, or turn on
+     * private mode, which leaves the companion and must stop the message too.
+     *
+     * Input: ask to talk about an entry and leave at once. Then ask again and
+     * turn on private mode at once.
+     * Expected: the writer stays where they went. Leaving does not cancel what
+     * they asked for, so one message is sent. Private mode sends none.
+     */
+    await openJournal()
+    renderApp('/journal/mon')
+    fireEvent.click(await screen.findByRole('button', { name: 'Talk about Monday' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
+    await settle()
+    expect(screen.getByText('Another page')).toBeInTheDocument()
+    const sent = requests.length
+    expect(chat().sessions).toHaveLength(sent)
+
+    for (const { id } of chat().sessions) await act(async () => { await chat().deleteSession(id) })
+    fireEvent.click(screen.getByRole('button', { name: 'Talk about Monday' }))
+    act(() => setPrivateMode(true))
+    await settle()
+    expect(screen.getByText('The journal')).toBeInTheDocument()
+    expect(requests).toHaveLength(sent)
   })
 
   it('announces a failed reply only when its conversation is not on the page', async () => {
@@ -593,72 +781,5 @@ describe('Coming to the companion', () => {
     await press('Leave')
     await then(() => third.fail(new Error('The line went dead.')))
     await waitFor(() => expect(notices()).toEqual(['No reply in “About work”', 'No reply in “About Dad”']))
-  })
-})
-
-describe('The list of conversations in a narrow window', () => {
-  const realMatchMedia = window.matchMedia
-  beforeEach(() => {
-    window.matchMedia = ((query: string) => ({
-      ...realMatchMedia(query), matches: query.includes('1023px'),
-    })) as typeof window.matchMedia
-  })
-  afterEach(() => { window.matchMedia = realMatchMedia })
-  const list = () => screen.queryByRole('dialog', { name: 'Conversations' })
-  const toggle = (name: string) => screen.getByRole('button', { name })
-
-  it('opens over the page and is easy to leave, without changing the remembered choice', async () => {
-    /**
-     * Below 1024 pixels there is no room for the list beside the page. nopy
-     * used to fold it by overwriting the writer's own choice, so it was still
-     * folded in a wide window later. Folded, it was only 0 pixels wide, and Tab
-     * walked through conversations nobody could see. While it covers the page
-     * it is a layer of its own: Escape closes the top one only, Tab goes round
-     * inside, and focus is never lost.
-     *
-     * Input: a narrow window; open the list; Shift+Tab; ask to delete a
-     * conversation and press Escape; rename one and press Escape; Escape
-     * again. Open it once more and press outside, then choose a conversation.
-     * Expected: nothing of the list is on the page at first. Each Escape ends
-     * only what is on top. Escape and a press outside return focus to the
-     * toggle. Choosing closes the list and puts the cursor in the box.
-     */
-    await openJournal(conversation('work', 'About work'), conversation('dad', 'About Dad'))
-    renderApp()
-    await screen.findByRole('heading', { name: 'About work' })
-    expect(screen.queryByRole('button', { name: /^About Dad/ })).toBeNull()
-
-    fireEvent.click(toggle('Show conversations'))
-    const row = screen.getByRole('button', { name: /^About work/ })
-    expect(row).toHaveFocus()
-    fireEvent.keyDown(row, { key: 'Tab', shiftKey: true })
-    expect(list()).toContainElement(document.activeElement as HTMLElement)
-
-    const escape = () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
-    fireEvent.click(screen.getByRole('button', { name: 'Delete About Dad' }))
-    const question = screen.getByRole('dialog', { name: 'Delete this conversation?' })
-    fireEvent.pointerDown(within(question).getByRole('button', { name: 'Cancel' }))
-    fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
-    expect(within(question).getByRole('button', { name: 'Delete' })).toHaveFocus()
-    escape()
-    expect(screen.queryByRole('dialog', { name: 'Delete this conversation?' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Rename About Dad' }))
-    escape()
-    expect(screen.queryByRole('textbox', { name: 'Conversation title' })).toBeNull()
-    expect(list()).toBeInTheDocument()
-    escape()
-    expect(list()).toBeNull()
-    expect(toggle('Show conversations')).toHaveFocus()
-
-    fireEvent.click(toggle('Show conversations'))
-    fireEvent.pointerDown(screen.getByRole('heading', { name: 'About work' }))
-    expect(list()).toBeNull()
-    expect(toggle('Show conversations')).toHaveFocus()
-
-    fireEvent.click(toggle('Show conversations'))
-    await open('dad', 'About Dad')
-    expect(list()).toBeNull()
-    expect(await input()).toHaveFocus()
-    expect(useSettingsStore.getState().sessionPanelCollapsed).toBe(false)
   })
 })

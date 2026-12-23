@@ -13,7 +13,6 @@ interface SettingsState extends UserSettings {
   setAnthropicLightweightModel: (model: string) => void
   completeOnboarding: () => void
   setSidebarCollapsed: (collapsed: boolean) => void
-  setSessionPanelCollapsed: (collapsed: boolean) => void
   setShowTokenUsage: (value: boolean) => void
   setPrivateMode: (value: boolean) => void
   setProfileGenerationMode: (mode: 'incremental' | 'full') => void
@@ -54,7 +53,6 @@ export const useSettingsStore = create<SettingsState>()(
       modelContextWindowOverride: null,
       onboardingComplete: false,
       sidebarCollapsed: false,
-      sessionPanelCollapsed: false,
       showTokenUsage: false,
       privateMode: false,
       profileGenerationMode: 'incremental',
@@ -84,7 +82,6 @@ export const useSettingsStore = create<SettingsState>()(
       setModelContextWindowOverride: (tokens) => set({ modelContextWindowOverride: tokens }),
       completeOnboarding: () => set({ onboardingComplete: true }),
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
-      setSessionPanelCollapsed: (collapsed) => set({ sessionPanelCollapsed: collapsed }),
       setShowTokenUsage: (value) => set({ showTokenUsage: value }),
       setPrivateMode: (value) => set({ privateMode: value }),
       setProfileGenerationMode: (mode) => set({ profileGenerationMode: mode }),
