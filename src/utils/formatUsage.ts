@@ -2,7 +2,7 @@ import type { ChatUsage } from '../types/chat'
 
 // Anthropic prompt-caching price multipliers, relative to the base input rate:
 // a cache write costs ~1.25x a normal input token and a cache read ~0.1x.
-// We fold these into a single "tokens billed" estimate so the header reflects
+// We fold these into a single "tokens billed" estimate so the conversation's menu reflects
 // what's actually charged — a turn served from cache adds almost nothing, which
 // is how the caching saving becomes visible.
 //
@@ -10,7 +10,7 @@ import type { ChatUsage } from '../types/chat'
 // discount cache reads less steeply (50-90%) and usually charge nothing for
 // writes, so for those the estimate reads slightly low. It's a display-only
 // figure over a raw breakdown the tooltip still shows, and keeping one set of
-// multipliers avoids a provider-conditional number in the header.
+// multipliers avoids a provider-conditional number there.
 const CACHE_WRITE_MULTIPLIER = 1.25
 const CACHE_READ_MULTIPLIER = 0.1
 
@@ -34,7 +34,7 @@ export function estimateBilledTokens(usage: ChatUsage): number {
 }
 
 /**
- * Header label for the conversation's billed usage, e.g. "~46,300 tokens billed".
+ * The menu's line on the conversation's billed usage, e.g. "~46,300 tokens billed".
  * Returns null when usage is unknown (a fresh session, or a provider that doesn't
  * report usage) so the caller can hide the stat.
  */
@@ -43,7 +43,7 @@ export function formatUsage(usage: ChatUsage | undefined): string | null {
   return `~${estimateBilledTokens(usage).toLocaleString()} tokens billed`
 }
 
-/** Raw component breakdown for the header tooltip. */
+/** Raw component breakdown for its tooltip. */
 export function usageBreakdown(usage: ChatUsage): string {
   return [
     `${usage.inputTokens.toLocaleString()} full-price in`,

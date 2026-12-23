@@ -52,6 +52,16 @@ export function titleFromFirstMessage(session: ChatSession): string | null {
   return first.content.match(/^Let's talk about "([\s\S]*)"$/)?.[1] ?? null
 }
 
+/**
+ * Whether a conversation's first message is the one nopy wrote for the writer.
+ * Someone can type the same words in a conversation that is about no entry, and
+ * then they are the writer's own.
+ */
+export function isOpeningByNopy(session: ChatSession): boolean {
+  const aboutEntry = !!(session.entryId || session.entryContext || session.entryContextRef)
+  return aboutEntry && titleFromFirstMessage(session) !== null
+}
+
 /** The most recently updated active conversation about an entry, or null. */
 export function conversationForEntry(sessions: ChatSessionMeta[], entryId: string): ChatSessionMeta | null {
   let latest: ChatSessionMeta | null = null

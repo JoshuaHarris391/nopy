@@ -1,16 +1,16 @@
 # 19 The quiet room
 
-**Status:** not started. **Wave 6**, branch `feat/quiet-room`. Needs 17 and 18 merged. Built beside spec 20, which owns the line that says what the companion reads.
+**Status:** built, waiting for review. **Wave 6**, branch `feat/quiet-room`. Needs 17 and 18 merged. Built beside spec 20, which owns the line that says what the companion reads.
 
 ## Progress
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. The app steps away | [ ] | |
-| 2. The top of a conversation | [ ] | |
-| 3. The words and the message box | [ ] | |
-| Docs updated | [ ] | with each step |
-| Hand-over written | [ ] | |
+| 1. The app steps away | [x] | `7ae96cf` |
+| 2. The top of a conversation | [x] | the one after it |
+| 3. The words and the message box | [x] | the same |
+| Docs updated | [x] | the same |
+| Hand-over written | [x] | |
 
 ## Why
 
@@ -94,3 +94,55 @@ Owns the conversation's page in `src/components/chat/` except `ReadingStrip.tsx`
 ## Done when
 
 A person looking at the page sees their words, the companion's words, and a place to write. Compare it with the mock-up in your task, at 1200 by 800 and 800 by 600, in both themes.
+
+## Hand-over
+
+### For spec 20
+
+- The strip is placed by one line in `ConversationPage.tsx`, under the comment "What the companion reads." Its new place is in `.conversation-foot`, inside `.conversation-column`, after `ChatInput`. The foot has 22px under it, and the words can be set in with `var(--words-inset)`.
+- `.chat-frame` is now used only by the strip and can go with its move.
+- The strip still has its line and its own edges, 3px beside the new column. That goes with the move too.
+- For a deleted entry the strip is now the only place that says its name.
+
+### How it is built
+
+- `ConversationPage` is the page, `ConversationHead` the name and the line under it, `WayBack` the way out. `ChatView` keeps sending, arriving and scrolling.
+- `Sidebar` takes `away`. It renders only the notices then, and its box leaves the row but keeps its width. The page changes width in one frame, both ways.
+- `isOpeningByNopy()` in `conversationLinks.ts` decides what is not shown, for the page and for the card.
+
+### Choices made where the spec was silent
+
+- The fade under the bar comes in over the first 44px of scrolling, so the title does not jump from clear to faded.
+- 80px under the last message, not the 64px of the mock-up. Its time would otherwise stand in the fade.
+- The placeholder is ink thinned with the paper: 74% ink in light, 54% in dark. The 50% of the mock-up is too faint in light. The contrast test covers both.
+- The send arrow stands in the paper's right margin. That lets lines break in the box where they will once sent.
+- Messages no longer rise into place when a conversation opens, because only the cursor may move by itself. The typing dots stay, as the spec asks.
+- Every reply without a word now says "The companion didn’t answer.", with the reason under it. "This message got no reply." is gone.
+- Token usage shows in the menu, and its explanation is still a tooltip.
+- After renaming from the keyboard, focus goes to the message box. The page stays at the top.
+- After the way back to any page but the companion's, focus is on the page itself.
+- On touch a time stays until another message is tapped. A finger that scrolls shows none. The keyboard shows the time of a message with a link in focus.
+- The opening message is hidden for a deleted entry too, though the line then cannot name the entry.
+- An older conversation that has only a file name, and no title in its first message, gets only the time.
+
+### Tests
+
+- No existing test changed its expectation. `contrast.test.ts` and `dayInWords.test.ts` have one test more each.
+- New: `quietRoom.test.tsx`, eight journeys through the whole app.
+
+### Checks
+
+- Whole suite in two halves: 699 passed in 94 files (377 and 322). Type check and lint: no problems.
+- Beside the mock-ups at 1200 x 800 light and dark and 800 x 600 light: the same places and sizes, apart from the 80px above, the darker placeholder, and the message box, which stands lower until spec 20 adds its line. Compared with the strip hidden.
+- In Chromium and WebKit, with a stand-in for the provider: typing, sending, a reply arriving, a failed first reply, a long draft, a long reply, renaming, deleting, a notice, no provider, and 600 wide.
+- The place in the conversation: at the end it stays at the end when a two-line name arrives, when a long draft grows, and on each key. Further up it moved by less than 1px when the name changed, and not at all while typing or while a reply arrived.
+- 200 messages, development build: 60 pointer moves changed 16 things in the page, and no message was drawn again. The longest frame was 33 ms in Chromium and 18 ms in WebKit.
+- The fades leave no band: the average colour inside and beside the bottom one differs by less than 0.1 of 255, in both themes and browsers.
+
+Not tried: the packaged Mac app, a real provider, a touch screen, a screen reader.
+
+### Found and not fixed
+
+- A provider's error can be shown as it came, such as `400 {"type":"error",...}`. That text comes from the provider code.
+- A conversation without a name is called "New conversation" on the card of the companion's page.
+- The message box is measured when its words change, not when the window gets narrower, as before.

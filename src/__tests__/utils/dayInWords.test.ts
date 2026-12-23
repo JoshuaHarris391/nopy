@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dayInWords, momentInWords, monthInWords } from '../../utils/dayInWords'
+import { dayInWords, momentInWords, monthInWords, timeInWords } from '../../utils/dayInWords'
 
 /** Wednesday 23 December 2026, half past eight in the evening, where the writer is. */
 const NOW = new Date(2026, 11, 23, 20, 30)
@@ -25,5 +25,19 @@ describe('Days in words', () => {
     expect(words(at(2026, 12, 16))).toEqual(['on 16 December', '16 December'])
     expect(words(at(2025, 12, 16))).toEqual(['on 16 December 2025', '16 December 2025'])
     expect([at(2026, 12, 1), at(2025, 12, 1)].map((when) => monthInWords(when, NOW))).toEqual(['December', 'December 2025'])
+  })
+
+  it('gives a time its day only when that was not today', () => {
+    /**
+     * Pointing at a message shows when it was said. "3:42 pm" is enough for
+     * today and would mislead for anything earlier.
+     *
+     * Input: the same hour today, yesterday, this month and last year.
+     * Expected: the words below.
+     */
+    const when = [at(2026, 12, 23, 15), at(2026, 12, 22, 15), at(2026, 12, 12, 15), at(2025, 12, 12, 9)]
+    expect(when.map((w) => timeInWords(w, NOW))).toEqual([
+      '3:00 pm', 'Yesterday, 3:00 pm', '12 December, 3:00 pm', '12 December 2025, 9:00 am',
+    ])
   })
 })

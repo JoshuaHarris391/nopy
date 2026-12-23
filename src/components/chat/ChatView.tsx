@@ -3,22 +3,15 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
 import { useChatStore } from '../../stores/chatStore'
-import { ROOT_STATE, selectCanGoBack, useNavigationStore } from '../../stores/navigationStore'
 import { useProfileStore } from '../../stores/profileStore'
 import { useContextStore } from '../../stores/contextStore'
 import { useModelCatalogStore } from '../../stores/modelCatalogStore'
 import { isLlmConfigured } from '../../services/llm'
 import { conversationPath } from '../../services/conversationLinks'
-import { conversationTitle } from '../../utils/conversationTitle'
 import { useLocalModels } from '../../hooks/useLocalModels'
-import { pageColumn } from '../ui/pageWidth'
 import { MainHeader } from '../ui/MainHeader'
-import { formatUsage, usageBreakdown } from '../../utils/formatUsage'
-import { ChatInput } from './ChatInput'
-import { ChatMessageList } from './ChatMessageList'
 import { CompanionPage } from './CompanionPage'
-import { SetupLine } from './CompanionSetup'
-import { ReadingStrip } from './ReadingStrip'
+import { ConversationPage } from './ConversationPage'
 import { useArrival } from './useArrival'
 import { useChatScroll } from './useChatScroll'
 import { useChatSend } from './useChatSend'
@@ -35,12 +28,8 @@ export function ChatView() {
   const ready = isLlmConfigured(llmConfig)
   // Ask LM Studio how much its model can take only when it is the one in use.
   const { models: localModels } = useLocalModels(llmConfig.provider === 'local' ? llmConfig.localBaseUrl : '')
-  const showTokenUsage = useSettingsStore((s) => s.showTokenUsage)
   // Everything below goes by this one, never by what the store has open.
   const shown = useOpenConversation(conversationId)
-  const listedTitle = useChatStore((s) => s.sessions.find((meta) => meta.id === conversationId)?.title)
-  const draft = useChatStore((s) => (shown && s.drafts[shown.id]) || '')
-  const setDraft = useChatStore((s) => s.setDraft)
   const setVisibleSession = useChatStore((s) => s.setVisibleSession)
   const startConversation = useChatStore((s) => s.startConversation)
   const profileLoaded = useProfileStore((s) => s.loaded)
@@ -66,13 +55,13 @@ export function ChatView() {
   // to the model's real window.
   useEffect(() => { useModelCatalogStore.getState().ensure() }, [])
 
-  const { scrollContainerRef, messagesEndRef, handleScroll, snapToBottom } = useChatScroll(shown)
+  const scroll = useChatScroll(shown)
 
   const { handleSend, retry } = useChatSend({
     llmConfig,
     ready,
     localModels,
-    snapToBottom,
+    snapToBottom: scroll.snapToBottom,
   })
 
   // Opening a conversation takes a moment, in which the writer can go somewhere
@@ -92,19 +81,10 @@ export function ChatView() {
     return () => setVisibleSession(null)
   }, [shownId, setVisibleSession])
 
-  // Opening a conversation puts the cursor in the message box. Without a
-  // provider there is none, so focus goes to the conversation itself.
-  const conversationRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (shownId && !ready && document.activeElement === document.body) conversationRef.current?.focus()
-  }, [shownId, ready])
-
   const cameFromRef = useRef<string | null>(null)
   useEffect(() => {
     if (conversationId) cameFromRef.current = conversationId
   }, [conversationId])
-
-  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   // The button can be pressed again before the conversation is there.
   const starting = useRef(false)
@@ -119,12 +99,6 @@ export function ChatView() {
     }
   }, [startConversation, navigate])
 
-  const canGoBack = useNavigationStore(selectCanGoBack)
-  // Opened with nothing before it, a conversation still has the way to the
-  // companion's page, which takes its place and so does not lead back to it.
-  const back = canGoBack ? undefined
-    : { label: 'Companion', onBack: () => navigate('/chat', { replace: true, state: ROOT_STATE }) }
-
   if (!conversationId) {
     if (arriving) return <MainHeader width="reading" title="Companion" />
     return (
@@ -138,54 +112,16 @@ export function ChatView() {
     )
   }
 
-  const isStreaming = shown?.messages.some((m) => m.streaming) ?? false
-
   return (
-    <div ref={conversationRef} tabIndex={-1} className="flex-1 flex flex-col overflow-hidden min-w-0" style={{ outline: 'none' }}>
-      <MainHeader width="reading" title={conversationTitle(shown?.title ?? listedTitle ?? '')} back={back}>
-        {shown && shown.messages.length > 0 && (
-          <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}>
-            {shown.messages.length} {shown.messages.length === 1 ? 'message' : 'messages'}
-          </span>
-        )}
-        {showTokenUsage && shown?.usage && (
-          <span
-            title={`Estimated tokens billed for this conversation, cache-adjusted (reads ~0.1×, writes ~1.25×). Raw: ${usageBreakdown(shown.usage)}`}
-            style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}
-          >
-            {formatUsage(shown.usage)}
-          </span>
-        )}
-      </MainHeader>
-
-      {shown && ready && <ReadingStrip session={shown} draft={draft} llmConfig={llmConfig} localModels={localModels} />}
-
-      <ChatMessageList
-        session={shown}
-        ready={ready}
-        onRetry={() => { if (shown) void retry(shown.id) }}
-        scrollContainerRef={scrollContainerRef}
-        onScroll={handleScroll}
-        messagesEndRef={messagesEndRef}
-      />
-
-      {/* Input pinned below scroll area */}
-      {shown && (
-        <div className="chat-frame">
-          <div style={pageColumn('reading')}>
-            {ready ? (
-              <ChatInput
-                inputRef={inputRef}
-                conversationId={shown.id}
-                value={draft}
-                onChange={(text) => setDraft(shown.id, text)}
-                onSend={(text) => { setDraft(shown.id, ''); void handleSend(shown.id, text) }}
-                disabled={isStreaming}
-              />
-            ) : <SetupLine />}
-          </div>
-        </div>
-      )}
-    </div>
+    <ConversationPage
+      key={conversationId}
+      session={shown}
+      ready={ready}
+      llmConfig={llmConfig}
+      localModels={localModels}
+      scroll={scroll}
+      onSend={(text) => { if (shown) void handleSend(shown.id, text) }}
+      onRetry={() => { if (shown) void retry(shown.id) }}
+    />
   )
 }

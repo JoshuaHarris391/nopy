@@ -49,7 +49,7 @@ export function ReadsLink() {
 /** Takes the place of the message box when a conversation can be read but not continued. */
 export function SetupLine() {
   return (
-    <p style={{ padding: '18px 0', borderTop: '1px solid var(--stone)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--sage-text)' }}>
+    <p style={{ padding: '18px 24px', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--sage-text)' }}>
       The companion isn’t set up, so it can’t reply here.{' '}
       <Link to={PROVIDER_SETTINGS} className="nopy-focus" style={{ color: 'var(--forest-text)', textDecoration: 'underline' }}>Set up the companion</Link>
     </p>

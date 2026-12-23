@@ -31,6 +31,15 @@ export function momentInWords(when: string, now = new Date()): string {
   return `on ${daysAgo > 1 && daysAgo <= 6 ? format(date, 'EEEE') : dateInWords(date, now)}`
 }
 
+/** The time something was said, with the day when it was not today: "3:42 pm" or "Yesterday, 3:42 pm". */
+export function timeInWords(when: string, now = new Date()): string {
+  const date = new Date(when)
+  if (!isValid(date)) return ''
+  const day = dayInWords(when, now)
+  const time = format(date, 'h:mm aaa')
+  return day === 'Today' ? time : `${day}, ${time}`
+}
+
 /** "December", with the year when it is not this one. */
 export function monthInWords(when: string, now = new Date()): string {
   const date = new Date(when)

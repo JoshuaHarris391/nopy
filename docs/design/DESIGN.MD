@@ -372,6 +372,8 @@ Two widths, and no page invents a third. The reading width is load-bearing — i
 
 Header and content share one centered column, so **the page's title and the content under it start on the same line down the left edge**. Moving between pages of the same width, that edge does not move. `MainHeader` and `PageBody` do this when given the same `width`; a page should not set its own margins. The back arrow hangs in the gutter, so a page that has one starts no further right than a page that has not.
 
+**A conversation is the exception.** It has the whole window: no sidebar, no header, no lines. There is a way back in words, a menu, and one column 720px wide. The title scrolls away with the words, like one in a notebook. The title and the companion's words are set in by 24px, in line with the writer's words inside their paper, and the message box is the same paper. Words fade into the page at the top and bottom instead of being cut. A message's time shows only when it is pointed at. Before adding anything here, ask whether it takes something away from around the words.
+
 ---
 
 ## 7. Motion
@@ -410,7 +412,7 @@ Icons appear:
 - In navigation (small, Sage-colored)
 - Inside buttons (paired with a label, never alone unless the function is unambiguous)
 - As metadata prefixes (word count, read time)
-- As the header's back arrow (`ArrowLeft`, icon-only, named "Back to X" in its tooltip and aria-label). Chevrons stay reserved for stepping prev/next; a breadcrumb, where one exists, replaces the arrow rather than sitting beside it.
+- As the header's back arrow (`ArrowLeft`, icon-only, named "Back to X" in its tooltip and aria-label). Chevrons stay reserved for stepping prev/next; a breadcrumb, where one exists, replaces the arrow rather than sitting beside it. In a conversation the arrow has its word beside it, because there is no other navigation on the page
 
 Icons do not appear:
 - As decoration
