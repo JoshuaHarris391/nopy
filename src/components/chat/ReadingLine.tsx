@@ -7,7 +7,7 @@ import { useProfileStore } from '../../stores/profileStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { hydrateEntryContext } from '../../services/chatPersistence'
 import { recentEntries, type PromptPart } from '../../services/contextAssembler'
-import { currentEntryContext, titleFromFirstMessage } from '../../services/conversationLinks'
+import { currentEntryContext, isOpeningByNopy, titleFromFirstMessage } from '../../services/conversationLinks'
 import { serverAddress, textDestination } from '../../services/textDestination'
 import { Popover } from '../ui/Popover'
 import { messagesLeftOut, readingFor, useSources } from './companionPrompt'
@@ -61,7 +61,8 @@ export function ReadingLine({ session, draft, llmConfig, localModels }: {
   const { parts, tokens } = useMemo(() => readingFor(entryContext ?? null, sources), [entryContext, sources])
   const { entries, journalIndexLimit, profile } = sources
   const recent = useMemo(() => recentEntries(entries, journalIndexLimit).length, [entries, journalIndexLimit])
-  const older = messagesLeftOut(session, draft, tokens, sources)
+  // The opening message nopy writes is the first to go, and is not on the page to be counted.
+  const older = Math.max(0, messagesLeftOut(session, draft, tokens, sources) - (isOpeningByNopy(session) ? 1 : 0))
   const loaded = [useProfileStore((s) => s.loaded), useContextStore((s) => s.loaded), useJournalStore((s) => s.loaded)].every(Boolean)
 
   const reading: Reading = { entry: entryContext ? 'read' : session.entryId ? 'deleted' : null, parts, recent, older }

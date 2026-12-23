@@ -10,7 +10,7 @@ export interface Reading {
   parts: PromptPart[]
   /** How many entries the recent entries item lists. */
   recent: number
-  /** How many of the oldest messages have no room. */
+  /** How many of the oldest messages on the page have no room. */
   older: number
 }
 

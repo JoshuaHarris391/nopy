@@ -608,6 +608,32 @@ describe('What the companion is reading', () => {
     expect(JSON.stringify(request.messages)).not.toContain('An earlier')
   })
 
+  it('counts only the messages the writer can see', async () => {
+    /**
+     * A conversation about an entry starts with a message nopy wrote. It is
+     * sent like any other but not shown. When the oldest messages have no room
+     * it is the first to go, and counting it would tell the writer that more of
+     * their conversation is left out than really is.
+     *
+     * Input: a conversation about an entry, with nopy's opening message and one
+     * reply. Type a message so long that neither has room, and send it.
+     * Expected: the line speaks of one message, the only one on the page that
+     * is left out. The request holds neither.
+     */
+    const aboutMonday = { ...conversation('mon', 'About Monday'), entryId: 'mon' }
+    aboutMonday.messages[0].content = 'Let\'s talk about "Monday"'
+    await openJournal(aboutMonday)
+    act(() => useContextStore.setState({ notes: [], injection: {}, loaded: true }))
+    renderApp()
+    await open('mon', 'About Monday')
+    const long = 'so '.repeat(15000)
+    fireEvent.change(await input(), { target: { value: long } })
+    expect(sentence().textContent).toBe('Also reads this entry · no room for the first message')
+    expect(everyName()['This conversation']).toEqual(['All but the first message'])
+    const request = await ask(long)
+    expect(JSON.stringify(request.messages)).not.toMatch(/An earlier|talk about/)
+  })
+
   it('says who receives the words', async () => {
     /**
      * Where the words go is the other half of the promise. "Local" is only a
