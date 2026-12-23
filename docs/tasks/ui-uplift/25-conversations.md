@@ -1,6 +1,6 @@
 # 25 A page of conversations, and a calmer look inside one
 
-**Status:** being built. **Wave 9**, branch `feat/conversations`.
+**Status:** merged. **Wave 9**, branch `feat/conversations`.
 
 ## Progress
 
@@ -153,7 +153,7 @@ Branch `feat/conversations`, cut from `77a85b4`. The code ends at `18c6864`; the
 ### Chosen where the spec was silent
 
 - When nothing goes with the words, the line on the page says "Reads only what you write". "Reads only this conversation" would speak of one that does not exist.
-- When a conversation cannot be started, the words stay in the box and the reason goes to the console. The writer sees no notice.
+- When a conversation cannot be started, the words stay in the box and the reason goes to the console. (A notice was added after the hand-over.)
 - When private mode is turned on in the moment between Enter and the new conversation, nothing is sent and the words stay.
 - Someone who goes to another page in that same moment is not brought back. The message is sent, as they asked.
 - After the last row is deleted, the cursor goes to the box.

@@ -70,12 +70,13 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 7 | [22 No requests of its own](22-no-requests-of-its-own.md) | `feat/no-requests-of-its-own` | 1 | Merged; owner to try a packaged build |
 | 8 | [23 Words that appear like ink](23-words-like-ink.md) | `feat/words-like-ink` | 4 | Merged; owner to try, the pace is a matter of taste |
 | 9 | [24 One scroll for a reply](24-one-scroll.md) | `feat/one-scroll` | 4 | Merged; owner to try |
-| 9 | [25 A page of conversations, and a calmer look inside one](25-conversations.md) | `feat/conversations` | 4 | Building |
+| 9 | [25 A page of conversations, and a calmer look inside one](25-conversations.md) | `feat/conversations` | 4 | Merged; owner to try |
 
 ## Plan log
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, director:** spec 25 is merged. Two things were added while checking it. A notice says so when a conversation cannot be started, and the words stay in the box. An empty conversation that is used again begins with its first words: it showed the day it was made, which can be weeks ago.
 - **23 December, owner:** what the writer has sent is dimmer and stays in a rounded box: it "looks best and easiest to read, and more relaxing on the eyes". Turned down: italics with quotation marks, "exhausting to read", and words set in without a box. The companion's text in a conversation goes from 18 to 19px (spec 25).
 - **23 December, director:** past conversations are in the order in which the writer last wrote in them. The date used until now also changes when a reply ends, so a conversation left while its reply was arriving could jump above a newer one (spec 25).
 - **23 December, owner:** what the writer has sent is dimmer than the companion's words, "like how you might see a quote formatted in a book, so the whole thing feels like you are reading a conversation from a book". (Spec 25.)
