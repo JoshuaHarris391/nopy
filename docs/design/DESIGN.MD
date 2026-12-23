@@ -2,9 +2,11 @@
 
 *Design Philosophy & Visual Language*
 
-Design Document v2.3 — April 2026
+Design Document v2.4 — December 2026
 
-*Reconciled with prototype design tokens, including the actual dark-mode palette. Key changes from v2.0: mixed corner system (sharp containers, rounded interactive), mixed-family typography (serif content + sans UI, with P22 Mackinac reserved for the AI companion), three-token motion system, formalized ink-tinted neutrals with the no-black rule holding in both modes, and a dark-mode metaphor corrected from "Lamplight" (warm sepia) to "Midnight" (cool ground with warm accents).*
+*Reconciled with the app as it stands after the UI uplift. Key changes from v2.3: Lora is the official face for headings and the companion, the type scale and the text colors are listed as real tokens with their measured contrast, the page has two widths and one shared left edge, corners follow a single surface token, and section 11 says what each thing is called.*
+
+*The tokens live in `src/index.css`. Where a value here and a value there differ, the stylesheet is what people see, and this document is what needs correcting.*
 
 ---
 
@@ -57,6 +59,8 @@ Navigation should vanish. Content should arrive. Menu transitions are instant; o
 
 The forest is a feeling, not a graphic. No leaves, no branches, no woodland mascots. The "canopy" is evoked through green-flecked color, warm paper, dappled gradients, and the sense of being gently enclosed.
 
+There is one exception, and it is deliberate. While a profile is being written, the Profile page offers a small game of catching falling leaves. Writing a profile can take minutes, and a wait is the one moment when the writer has nothing of their own to do in the app. The game has no levels and keeps no record, it sits below the progress and the Stop button and never covers them, and it is absent when the system asks for reduced motion. It appears nowhere else, and an empty page is never dressed with it.
+
 ### IX. The Writer Is the Content
 
 The user's words are the most important thing on any screen they appear on. UI chrome — buttons, sidebars, metadata — should visibly defer. If a user's journal entry is on screen, nothing should compete with it.
@@ -91,11 +95,13 @@ The palette is drawn from the canopy itself — forest greens, warm creams, and 
 | Warm Cream | `--warm-cream` | `#F5F0E8` | Secondary background — cards, panels, sidebar |
 | Ink | `--ink` | `#2C3E2C` | Primary text — headings, key content |
 | Manuscript | `--manuscript` | `#3A3A3A` | Body text — journal entries, descriptions |
-| Forest | `--forest` | `#5B7F5E` | Primary accent — CTAs, active states, links |
-| Sage | `--sage` | `#6B8C6B` | Secondary accent — icons, metadata, borders |
-| Amber | `--amber` | `#D4A574` | Warm accent — highlights, notifications, emphasis |
-| Bark | `--bark` | `#8B7355` | Tertiary — subtle borders, dividers |
+| Forest | `--forest` | `#5B7F5E` | Primary accent — filled buttons, active states, icons |
+| Sage | `--sage` | `#6B8C6B` | Secondary accent — icons, borders, decoration |
+| Amber | `--amber` | `#D4A574` | Warm accent — highlights, quotes, the focus ring |
+| Bark | `--bark` | `#8B7355` | Tertiary — subtle borders, dividers, decoration |
 | Stone | `--stone` | `#D4C9B8` | Neutral — borders, rules, inactive elements |
+
+Two further sets stand apart from the palette. `--chart-1` to `--chart-8`, with `--chart-other` and `--chart-grid`, color the charts on Insights and are chosen to be told apart. `--cloth-*` is the book cloth on the shelf: pigment rather than light, so it keeps its values in dark mode, where `--cover-dim` lowers the covers like objects in a darkened room.
 
 ### 4.1.1 The No-Black Rule
 
@@ -143,33 +149,85 @@ A practical consequence: elements like Amber notifications or Forest buttons fee
 
 ### 4.2.2 Dark-Mode Shadows — Tinted, Not Black
 
-The no-black rule holds in dark mode, too. Shadows are tinted toward the Parchment ground (`#0F1420`) rather than pure black:
+The no-black rule is meant to hold in dark mode, too: shadows should be tinted toward the Parchment ground (`#0F1420`) rather than pure black. In light mode, shadows are ink soaked into paper. In dark mode, they are a deeper pool of the same night.
+
+The tokens have not caught up with the rule. Their dark values are black at low strength:
 
 | Token | Dark Mode Value |
 |---|---|
-| `--shadow-warm` | `rgba(5, 8, 16, 0.2)` |
-| `--shadow-warm-hover` | `rgba(5, 8, 16, 0.3)` |
-| `--shadow-warm-deep` | `rgba(5, 8, 16, 0.4)` |
+| `--shadow-warm` | `rgba(0, 0, 0, 0.2)` |
+| `--shadow-warm-hover` | `rgba(0, 0, 0, 0.3)` |
+| `--shadow-warm-deep` | `rgba(0, 0, 0, 0.4)` |
 
-The difference from pure black is small at 20–40% opacity, but it matters: it keeps the material logic consistent across both modes. In light mode, shadows are ink soaked into paper. In dark mode, shadows are a deeper pool of the same night. Nothing in Nopy is ever truly black — not the text, not the borders, not the shadows. The ground colors shift with the time of day; the rule does not.
+At these strengths on so dark a ground the difference is hard to see. The rule still stands for anything new.
 
 ### 4.3 Semantic Colors
 
-| Name | Hex | Role |
-|---|---|---|
-| Gentle Green | `#7BAF7B` | Positive states, growth indicators |
-| Soft Coral | `#C4836A` | Gentle alerts, low-mood indicators (warm, never alarming) |
-| Dusk Blue | `#7B8FA2` | Informational, reflection prompts |
-| Sunlight | `#D4B87A` | Celebrations, milestones |
+| Name | Token | Hex (light) | Role |
+|---|---|---|---|
+| Gentle Green | `--gentle-green` | `#7BAF7B` | Positive states, growth indicators |
+| Soft Coral | `--soft-coral` | `#C4836A` | Gentle alerts, low-mood indicators (warm, never alarming) |
+| Dusk Blue | `--dusk-blue` | `#7B8FA2` | Informational, reflection prompts |
+| Sunlight | `--sunlight` | `#D4B87A` | Celebrations, milestones — held in reserve, not used yet |
+
+### 4.3.1 Colors for Text
+
+On light paper, Forest, Sage, Bark, Soft Coral and Gentle Green are too pale to read at small sizes. They are for lines, icons and decoration. Each has a deeper sister for words:
+
+| Token | Light | Dark | For |
+|---|---|---|---|
+| `--forest-text` | `#3E6142` | Forest | Words that carry the accent, such as links in a reply |
+| `--sage-text` | `#4F6E4F` | Sage | Quiet text: dates, counts, descriptions |
+| `--bark-text` | `#7A6448` | Bark | Warm text: quotes, tags, links inside a sentence |
+| `--coral-text` | `#99563C` | Soft Coral | Errors, and actions that cannot be undone |
+| `--green-text` | `#457245` | Gentle Green | "It worked" |
+
+In dark mode the plain hues are bright enough, so there each text token is simply its hue.
+
+Text on a filled button uses `--on-accent`: white in light mode, the night ground (`#0F1420`) in dark. It sits on `--forest`, or on `--bark-fill` for the warm variant. A dangerous action is `--danger-fill` with `--on-danger`.
+
+Entries that mention harm carry a small marker, which must never be hard to read. Each of the two has a color for its words, a wash behind them, and a line around them:
+
+| Marker | Text (light / dark) | Fill | Line |
+|---|---|---|---|
+| Monitor | `--monitor-text` `#8A5A12` / `#E2B768` | `--monitor-fill` | `--monitor-line` |
+| Concern | `--concern-text` `#8F2A20` / `#EBA398` | `--concern-fill` | `--concern-line` |
+
+The fills and lines are see-through, so the page shows through them and they need no dark value of their own.
 
 ### 4.4 Color Rules
 
 - Never pure white (`#FFFFFF`) as a background — always Parchment or Warm Cream.
 - Never pure black (`#000000`) for text — always Ink or Manuscript.
-- Forest green is reserved for interactive elements and key headings. It is the app's signature; overuse dilutes it.
+- Forest green is reserved for interactive elements. It is the app's signature; overuse dilutes it.
 - Amber is an *event color*. It marks moments of significance. If Amber appears on every screen, it signifies nothing.
 - Semantic colors (Coral, Dusk Blue, Sunlight) should remain rare. When something turns coral, the user should notice.
-- All combinations must pass WCAG AA contrast ratios.
+- All text must pass WCAG AA: a contrast of at least 4.5 to 1 with what is behind it.
+- Text never uses a plain hue where a `-text` token exists, and never Stone.
+
+Contrast, worked out from the tokens in `src/index.css`:
+
+| Text | Light, on Parchment | Light, on Warm Cream | Dark, on Parchment | Dark, on Warm Cream |
+|---|---|---|---|---|
+| `--ink` | 10.7 | 10.1 | 14.5 | 13.2 |
+| `--manuscript` | 10.6 | 10.0 | 10.6 | 9.6 |
+| `--forest-text` | 6.5 | 6.1 | 5.9 | 5.4 |
+| `--sage-text` | 5.3 | 5.0 | 6.2 | 5.7 |
+| `--bark-text` | 5.2 | 4.9 | 5.5 | 5.0 |
+| `--coral-text` | 5.2 | 4.9 | 7.3 | 6.7 |
+| `--green-text` | 5.2 | 4.9 | 8.8 | 8.0 |
+| `--monitor-text`, on its fill | 4.8 | 4.6 | 7.2 | 6.4 |
+| `--concern-text`, on its fill | 6.2 | 5.9 | 7.8 | 7.1 |
+
+| Text on a fill | Light | Dark |
+|---|---|---|
+| `--on-accent` on `--forest` | 4.5 | 5.9 |
+| `--on-accent` on `--bark-fill` | 5.6 | 5.5 |
+| `--on-danger` on `--danger-fill` | 5.5 | 7.3 |
+
+And the reason the text tokens exist, in light mode on Parchment: Forest 4.2, Bark 4.1, Sage 3.5, Soft Coral 2.8, Gentle Green 2.3, Amber 2.0.
+
+How the numbers are made: the WCAG 2 formula, `(lighter + 0.05) / (darker + 0.05)`, where each side is the color's relative luminance. A see-through fill is first blended with the page under it. Numbers are cut to one decimal, never rounded up. The paper grain is not counted. `src/__tests__/design/contrast.test.ts` does the same sums on every run and fails when a pair drops below 4.5, so change a color and the test says at once whether it can still be read. The table is for people; update it when a token changes.
 
 ---
 
@@ -183,38 +241,48 @@ Nopy uses a **mixed-family system**: serifs for content (what the user reads and
 
 | Role | Face | Token | Use |
 |---|---|---|---|
-| Display | **P22 Mackinac Pro** | `--font-display` | Marketing hero, rare app headlines |
-| Heading | P22 Mackinac Pro | `--font-heading` | Section titles, page headers |
-| Page title | **Freight Text Pro** | `--font-title` | Entry titles, date headers |
+| Display | **Lora** | `--font-display` | Page and entry titles, large numbers, marketing hero |
+| Heading | Lora | `--font-heading` | Section titles |
+| Page title | Lora | `--font-title` | The wordmark, book covers, the titles of the shelf and a month |
 | Body | **Source Serif 4** | `--font-body` | Journal entries, long-form reading |
 | UI | **Source Sans 3** | `--font-ui` | Buttons, labels, nav, metadata |
-| Companion | P22 Mackinac Pro | `--font-agent` | The AI companion's voice (see 5.2) |
-| Mono | **JetBrains Mono** | `--font-mono` | Markdown source view, technical metadata |
+| Companion | Lora | `--font-agent` | The AI companion's voice (see 5.2) |
+| Mono | **JetBrains Mono** | `--font-mono` | Paths, addresses, technical metadata |
 
-Fallbacks follow a graceful degradation path: branded face → nearest web-safe equivalent (Lora, Charter, Nunito Sans) → system serif/sans. Specified in that order in every token.
+Four tokens name one face today. They are kept apart by role, so that one voice can change without the others.
+
+The four families are loaded in `index.html`, and a token names only a face that loads or a fallback for it. After the face comes a near equivalent where one exists (Charter, Nunito Sans, Fira Code), then a common face or the system's own serif, sans or mono.
 
 ### 5.2 The Companion Has Its Own Type
 
-The AI companion's messages are set in **P22 Mackinac Pro**, the same face as display headlines — not the body serif the user writes in. This is a subtle but important distinction: the companion is *not the user*, and its voice should not camouflage itself as the user's own writing. A slightly warmer, more editorial face gives the companion a presence — like a letter from a thoughtful correspondent set in a different hand from your own.
+The AI companion's messages are set in **Lora**, the same face as the headings — not the body serif the user writes in. This is a subtle but important distinction: the companion is *not the user*, and its voice should not camouflage itself as the user's own writing. A slightly warmer, more editorial face gives the companion a presence — like a letter from a thoughtful correspondent set in a different hand from your own.
 
-This is the material equivalent of a therapist's voice: familiar, but distinctly *other*. It also solves the problem raised in the prototype audit, where the chat interface felt like AI messages floated on the page without being "held." Giving the companion its own type is the hold.
+This is the material equivalent of a therapist's voice: familiar, but distinctly *other*. Giving the companion its own type is also what *holds* its messages on the page, so they need no bubble around them. The writer's own messages sit on Warm Cream, in the face they write in.
 
 ### 5.3 Typographic Scale
 
-One scale, rendered across the stack above:
+One scale of eight sizes, rendered across the stack above:
 
-- **Display** — marketing hero, rare app moments (80–120px)
-- **H1** — page titles, entry dates (32–40px)
-- **H2** — section headings (24–28px)
-- **Body** — journal content, companion messages (17–19px, line-height 1.6–1.8)
-- **UI** — buttons, labels (14–15px)
-- **Metadata** — timestamps, word counts (12–13px, often in Sage)
+| Token | Size | Use |
+|---|---|---|
+| `--text-display` | 44px | The year on a book cover |
+| `--text-h1` | 32px | An entry's title, the wordmark |
+| `--text-h2` | 24px | The title of a month or the shelf, large numbers |
+| `--text-title` | 20px | Page titles in the header, section titles in a page |
+| `--text-body` | 18px | Companion messages, long-form reading, titles of cards, dialogs and sections in Settings |
+| `--text-ui` | 14px | Buttons, nav, settings |
+| `--text-label` | 13px | Labels, descriptions, quiet controls |
+| `--text-meta` | 12px | Timestamps, word counts, tags — in `--sage-text`, never plain Sage |
+
+A size typed as a number is how a scale drifts, so `src/__tests__/design/styleScan.test.ts` reads every component and fails on one. It also fails on text in Stone or plain white. The few exceptions are listed in the test with their reasons.
+
+The size of an entry on its own page is the writer's choice, from five steps in the editor, and is remembered. The marketing site may go far larger (80–120px for a hero): same faces, higher volume.
 
 Body text leans **larger than SaaS convention**. A journal is for reading; body text should feel like an open book, not a Slack message.
 
 ### 5.4 Reading Width
 
-Content areas are capped at `--content-max: 720px`. This produces a reading line of roughly 60–75 characters in Source Serif 4 at 18px — the zone where long-form prose is most comfortable to read. This cap is honored on all content surfaces (journal entries, companion chat, profile prose) regardless of viewport width. The user's writing never stretches to fill a 1600px monitor.
+Content areas are capped at `--content-max: 720px`. This produces a reading line of roughly 60–75 characters in Source Serif 4 at 18px — the zone where long-form prose is most comfortable to read. This cap is honored on all content surfaces (journal entries, the companion, profile prose) regardless of viewport width. The user's writing never stretches to fill a 1600px monitor.
 
 ### 5.5 Typographic Rules
 
@@ -232,7 +300,7 @@ Content areas are capped at `--content-max: 720px`. This produces a reading line
 
 Nopy uses two corner radii, applied by *role*, not by aesthetic preference.
 
-**Sharp (`0px`) — architectural elements:**
+**Sharp (`--radius-surface: 0px`) — architectural elements:**
 - Page surfaces and backgrounds
 - Sidebar, navigation rails
 - Cards, panels, content containers
@@ -241,14 +309,16 @@ Nopy uses two corner radii, applied by *role*, not by aesthetic preference.
 
 These are the *page*. They have the trimmed edge of a book block.
 
-**Gently rounded — interactive elements:**
-- `--radius-sm: 6px` — small interactive elements (tags, chips, small buttons, input borders)
-- `--radius-md: 10px` — standard interactive elements (primary buttons, form fields, toggles)
-- `--radius-lg: 14px` — prominent interactive elements (large CTAs, search fields, feature buttons)
+Every container takes its corner from this one token, and none writes a number of its own. Sharp cards are the most distinctive choice here and the easiest to second-guess, so the decision is kept in a single line of `src/index.css`: set `--radius-surface` to `14px` and every card, panel and dialog is rounded.
+
+**Gently rounded (`--radius-sm: 6px`) — interactive elements:**
+- Buttons, links that look like buttons, menu items
+- Inputs, selects, form fields
+- Month tabs and other small controls
 
 These are *things the user touches*. A held object has no sharp points. The gentle rounding signals interactiveness without descending into the generic 16px+ rounding of the wellness-app category.
 
-**Exception:** Avatars, mood dots, and other circular markers remain fully circular.
+**Exception:** Avatars, mood dots, and other circular markers remain fully circular. Pills — tags, markers, switches — have round ends.
 
 The test: *Is this element a surface that holds content, or an object the user acts upon?* Surfaces are cut. Objects are held.
 
@@ -262,11 +332,13 @@ Nopy does not use pure-black shadows. All shadows are tinted with Ink green, pro
 
 | Token | Value | Use |
 |---|---|---|
-| `--shadow-warm` | `0 1px 2px rgba(44, 62, 44, 0.06)` | Resting state — cards on page |
-| `--shadow-warm-hover` | `0 2px 6px rgba(44, 62, 44, 0.12)` | Hover and focus states |
-| `--shadow-warm-deep` | `0 6px 16px rgba(44, 62, 44, 0.18)` | Modals, popovers, elevated surfaces |
+| `--shadow-warm` | `rgba(44, 62, 44, 0.06)` | Resting state — cards on page, as `0 2px 8px` |
+| `--shadow-warm-hover` | `rgba(44, 62, 44, 0.12)` | Hover, as `0 6px 22px` |
+| `--shadow-warm-deep` | `rgba(44, 62, 44, 0.18)` | Dialogs and popovers, as `0 12px 40px` |
 
-Shadows remain restrained. Most elements should feel *printed on* the page, not *floating above* it. `--shadow-warm-deep` is reserved for true overlays — modals and popovers — never for decorative lift on cards.
+The tokens are colors only. Each component writes the offset and blur beside them, as shown.
+
+Shadows remain restrained. Most elements should feel *printed on* the page, not *floating above* it. `--shadow-warm-deep` is reserved for true overlays — modals and popovers — and for a card while it is being dragged, never for decorative lift.
 
 ### 6.4 Whitespace
 
@@ -274,24 +346,28 @@ Generous. Breathe. The page is not a resource to conserve. A journal entry scree
 
 ### 6.5 Paper Texture
 
-A subtle grain applied to Parchment and Warm Cream backgrounds. The texture must:
+A subtle grain laid over the whole window. The texture must:
 
 - Be *nearly imperceptible* at normal viewing distance — felt, not seen.
 - Resemble the tooth of real paper stock, not a Photoshop filter.
 - Tile seamlessly without visible repetition.
-- Be provided at 1x, 2x, and 3x for retina displays.
-- Be color-appropriate for both light mode (warm cream grain) and dark mode (subtle leather grain).
+- Stay crisp on any display. It is drawn as noise in an inline SVG in `src/index.css`, so there is no image to provide at several sizes.
+- Suit both modes. Light mode darkens the paper with it at a strength of 0.15; dark mode lifts the ground with it at 0.03.
 
 If the texture becomes noticeable, it has failed. It should only be missed when it is removed.
 
-### 6.6 Layout Tokens
+### 6.6 The Page Frame
 
 | Token | Value | Role |
 |---|---|---|
-| `--sidebar-width` | `221px` | Primary nav rail width |
-| `--content-max` | `720px` | Max width for content (journal, chat, profile prose) |
+| `--content-max` | `720px` | The *reading* width: entries, the companion, the profile, Insights, Settings |
+| `--content-wide` | `1000px` | The *wide* width: the shelf, a month's cards, All entries, What nopy reads |
+| `--page-gutter` | `44px`, or `20px` in a window under 640px | The least space between the column and the edge of the page |
+| `--sidebar-width` | `221px`, or 64px folded | Primary nav rail width |
 
-The 720px content cap is load-bearing — it enforces a reading-appropriate line length across every content surface. See §5.4.
+Two widths, and no page invents a third. The reading width is load-bearing — it enforces a comfortable line length on every surface that holds prose (see 5.4). The wide one is for things that are scanned rather than read.
+
+Header and content share one centered column, so **the page's title and the content under it start on the same line down the left edge**. Moving between pages of the same width, that edge does not move. `MainHeader` and `PageBody` do this when given the same `width`; a page should not set its own margins. The back arrow hangs in the gutter, so a page that has one starts no further right than a page that has not.
 
 ---
 
@@ -319,7 +395,7 @@ No parallax. No loading spinners where a skeleton will do. No decorative motion.
 
 ### 7.3 The One Ambient Motion
 
-A single permitted ambient motion: a soft, slow blink on the text cursor when the user is invited to write. This is the app breathing — not decorative, but alive. It suggests the page is listening.
+A single permitted ambient motion: a soft, slow blink on the text cursor when the user is invited to write. This is the app breathing — not decorative, but alive. It suggests the page is listening. The cursor is the system's own, colored Forest.
 
 ---
 
@@ -346,7 +422,7 @@ The brand should ultimately develop a small set of custom icons for the product'
 
 ### 9.1 In the App
 
-None. The app contains no photography and no illustration. The user's writing, well-set on warm paper, is the imagery.
+None. The app contains no photography and no illustration, the game in Principle VIII aside. The user's writing, well-set on warm paper, is the imagery.
 
 ### 9.2 On the Marketing Site
 
@@ -360,7 +436,8 @@ No stock photography. No hands holding journals. No candles, tea cups, cozy cabi
 
 A small engraved/woodcut-style glyph accompanying the "nopy" wordmark functions as a secondary brand signature — the modern equivalent of a book publisher's colophon. It may appear:
 
-- Beside the wordmark in the app header
+- Beside the wordmark at the top of the sidebar
+- Alone on the page while a journal opens
 - As a favicon
 - Enlarged as a decorative element on marketing section breaks
 - As a closing mark at the end of long-form content (the colophon tradition)
@@ -385,6 +462,27 @@ The app's voice is *companion-like* — addressing the user as a gentle, literat
 
 - The companion speaks at **moments of significance** (prompts, reflections, AI messages). Administrative UI (settings, navigation, buttons) remains plainly labeled.
 - There is a razor-thin line between *gentle companion* and *twee AI concierge*. When in doubt, write less and more plainly.
+
+### 11.1 One Name for Each Thing
+
+Each thing in the app has one name, wherever it appears. Names are plain words for what the writer gets, not for how it is made.
+
+| Use | Instead of |
+|---|---|
+| Shelf (the journal's years only) | Shelf, for what the companion reads |
+| All entries | Index, when it means the list |
+| Update insights (Insights page); Rebuild all insights (Settings) | Index, Re-index, Update Index |
+| Conversation | Chat, Session |
+| Companion (the area) | Chat |
+| What nopy reads | Context, Shelf |
+| Talk it through | Start Session |
+| Entries to include | Scope |
+| Revise, Start fresh | Build: Incremental, Full |
+| Plenty of room, with the number on hover | ~150 tok |
+
+"Index" stays in two places, because both show something exactly as it is: the heading "Journal Entry Index" in the full view of Recent entries, which is word for word what the companion is sent, and the field names in an entry's raw details.
+
+These are names on screen. Code, stores and the journal's files keep the words they have.
 
 ---
 
@@ -419,4 +517,4 @@ The test for any new surface is: *does it feel like it came from the same notebo
 
 ---
 
-*End of document. Version 2.0. Voice and copy guide, component-level specifications, and full dark-mode palette audit to follow in subsequent documents.*
+*End of document. Version 2.4, December 2026. A full voice and copy guide is to follow in a separate document. The app's components are described in [`docs/architecture/components.md`](../architecture/components.md).*
