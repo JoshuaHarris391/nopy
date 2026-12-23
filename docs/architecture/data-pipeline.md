@@ -23,12 +23,12 @@ If you are reading this file for the first time, start here. The rest of the doc
 
 ### The mental model
 
-Nopy is a journaling app. Every entry is a plain markdown file that lives in a folder on the user's computer. That folder is "the journal." The user picks where it lives in settings.
+Nopy is a journaling app. Every entry is a plain markdown file that lives in a folder on the user's computer. That folder is "the journal." The user picks where it lives when nopy first starts, and can change it in Settings.
 
 There are three places where entry data exists at any given moment:
 
 1. **On disk** — the `.md` files. This is the real, canonical data. If nopy disappeared tomorrow, the user still has their journal.
-2. **In IndexedDB** — the browser's local database. This is a cache so the app doesn't have to re-read every file on launch.
+2. **In IndexedDB** — the browser's local database. This is a cache. In a browser, where there is no folder, it is the only lasting copy.
 3. **In memory** — Zustand stores that React components read from to render the UI.
 
 ```
@@ -43,7 +43,7 @@ There are three places where entry data exists at any given moment:
                                                                 └─────────┘
 ```
 
-The golden rule: **disk is the source of truth.** IndexedDB and memory are both just faster copies of it. There are no file watchers and no automatic sync timers — writes happen on save, reads happen on sync, and the user controls both.
+The golden rule: **disk is the source of truth.** IndexedDB and memory are both just faster copies of it. There are no file watchers and no sync timers — writes happen on save, and reads happen when a journal is opened or the user presses Sync.
 
 ### What a markdown file looks like
 
@@ -66,36 +66,36 @@ Each file has a frontmatter block between `---` fences followed by the body. The
 
 ### The lifecycle of an entry
 
-**When the user opens the app** → `journalStore.loadEntries()` reads the `nopy-entries` key out of IndexedDB. That is it — no disk reads, no file walking. If the cache has 500 entries they all show up instantly. See [`loadEntries`](#loadentries).
+**When the user opens the app** → on the desktop, `Launch` opens the only journal nopy knows, or asks which one. Either way `switchJournal()` empties the caches and reads the folder again, so what is on screen is what is on disk. See [Journal switching](#journal-switching). In a browser there is no folder, and `journalStore.loadEntries()` reads the entries out of IndexedDB. See [`loadEntries`](#loadentries).
 
-**When the user clicks "Sync"** → `syncFromDisk()` walks the journal directory, reads every `.md` file, parses each one, and reconciles the results against whatever is in memory. Entries are matched by id, and whichever side has the newer `updatedAt` wins (disk wins on ties). See [Sync and reconciliation](#sync-and-reconciliation).
+**When the user clicks "Sync"** → `syncFromDisk()` walks the journal directory, reads every `.md` file, parses each one, and reconciles the results against whatever is in memory. Entries are matched by id, and where the two differ the file wins, unless the entry has a change that is not in its file yet. See [Sync and reconciliation](#sync-and-reconciliation).
 
 **When the user types in the editor** → the EntryEditor saves 1.5 seconds after a pause, at least every 3 seconds while typing, and whenever the entry is left. A save calls `updateEntry()`, which updates in-memory state at once, then writes IndexedDB and the markdown file. See [Writing entries](#writing-entries).
 
 **When the user clicks "Update insights" on Insights** → entries that were never indexed, have no usable record, or were rewritten since are sent to the lightweight model one at a time, oldest first. Each response is parsed by a tolerant Zod schema, then checked locally (closed vocabularies, verbatim quotes, roster leakage, confidence floor) and repaired through up to three retries before the structured record is written into the entry's frontmatter. See [AI entry processing](#ai-entry-processing).
 
-**When the user clicks "Generate Profile"** → the entries in the chosen **scope** run through a [six-phase pipeline](#profile-generation): index any never-indexed ones, compute local stats, compute a corpus report from the records, generate a summary profile (lightweight model), generate or revise the full clinical document (main model) from records only, then keep the result as a new version and select it. Raw entry text is never sent to the profile steps.
+**When the user asks for a profile** ("Write my profile" the first time, "Generate" after that) → nopy takes the entries chosen under "Entries to include", works out statistics and a corpus report from their records, has the lightweight model write the summary, has the main model write or revise the full text, and keeps the result as a new version. It uses the insights there are and never updates them. Raw entry text is never sent to the profile steps. See [profile generation](#profile-generation).
 
 ### The validation layer
 
-Three Zod schemas sit at trust boundaries. The point of all three is the same: never let unvalidated data reach IndexedDB or disk.
+Three Zod schemas sit at the main trust boundaries, so that text from a file or a model is checked before nopy uses it.
 
 | Schema | Guards | Behaviour |
 |---|---|---|
-| [`FrontmatterEntrySchema`](#frontmatter-validation) | Data coming in from disk | Lenient on shape (fields optional), strict on types. Bad frontmatter loads the entry as unindexed with body preserved. |
+| [`FrontmatterEntrySchema`](#frontmatter-validation) | Data coming in from disk | Lenient on shape (fields optional), strict on types. Bad frontmatter loads the whole file as an entry's text, with no metadata. |
 | [`EntryRecordCoercedSchema`](#coercion-rules) | AI responses for entry indexing | Most forgiving of the three — every field falls back to null/empty so one bad field never fails the entry; closed vocabularies are enforced afterwards by local guards. |
 | `ProfileResponseSchema` | AI response for the narrative profile | Strict. |
 
 ### Things that might trip you up
 
-- **No file watchers.** If the user edits a file in another editor, nopy will not notice until the next manual sync. See [Operational notes](#no-file-watchers).
-- **No atomic writes.** Memory, IndexedDB, and disk writes happen in sequence. If the disk write fails after the IndexedDB write succeeds, the two drift until the next sync. See [Write ordering](#write-ordering-and-atomicity).
+- **No file watchers.** If the user edits a file in another editor, nopy will not notice until the next sync. See [Operational notes](#no-file-watchers).
+- **No atomic writes.** Memory, IndexedDB, and disk writes happen in sequence. If the disk write fails after the IndexedDB write succeeds, the cache stays ahead of the file until a later save works. See [Write ordering](#write-ordering-and-atomicity).
 - **Journal switching wipes the cache.** Picking a new journal folder clears IndexedDB entirely and hydrates fresh from the new directory. See [Journal switching](#journal-switching).
 - **AI processing is sequential.** The indexing loop processes entries one at a time, not in parallel, for rate-limit safety.
 
 ---
 
-The rest of this document is the reference-level detail: exact field tables, regex patterns, write paths, and line numbers. Use it when you need to touch one of these areas, not as a first read.
+The rest of this document is the reference-level detail: exact field tables, file formats and write paths. Use it when you need to touch one of these areas, not as a first read.
 
 ## Markdown format
 
@@ -104,7 +104,7 @@ Every entry file has frontmatter wrapped in `---` fences, followed by a blank li
 Two rules define the format:
 
 - **Values are standard YAML.** The serialiser uses `yaml.stringify()` and the parser uses `yaml.parse()` from the `yaml` library. Strings, arrays, objects, and multi-line values are all handled by the library.
-- **The parser splits on `---` fences, then parses YAML.** See `parseMarkdown()` in `src/services/fs.ts`. The regex `/^---\n([\s\S]*?)\n---\n\n?([\s\S]*)$/` splits the file into frontmatter and body, then `yaml.parse()` handles the frontmatter block. Malformed YAML falls back to treating the entry as plain markdown (body preserved, metadata discarded).
+- **The parser splits on `---` fences, then parses YAML.** See `parseMarkdown()` in `src/services/fs.ts`. The regex `/^---\n([\s\S]*?)\n---\n\n?([\s\S]*)$/` splits the file into frontmatter and body, then `yaml.parse()` handles the frontmatter block. Malformed YAML falls back to treating the file as plain markdown: all of it, frontmatter text included, becomes the body.
 
 For the full disk I/O reference, see `docs/architecture/filesystem-layer.md`.
 
@@ -114,20 +114,20 @@ For the full disk I/O reference, see `docs/architecture/filesystem-layer.md`.
 
 ## Disk I/O
 
-Disk I/O is owned entirely by `src/services/fs.ts`: entry writes (`saveEntryToDisk`, `deleteEntryFromDisk`), entry reads (`loadEntriesFromDisk`), the selected profile (`saveProfileToDisk`) and the profile history (`saveProfileVersionToDisk`, `loadProfileHistoryFromDisk`, `deleteProfileVersionFromDisk`), plus `revealEntryOnDisk` for the entry view's folder button. Everything goes through Tauri's filesystem and opener plugins.
+Entry and profile files are read and written in `src/services/fs.ts`: entry writes (`saveEntryToDisk`, `deleteEntryFromDisk`), entry reads (`loadEntriesFromDisk`), the selected profile (`saveProfileToDisk`) and the profile history (`saveProfileVersionToDisk`, `loadProfileHistoryFromDisk`, `deleteProfileVersionFromDisk`), plus `revealEntryOnDisk` for "Show in Finder" in an entry's menu ("Show in folder" on other systems). `profileStore.loadProfileFromDisk()` reads the selected profile, `chatPersistence.ts` owns `chat.ndjson`, and `contextPersistence.ts` owns the `context/` folder. Everything goes through Tauri's filesystem and opener plugins. [`filesystem-layer.md`](filesystem-layer.md) lists what is in the folder.
 
 ### Reading entries
 
-`loadEntriesFromDisk()` (`fs.ts:159`) walks the journal directory and builds a `JournalEntry[]`:
+`loadEntriesFromDisk()` walks the journal directory and builds a `JournalEntry[]`:
 
 1. `readDir(journalPath)` lists the directory.
 2. For each `.md` file, `readTextFile` loads the contents.
 3. [`parseMarkdown()`](#markdown-format) splits it into `{ frontmatter, content }`.
-4. [`FrontmatterEntrySchema.safeParse(frontmatter)`](#frontmatter-validation) validates the frontmatter. On failure, a warning is logged and the entry is treated as if it had no frontmatter — its body is preserved, but metadata is discarded.
-5. Fields are filled in with fallbacks: missing `id` gets a fresh UUID, missing timestamps fall back to a date parsed from the filename or `now()`, missing tags default to `[]`, missing `indexed` defaults to `false`, a missing `indexVersion` reads as `1` when the entry is indexed (legacy summary-only) and `0` otherwise. An `insight` block that fails validation is dropped to `null` with a console warning naming the file and the issues; the entry then counts as stale and Settings offers to re-index it.
+4. [`FrontmatterEntrySchema.safeParse(frontmatter)`](#frontmatter-validation) validates the frontmatter. On failure, a warning is logged and the file is treated as if it had no frontmatter: no word is lost, but the frontmatter text becomes part of the body, and the entry gets a fresh id.
+5. Fields are filled in with fallbacks: missing `id` gets a fresh UUID, missing timestamps fall back to a date parsed from the filename or the present time, missing tags default to `[]`, missing `indexed` defaults to `false`, a missing `indexVersion` reads as `1` when the entry is indexed (legacy summary-only) and `0` otherwise. An `insight` block that fails validation is dropped to `null` with a console warning naming the file and the issues; the entry then counts as stale, and "Update insights" on Insights reads it again.
 6. The result is sorted by `createdAt` descending.
 
-**Plain markdown imports are supported transparently.** The parser returns an empty frontmatter object, the empty object passes the (all-optional) schema, and `loadEntriesFromDisk` infers the title from the filename and uses the entire file as the body. Dropping a bare `.md` file into the journal directory and clicking Sync is a first-class import flow.
+**Plain markdown imports are supported transparently.** The parser returns an empty frontmatter object, the empty object passes the (all-optional) schema, and `loadEntriesFromDisk` infers the title from the filename, without a leading date, and uses the entire file as the body. Dropping a bare `.md` file into the journal directory and clicking Sync is a first-class import flow.
 
 ### Frontmatter validation
 
@@ -148,9 +148,10 @@ Disk I/O is owned entirely by `src/services/fs.ts`: entry writes (`saveEntryToDi
 | `indexModel` | `string \| null` (optional) | — |
 | `indexedHash` | `string \| null` (optional) | `null` when missing or unreadable; the entry then counts as current |
 | `insight` | `EntryInsightSchema \| null` (optional) | `null` on validation failure (`.catch`) |
+
 Every field is optional so that an empty frontmatter block (plain markdown imports) still parses successfully. UUID and ISO datetime formats are intentionally not enforced — legacy entries may have non-standard values, and `loadEntriesFromDisk` handles missing fields with its own fallbacks.
 
-The schema is **strict about shape**, though: if `mood` is present it must be a valid `MoodScore`, and if `tags` is present it must be an array of strings. A corrupted file with `mood: "bad"` won't silently become an entry with garbage mood data — it will fail validation and load with its metadata discarded and its body intact.
+The schema is **strict about shape**, though: if `mood` is present it must be a valid `MoodScore`, and if `tags` is present it must be an array of strings. A corrupted file with `mood: "bad"` won't silently become an entry with garbage mood data — it will fail validation and load as plain markdown.
 
 ### Writing entries
 
@@ -199,11 +200,16 @@ Nopy uses [`idb-keyval`](https://github.com/jakearchibald/idb-keyval) as a thin 
 | `nopy-profile` | `PsychologicalProfile` (the selected version) | [`profileStore`](#profilestore) |
 | `nopy-profile-history` | `ProfileVersionMeta[]` (newest first) | [`profileStore`](#profilestore) |
 | `nopy-profile-version:<id>` | `PsychologicalProfile` (one kept generation) | [`profileStore`](#profilestore) |
-| `nopy-settings` | `UserSettings` | [`settingsStore`](#settingsstore) (via Zustand `persist`) |
+| `nopy-context-notes` | `ContextNote[]` | `contextStore` |
+| `nopy-context-injection` | `ContextInjection[]`: what the companion reads, and in what order | `contextStore` |
+| `nopy-litellm-windows` | The public list of context windows, and when it was fetched | `modelCatalogStore` |
+| `nopy-provider-windows` | Context windows the providers reported | `modelCatalogStore` |
 | `chat:meta` | `ChatSessionMeta[]` | [`chatStore`](#chatstore) |
 | `chat:session:{id}` | `ChatSession` | [`chatStore`](#chatstore) |
 
-Every mutation writes the full value back. There is no partial update, batching, or lazy flush. If a write throws, the calling store method propagates the error — there is no optimistic rollback.
+Settings are not here: they are in the browser's local storage, under `nopy-settings`.
+
+Every mutation writes the full value back. There is no partial update. If a write throws, the calling store method propagates the error — there is no optimistic rollback.
 
 ## Zustand stores
 
@@ -222,7 +228,7 @@ The central store for entries. Its methods form a consistent write path: every m
 
 #### `loadEntries`
 
-Called once on app mount. Reads `nopy-entries` from IndexedDB and pushes it into state. This is the path that makes the app feel instant — no file I/O involved.
+Reads `nopy-entries` from IndexedDB and puts it in state, with no file I/O. Pages that need entries call it through `useEnsureEntriesLoaded` while `loaded` is false. In the desktop app it runs during a [journal switch](#journal-switching), just after the cache was emptied, and the sync that follows brings the entries in.
 
 #### Writing entries
 
@@ -234,24 +240,24 @@ The three-layer write is **not atomic.** If the disk write fails, the cache is a
 
 ### `profileStore`
 
-Holds the **selected** `PsychologicalProfile` plus the list of every kept version (`versions`), and runs profile generation. `selectVersion(id)` and `deleteVersion(id)` manage the history; the selected version is the one Context and Chat read.
+Holds the **selected** `PsychologicalProfile` plus the list of every kept version (`versions`), and runs profile generation. `selectVersion(id)` and `deleteVersion(id)` manage the history; the selected version is the one the companion reads.
 
 #### Profile generation
 
 `generateProfile()` works from the records there are and never updates insights itself:
 
-1. **Local stats** — `computeLocalStats()` calculates average mood, journaling streak, average entry length, and reflection depth. No API call.
+1. **Local stats** — `computeLocalStats()` calculates average mood, journaling streak (stored with the profile, not shown), average entry length, and reflection depth. No API call.
 2. **Corpus report and summary profile** — `buildCorpusReport()` computes monthly rollups, the people roster, recurring phrases, predictions and safety flags from the records (no call); `generateProfileFromEntries()` then sends that report plus brief records to the lightweight model and returns structured themes, cognitive patterns, strengths, growth areas, and emotional trends. Validated with `ProfileResponseSchema`.
 3. **Full profile** — `generateFullProfile()` sends the corpus report and rendered index records (never entry bodies) to the main model and returns a 2000–3500 word clinical markdown document; in incremental mode it sends the selected prior profile and only the records that profile has not seen, or saw before the entry was rewritten. A profile remembers this in `analyzedEntryIds` and `analyzedHashes` (entry id to the `indexedHash` it read). Where a fingerprint is missing, as in profiles from an older nopy, the entry counts as read, and the next revision fills it in. A bad `analyzedHashes` is ignored, and an older nopy ignores the field and drops it when it saves that profile again. Not validated — the output is a free-form markdown string. The record tiers and budget fitting are described in [`llm-pipeline.md`](llm-pipeline.md#profile-generation).
-4. **Persist** — merges everything into a new `PsychologicalProfile` version (with `id`, `createdAt`, the `scope` it was generated from, and `basedOn` when it revised the selected version), keeps it under `nopy-profile-version:<id>` and `profiles/history/<id>.json` (+ `.md`), adds it to `nopy-profile-history`, then selects it: `nopy-profile`, `profiles/profile.json` and `profiles/psychological-profile.md` always hold the selected version, which is what Context and Chat inject. Earlier versions are never overwritten; the Profile page can put any of them back in use or delete the ones not in use. The one in use can be deleted when it is the only one, which removes the profile from IndexedDB and from the `profiles/` folder.
+4. **Persist** — merges everything into a new `PsychologicalProfile` version (with `id`, `createdAt`, the `scope` it was generated from, and `basedOn` when it revised the selected version), keeps it under `nopy-profile-version:<id>` and `profiles/history/<id>.json` (+ `.md`), adds it to `nopy-profile-history`, then selects it: `nopy-profile`, `profiles/profile.json` and `profiles/psychological-profile.md` always hold the selected version, which is what the companion reads. Earlier versions are never overwritten; the Profile page can put any of them back in use or delete the ones not in use. The one in use can be deleted when it is the only one, which removes the profile from IndexedDB and from the `profiles/` folder.
 
-   Before step 1 the entry list is narrowed by the Profile page's **scope** setting (all entries, newest N, or last N months), so stats, the corpus report and both LLM passes see the same scoped list. A revision is only attempted when the selected version was generated under the same scope.
+   Before step 1 the entry list is narrowed by the Profile page's **scope** setting (all entries, newest N, or last N months), so stats, the corpus report and both LLM passes see the same scoped list. On the page the setting is called "Entries to include". A revision is only attempted when the selected version was generated under the same scope.
 
-Each phase updates `phase` and `progress` in the store so the UI can show a progress bar. `generating` stays true for two seconds after a run, so that its last words can be read; `ending` is true for those two seconds, when there is nothing left to stop. `lastError` keeps the reason a run failed until the next one. The store owns the run: only one can be in progress, leaving the Profile page does not stop it, and `stopGenerating()` ends it from any page. A stopped run sends nothing more and saves no profile, so the selected version stays as it was. Turning on private mode stops both the profile and any indexing. Switching journal stops the profile, so it cannot be saved into the next one.
+Each step updates `phase` and `progress` in the store so the UI can show a progress bar. The phases read "Reading your entries", "Finding what recurs", "Writing the full profile" and "Saving". If only the full text fails, the rest is kept as a version, with the previous full text if there was one, and `lastError` says so. `generating` stays true for two seconds after a run, so that its last words can be read; `ending` is true for those two seconds, when there is nothing left to stop. `lastError` keeps the reason a run failed until the next one. The store owns the run: only one can be in progress, leaving the Profile page does not stop it, and `stopGenerating()` ends it from any page. A stopped run sends nothing more and saves no profile, so the selected version stays as it was. Turning on private mode stops both the profile and any indexing. Switching journal stops the profile, so it cannot be saved into the next one.
 
 ### `settingsStore`
 
-Simple state (API key, preferred model, journal path, theme, sidebar collapse states) persisted through Zustand's `persist` middleware to IndexedDB under `nopy-settings`.
+Provider keys and models, the journal path and recent journals, theme, private mode and what the writer last chose on each page. Zustand's `persist` middleware keeps it in local storage under `nopy-settings`, with a version number and a `migrate` function. Nothing in the journal folder holds settings or keys.
 
 ### `chatStore`
 
@@ -259,18 +265,18 @@ Chat sessions are stored one per key (`chat:session:{id}`) with a separate `chat
 
 ## Sync and reconciliation
 
-`syncFromDisk()` (`journalStore.ts:69`) is the merge function between the in-memory cache and the on-disk state. It is called manually from the Sync button in `JournalView` and automatically after a [journal switch](#journal-switching).
+`syncFromDisk()` is the merge function between the in-memory cache and the on-disk state. It is called from the Sync button in the journal's header (`JournalHeaderActions`) and during a [journal switch](#journal-switching), which includes every launch of the desktop app.
 
 Steps:
 
 1. Wait up to 3 seconds for queued writes, then load all entries from disk via [`loadEntriesFromDisk`](#reading-entries).
 2. Index both sides by `id`, and disk entries also by `title.toLowerCase()`.
-3. If two files carry the same frontmatter `id` (a copied file, or a rename whose old file survived), only the most recently updated one is loaded, no write-back is attempted for that id, and `lastError` names both files so the writer can delete one. Otherwise, for each disk entry matched by id to a memory entry, **disk wins when `disk.updatedAt >= memory.updatedAt`.** Disk entries with no memory match are added. Memory entries not found by id or title on disk are removed. The exception to both is an entry whose latest version has not reached its file: the memory copy is kept.
+3. If two files carry the same frontmatter `id` (a copied file, or a rename whose old file survived), only the most recently updated one is loaded, no write-back is attempted for that id, and `lastError` names both files so the writer can delete one. Otherwise, a disk entry that matches a memory entry by id replaces it if anything in it differs. **The file wins, whatever the two `updatedAt` values say.** Disk entries with no match are added, and memory entries whose id is not on disk are dropped; one whose title is on disk under another id is not counted as removed. The exception to all of this is an entry whose latest version has not reached its file: the memory copy is kept.
 4. Sort the merged result by `createdAt` descending and write it to IndexedDB.
-5. **Write-back pass:** any disk entry that originally lacked an `id` in its frontmatter (typically a plain-markdown import that was just assigned a fresh UUID by [`loadEntriesFromDisk`](#reading-entries)) is saved back to disk so it gains full frontmatter for next time. The write-back names the file after the entry's title, so an import like `My Day.md` becomes `my-day.md`; the new name is stored in the entry's `sourceFilename`. An entry matched by id also adopts the filename found on disk. Every later save targets that name; a stale one would make the next save start a second file.
+5. **Write-back pass:** every disk entry that was new to memory is saved back to its file. This is how a plain-markdown import gets its frontmatter and its fresh UUID. After a journal switch memory starts empty, so the pass covers every entry in the folder. The write-back names the file after the entry's title, so an import like `My Day.md` becomes `my-day.md`; the new name is stored in the entry's `sourceFilename`. An entry matched by id also adopts the filename found on disk. Every later save targets that name; a stale one would make the next save start a second file.
 6. Return `{ added, updated, removed }` counts for the UI to show.
 
-Disk wins on timestamp ties. External edits to a `.md` file are picked up on the next sync, regardless of whether the memory copy was also modified.
+So an edit made in another program is picked up on the next sync.
 
 ## AI processing
 
@@ -342,12 +348,12 @@ Covered in [`profileStore` → Profile generation](#profile-generation).
 
 ## Chat persistence
 
-Chat sessions are persisted to `{journalPath}/chat.ndjson` so conversations survive IndexedDB clears and travel with the journal folder. The file is newline-delimited JSON: one session per line, no envelope. The persistence is **one-way: app → disk.** Disk is a backup and portability layer; IndexedDB remains the runtime source of truth.
+Chat sessions are persisted to `{journalPath}/chat.ndjson` so conversations survive IndexedDB clears and travel with the journal folder. The file is newline-delimited JSON: one session per line, no envelope. While a journal is open the persistence is **one-way: app → disk.** IndexedDB is what nopy reads and changes; the file is read when a journal is opened, or when IndexedDB holds no conversations.
 
 ### File structure
 
 ```
-{"id":"uuid-1","title":"2026-04-13 — morning reflection","messages":[{"id":"...","role":"user","content":"...","timestamp":"..."}],"summary":null,"createdAt":"...","updatedAt":"...","status":"active","entryId":"uuid-of-the-entry","entryContextRef":"2026-04-03.md"}
+{"id":"uuid-1","title":"Morning reflection","messages":[{"id":"...","role":"user","content":"...","timestamp":"..."}],"summary":null,"createdAt":"...","updatedAt":"...","status":"active","entryId":"uuid-of-the-entry","entryContextRef":"2026-04-03.md"}
 {"id":"uuid-2","title":"Evening recap","messages":[...],"summary":null,"createdAt":"...","updatedAt":"...","status":"active","entryId":null,"entryContextRef":null}
 ```
 
@@ -367,14 +373,15 @@ The migration is wrapped in a try/catch — if writing the new file fails, the l
 
 ### Write path (cache → disk)
 
-Every `chatStore` method that writes to IndexedDB also calls `_persistToDisk()`, which reads all full sessions from IDB and passes them to `scheduleChatSave()`. The save is **debounced by 2 seconds** — rapid sequential writes (e.g. `finalizeStreamingMessage` followed immediately by `updateSessionTitle`) collapse into a single disk write.
+Every change to the list of conversations or to a conversation's messages also calls `_persistToDisk()`, which reads all full sessions from IDB and passes them to `scheduleChatSave()`. The save is **debounced by 2 seconds** — rapid sequential writes (e.g. `finalizeStreamingMessage` followed immediately by `updateSessionTitle`) collapse into a single disk write.
 
 `updateStreamingMessage` (the high-frequency, in-memory-only streaming update) does **not** trigger a disk write. While a reply arrives, the conversation is saved every 5 seconds, and once more when the window closes.
 
-**A reply that was cut short.** On disk, a reply still arriving is written as one that ended early: with its words and `"unfinished": "stopped"`, or left out when no word had arrived. If nopy closes then, the file already says what happened; if not, the finished reply replaces it. In IndexedDB it keeps its `streaming` flag, so `loadSession()` treats a `streaming` message that no reply is filling the same way. 
+**A reply that was cut short.** On disk, a reply still arriving is written as one that ended early: with its words and `"unfinished": "stopped"`, or left out when no word had arrived. If nopy closes then, the file already says what happened; if not, the finished reply replaces it. In IndexedDB it keeps its `streaming` flag, so `loadSession()` treats a `streaming` message that no reply is filling the same way.
+
 **A reply that failed** is saved with what had arrived, `"unfinished": "failed"`, and the message shown to the writer in `error`. Only `content` is ever sent to a provider. v0.11 ignores both fields and keeps them when it saves; it shows a reply that failed before its first word as an empty one. In the other direction, v0.11 saved the error message as the reply's text with no mark. Such a reply is left as it is, because its words are no proof that it was an error.
 
-The debounce module (`chatPersistence.ts`) exposes `flushChatSave()` to force an immediate write, used during journal switching.
+The debounce module (`chatPersistence.ts`) exposes `flushChatSave()` to force an immediate write, used during a journal switch and when the window closes.
 
 ### Startup fallback (IDB → disk)
 
@@ -396,19 +403,13 @@ The text goes into the system prompt as the "Current Session Focus". An edit to 
 
 **Deleting an entry** leaves its conversations, with their messages, and takes its text out of them. `chatStore` sees the entry leave `journalStore` and clears `entryContext` and `entryContextRef`, loading the conversation list first if the companion has not been opened yet. `entryId` stays, so an entry whose file is put back finds its conversation again. What the writer or the companion quoted in a message is part of the conversation and stays until the conversation is deleted.
 
-### Journal switching
+### Conversations when the journal changes
 
-When the user switches journals, the flow is:
-
-1. `flushChatSave()` — persist any pending writes to the **old** journal
-2. `chatStore.clear()` — stop replies that are arriving, keeping what had arrived, wait for saves already under way, then wipe all `chat:session:*` and `chat:meta` from IndexedDB
-3. (journal and profile stores clear as before)
-4. Set new journal path
-5. `loadSessionList()` — loads `chat.ndjson` from the **new** journal (or starts empty)
+`flushChatSave()` writes what is waiting to the **old** journal. `chatStore.clear()` then stops replies that are arriving, keeping what had arrived, waits for saves already under way, and removes `chat:meta` and the conversations from IndexedDB. Once the new path is set, `loadSessionList()` loads `chat.ndjson` from the **new** journal, or starts empty. The whole switch is described under [Journal switching](#journal-switching).
 
 ### LLM context continuity
 
-The LLM has no persistent memory. `contextAssembler.ts` sends the full message history (within token budget) on every API call. Restoring sessions from a `chat.ndjson` — even from a different journal — gives the LLM the same conversational context it had originally. No special handling needed.
+The LLM has no persistent memory. `contextAssembler.ts` puts the message history, as much as fits the token budget, in every request. Restoring sessions from a `chat.ndjson` — even from a different journal — gives the LLM the same conversational context it had originally. No special handling needed.
 
 ## Operational notes
 
@@ -416,19 +417,21 @@ The LLM has no persistent memory. `contextAssembler.ts` sends the full message h
 
 Pointing nopy at a different directory (at launch or in Settings) is a hard reset. `switchJournal()` first checks that it can read the new folder, and stops before anything is cleared if it cannot:
 
-1. An update of insights that is running is stopped, and `flushChatSave()` persists any pending chat writes to the old journal.
-2. `chatStore.clear()`, `journalStore.clear()`, `profileStore.clear()` and `contextStore.clear()` wipe all caches. Replies and a profile being written are stopped with them.
+1. An update of insights that is running is stopped, for the whole journal or for one entry, and `flushChatSave()` persists any pending chat writes to the old journal.
+2. `chatStore.clear()`, `journalStore.clear()`, `profileStore.clear()` and `contextStore.clear()` wipe all caches. Replies and a profile being written are stopped with them. `journalNavStore`, `pageMemoryStore` and `navigationStore` forget where the reader was.
 3. `setJournalPath(newPath)` updates the persisted setting.
-4. [`loadEntries()`](#loadentries) runs against the now-empty cache and returns `[]`.
+4. [`loadEntries()`](#loadentries) runs against the now-empty cache and finds nothing.
 5. [`syncFromDisk()`](#sync-and-reconciliation) hydrates entries from the new directory.
 6. `loadSessionList()` loads `chat.ndjson` from the new directory (see [Chat persistence](#chat-persistence)).
-7. `recordJournal(newPath)` adds the journal to the recent ones, however it was opened.
+7. `loadProfileFromDisk()` reads the selected profile and its earlier versions from `profiles/`.
+8. `loadContext()` reads the notes and the choices in `context/`.
+9. `recordJournal(newPath)` adds the journal to the recent ones, however it was opened.
 
-There is no merge between old and new journals, and no confirmation beyond the UI prompt. The old journal's `.md` files and `chat.ndjson` on disk are untouched.
+There is no merge between old and new journals. The old journal's `.md` files and `chat.ndjson` on disk are untouched.
 
 ### No file watchers
 
-Nopy does not watch the journal directory for external changes. If the user edits a file in another editor, nopy will not notice until the next manual sync. This is a deliberate choice — it keeps the app predictable and the user in control of when disk and cache reconcile.
+Nopy does not watch the journal directory for external changes. If the user edits a file in another editor, nopy will not notice until the next sync. This is a deliberate choice — it keeps the app predictable and the user in control of when disk and cache reconcile.
 
 ### Known gaps
 
@@ -447,6 +450,8 @@ Nopy does not watch the journal directory for external changes. If the user edit
 | Journal state and reconciliation | `src/stores/journalStore.ts` |
 | Profile generation pipeline | `src/stores/profileStore.ts` |
 | Settings persistence | `src/stores/settingsStore.ts` |
+| Opening and changing journal | `src/services/journalSwitch.ts` |
+| Context notes and choices on disk | `src/services/contextPersistence.ts` |
 | Chat session storage | `src/stores/chatStore.ts` |
 | Chat disk persistence and hydration | `src/services/chatPersistence.ts` |
 | Links between conversations and entries | `src/services/conversationLinks.ts` |

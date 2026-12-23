@@ -4,6 +4,7 @@ How nopy reads and writes journal files on disk via Tauri's filesystem plugin.
 
 **Contents**
 
+- [What is in a journal folder](#what-is-in-a-journal-folder) — and which file owns it
 - [Tauri gating](#tauri-gating) — the dynamic import pattern
 - [Frontmatter format](#frontmatter-format) — what's in the YAML header
 - [Read path](#read-path) — loading entries from disk
@@ -13,13 +14,28 @@ How nopy reads and writes journal files on disk via Tauri's filesystem plugin.
 
 ---
 
+## What is in a journal folder
+
+| Path in the folder | Holds | Read and written by |
+|---|---|---|
+| `*.md` | One entry each | `src/services/fs.ts` |
+| `profiles/profile.json`, `profiles/psychological-profile.md` | The selected profile, and its full text | `src/services/fs.ts`; read by `loadProfileFromDisk()` in `src/stores/profileStore.ts` |
+| `profiles/history/<id>.json`, `.md` | Every version kept | `src/services/fs.ts` |
+| `chat.ndjson` | Conversations, one per line | `src/services/chatPersistence.ts` |
+| `context/*.md` | The writer's notes for the companion | `src/services/contextPersistence.ts` |
+| `context/manifest.json` | What the companion reads, and in what order | `src/services/contextPersistence.ts` |
+
+Settings and provider keys are not in the folder. Conversations are described in [`data-pipeline.md`](data-pipeline.md#chat-persistence).
+
+---
+
 ## Tauri gating
 
-Nopy runs as a Tauri desktop app but also supports a web-only mode (no filesystem access). The entire disk I/O layer is gated behind two mechanisms:
+Nopy runs as a Tauri desktop app but also supports a web-only mode (no filesystem access). Disk I/O is gated behind two mechanisms:
 
 ### `hasFileSystem()`
 
-A runtime check exported from `src/services/fs.ts`. Returns `true` when the Tauri environment is detected. Every public function in `fs.ts` early-returns (no-op) when `hasFileSystem()` is `false` or the journal path is empty.
+A runtime check exported from `src/services/fs.ts`. Returns `true` when the Tauri environment is detected. Every function that touches the disk returns early, having done nothing, when `hasFileSystem()` is `false` or the path is empty.
 
 ### Dynamic imports
 
@@ -29,7 +45,13 @@ Tauri's filesystem plugin is imported dynamically inside each function:
 const { writeTextFile, readDir, ... } = await import('@tauri-apps/plugin-fs')
 ```
 
-This keeps `@tauri-apps/plugin-fs` out of the web bundle entirely. **Preserve this pattern in any refactor** — a top-level import would break the web build.
+This keeps the plugin in a chunk of its own, loaded only when there is a disk to use. **Preserve this pattern in any refactor.** The tests also rely on it: they stand in for the disk by mocking `@tauri-apps/plugin-fs`.
+
+### Permission for the folder
+
+The app may only touch folders it was given. `grantFsScope(path)` asks for one through the Rust command `grant_fs_scope`. The permission does not outlast a restart, so it is asked for again at every launch, before anything looks inside the folder: without it, `exists()` says that every folder is missing.
+
+`pickJournalDirectory()` opens the system's folder picker and grants the choice. `journalPathExists(path)` and `createJournalFolder(path)` serve the launcher and Settings. `revealEntryOnDisk(entry, journalPath)` shows an entry's file in Finder or the system's own file browser.
 
 ---
 
@@ -86,7 +108,7 @@ After parsing, the raw object is validated by `FrontmatterEntrySchema` (`src/sch
 
 ### What gets written
 
-`entryToMarkdown()` always writes: `id`, `title`, `createdAt`, `updatedAt`, `tags`, `indexed`, `indexVersion`. `mood` (with `moodSource`), `summary`, `indexModel`, `indexedHash` and the nested `insight` record are written only when present, except that a mood the writer cleared is written as `mood: null` with `moodSource: writer`. The index therefore travels with the journal: copy the folder and the index comes with it, and a hand-edited frontmatter changes what the app sees on the next sync.
+`entryToMarkdown()` always writes: `id`, `title`, `createdAt`, `updatedAt`, `tags`, `indexed`, `indexVersion`. `mood` (with `moodSource`), `summary`, `indexModel`, `indexedHash` and the nested `insight` record are written only when present, except that a mood the writer cleared is written as `mood: null` with `moodSource: writer`. The insights therefore travel with the journal: copy the folder and they come with it, and a hand-edited frontmatter changes what the app sees on the next sync.
 
 ---
 
@@ -97,8 +119,8 @@ After parsing, the raw object is validated by `FrontmatterEntrySchema` (`src/sch
 1. `readDir(journalPath)` lists the directory.
 2. For each `.md` file, `readTextFile` loads the contents.
 3. `parseMarkdown()` splits the file into `{ frontmatter, content }` using the regex `/^---\n([\s\S]*?)\n---\n\n?([\s\S]*)$/` and `yaml.parse()`.
-4. `FrontmatterEntrySchema.safeParse(frontmatter)` validates. On failure, a warning is logged and the entry is treated as plain markdown (body preserved, metadata discarded).
-5. Missing fields get fallbacks: `id` → fresh UUID, `title` → the file name (only when the field is missing; an empty title stays empty), timestamps → date from filename or `now()`, `tags` → `[]`, `indexed` → `false`, `indexVersion` → `1` if indexed else `0`. An `insight` block that fails validation is dropped to `null` with a warning naming the file and the failing fields; the entry then shows as needing re-indexing. An `indexedHash` that is not text is dropped to `null`, and the entry counts as up to date.
+4. `FrontmatterEntrySchema.safeParse(frontmatter)` validates. On failure, a warning is logged and the file is treated as plain markdown: all of it, frontmatter text included, becomes the body.
+5. Missing fields get fallbacks: `id` → fresh UUID, `title` → the file name (only when the field is missing; an empty title stays empty), timestamps → date from filename or the present time, `tags` → `[]`, `indexed` → `false`, `indexVersion` → `1` if indexed else `0`. An `insight` block that fails validation is dropped to `null` with a warning naming the file and the failing fields; the entry then counts as needing insights. An `indexedHash` that is not text is dropped to `null`, and the entry counts as up to date.
 6. Result sorted by `createdAt` descending.
 
 **Plain markdown imports work transparently.** A `.md` file with no frontmatter passes the all-optional schema and gets assigned defaults.
@@ -119,17 +141,19 @@ A new name is never one that exists, so an entry cannot overwrite another's file
 
 `deleteEntryFromDisk(id, journalPath, sourceFilename?)` deletes by filename if available, or scans the directory for a file containing the entry's ID.
 
-`saveProfileToDisk(profile, journalPath)` writes the **selected** profile version to `profiles/profile.json` and `profiles/psychological-profile.md` next to the journal directory. Every generated version is also kept under `profiles/history/<id>.json` (+ `<id>.md` for the full text) by `saveProfileVersionToDisk`; `loadProfileHistoryFromDisk` lists them (skipping unparseable files) and `deleteProfileVersionFromDisk` removes one. A lone `profile.json` from before versioning is copied into `history/` on first load.
+`saveProfileToDisk(profile, journalPath)` writes the **selected** profile version to `profiles/profile.json` and `profiles/psychological-profile.md` in the journal folder. Every generated version is also kept under `profiles/history/<id>.json` (+ `<id>.md` for the full text) by `saveProfileVersionToDisk`; `loadProfileHistoryFromDisk` lists them (skipping unparseable files) and `deleteProfileVersionFromDisk` removes one. A lone `profile.json` from before versioning is copied into `history/` when it is first loaded.
 
 ---
 
 ## Error contract
 
-Filesystem functions **throw on failure**. The early-return cases (`!hasFileSystem()`, empty path) are no-ops, not errors.
+Functions that **write or delete throw on failure**. The early-return cases (`!hasFileSystem()`, empty path) are no-ops, not errors.
 
-Callers (Zustand store actions) catch the thrown error, populate `lastError` on the store, and re-throw so components can react. See `docs/architecture/state-management.md` for the `lastError` pattern.
+Store actions that save an entry, a note or the selected profile catch the error, put it in `lastError`, and throw it again so that a component can react. A few failures cost nothing that matters and are only logged: a file in `profiles/history`, and one entry's write-back during a sync. See `docs/architecture/state-management.md` for the `lastError` pattern.
 
-This is important: a successful `saveEntryToDisk` call means the file is on disk. A thrown error means it is not. The caller must never assume success without awaiting the promise.
+Functions that **read** are forgiving, so that one damaged file never hides the rest: an entry, note or profile version that cannot be read is logged and skipped. A journal folder that does not exist reads as empty. That is why `switchJournal()` checks that it can read a folder before it clears anything.
+
+When `saveEntryToDisk` resolves in the desktop app, the file is on disk. When it throws, it may not be. Never assume success without awaiting the promise.
 
 ---
 
@@ -137,7 +161,10 @@ This is important: a successful `saveEntryToDisk` call means the file is on disk
 
 | Concern | File |
 |---|---|
-| All disk I/O functions | `src/services/fs.ts` |
+| Entry and profile files | `src/services/fs.ts` |
+| Conversations | `src/services/chatPersistence.ts` |
+| Context notes and choices | `src/services/contextPersistence.ts` |
+| The Rust side of folder permission | `src-tauri/src/lib.rs` |
 | Frontmatter validation schema | `src/schemas/frontmatter.ts` |
 | Frontmatter test suite | `src/__tests__/schemas/frontmatter.test.ts` |
 | Fs function test suite | `src/__tests__/services/fs.test.ts` |
