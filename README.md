@@ -163,7 +163,8 @@ Three requests carry nothing you have written. When it starts, nopy loads its ty
 | Shelf: your years as books | `/journal/books` | shown |
 | All entries | `/journal/list` | shown, without tags, summaries and details |
 | An entry | `/journal/:id`, `/journal/new` | shown, without insights and Talk it through |
-| Companion | `/chat` | hidden |
+| Companion: where you left off, and past conversations | `/chat` | hidden |
+| A conversation | `/chat/:id` | hidden |
 | What nopy reads | `/context` | hidden |
 | Insights | `/insights` | hidden |
 | Profile | `/profile` | hidden |

@@ -58,12 +58,7 @@ interface ChatState {
 
   loadSessionList: () => Promise<void>
   createSession: (entryContext?: ChatEntryContext) => Promise<string>
-  /**
-   * Open the conversation that was last written in, unless one is open. An empty
-   * one is passed over while there are others. Nothing about it is changed.
-   */
-  openMostRecent: () => Promise<void>
-  /** The "+" button: reopen an empty conversation if there is one, otherwise create one. */
+  /** "New conversation": reopen an empty conversation if there is one, otherwise create one. */
   startConversation: () => Promise<string>
   /**
    * Open the conversation about an entry, creating it if there is none. Safe to
@@ -516,15 +511,6 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     await commitSessions(sessions)
     return session.id
   },
-
-  openMostRecent: () => inTurn(async () => {
-    if (!getState().loaded) await getState().loadSessionList()
-    if (getState().activeSessionId) return
-    const usable = getState().sessions.filter((s) => s.status === 'active')
-    const written = usable.filter((s) => s.messageCount > 0)
-    const [latest] = [...(written.length > 0 ? written : usable)].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    if (latest) await getState().loadSession(latest.id)
-  }),
 
   startConversation: () => inTurn(async () => {
     if (!getState().loaded) await getState().loadSessionList()

@@ -66,7 +66,7 @@ function openAppAt(path: string) {
             <Route path="/journal" element={<h1>Journal page</h1>} />
             <Route path="/journal/new" element={<EntryEditor />} />
             <Route path="/journal/:id" element={<EntryEditor />} />
-            <Route path="/chat" element={<ChatView />} />
+            <Route path="/chat/:conversationId?" element={<ChatView />} />
             <Route path="/settings" element={<h1>Settings page</h1>} />
           </Route>
         </Routes>
@@ -193,7 +193,7 @@ describe('Talking about an entry', () => {
 
     await waitFor(() => expect(streamChatResponse).toHaveBeenCalledTimes(1))
     expect(streamChatResponse.mock.calls[0][2]).toContain('I keep saying yes to things')
-    expect(window.location.pathname).toBe('/chat')
+    expect(window.location.pathname).toMatch(/^\/chat\/.+/)
     const saved = entries().filter((e) => e.content === 'I keep saying yes to things')
     expect(saved).toHaveLength(1)
     await screen.findByText('Go on.')
@@ -202,7 +202,7 @@ describe('Talking about an entry', () => {
     await waitFor(() => expect(window.location.pathname).toBe(`/journal/${saved[0].id}`))
     await waitFor(() => expect(body()).toHaveValue('I keep saying yes to things'))
     press('Continue the conversation')
-    await waitFor(() => expect(window.location.pathname).toBe('/chat'))
+    await waitFor(() => expect(window.location.pathname).toMatch(/^\/chat\/.+/))
     await screen.findByText('Go on.')
     expect(streamChatResponse).toHaveBeenCalledTimes(1)
   })

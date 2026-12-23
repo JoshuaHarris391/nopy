@@ -100,7 +100,7 @@ Changes to a stored conversation (`changeSession` inside the store) run one at a
 
 Names saved by older versions can start with a date or hold a tag. `conversationTitle()` hides both on screen, and the saved name keeps them. The one exception is a name that is nothing but a tag: `readSessionList` replaces it once, by the same rule and without a request, and leaves the dates and the order of the list alone. It checks `stale()` as it goes, so it never writes into another journal. `namedByWriter` on a conversation marks a name the writer typed, which is never replaced.
 
-**What is on the page.** `openMostRecent()` opens the conversation last written in when the writer comes to the companion and none is open. It changes nothing about it. `visibleSessionId` is the conversation in front of the writer, which `ChatView` keeps: a reply that fails there says so in the conversation, and one that fails anywhere else gets a notice.
+**What is on the page.** The address says which conversation is showing, and `activeSession` follows it (`useOpenConversation` in `components/chat/`). Never take `activeSessionId` to be what the writer sees. `visibleSessionId` is the conversation in front of the writer, which `ChatView` keeps: a reply that fails there says so in the conversation, and one that fails anywhere else gets a notice.
 
 `chatStore` subscribes to `journalStore` for two things: matching older conversations once entries have loaded, and taking the text of a deleted entry out of its conversations. See [`data-pipeline.md`](data-pipeline.md#conversations-and-their-entries).
 

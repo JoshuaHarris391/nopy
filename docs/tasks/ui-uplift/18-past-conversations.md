@@ -1,16 +1,16 @@
 # 18 A page for past conversations
 
-**Status:** not started. **Wave 5**, branch `feat/past-conversations`. Built beside spec 17, which owns names and corners. Specs 19 and 20 build on this one.
+**Status:** built, to be checked and merged. **Wave 5**, branch `feat/past-conversations`. Built beside spec 17, which owns names and corners. Specs 19 and 20 build on this one.
 
 ## Progress
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. Each conversation has its own address | [ ] | |
-| 2. The companion's page | [ ] | |
-| 3. One menu for each conversation, and the old list goes | [ ] | |
-| Docs updated | [ ] | with each step |
-| Hand-over written | [ ] | |
+| 1. Each conversation has its own address | [x] | 2e46433 |
+| 2. The companion's page | [x] | a635995, 2e46433 |
+| 3. One menu for each conversation, and the old list goes | [x] | 2e46433 |
+| Docs updated | [x] | 2e46433 |
+| Hand-over written | [x] | |
 
 ## Why
 
@@ -114,3 +114,51 @@ The tests in `companion.test.tsx`, `conversationList.test.tsx`, `conversationLin
 ## Done when
 
 Pressing Companion greets the writer with their own unfinished thought, and no list sits beside a conversation at any width.
+
+## Hand-over
+
+### For spec 19
+
+- `ConversationMenu` takes `title`, `onRename` and `onDelete`, and asks before deleting. `RenameField` takes the font of the name it stands in for through `style`.
+- `useOpenConversation(id)` is the conversation at the address, or null. When it is deleted on its own page, the page becomes `/chat` without an arrow. This already works and has a test.
+- `momentInWords()` gives "this afternoon" and `dayInWords()` gives "Yesterday" or "17 December".
+- The conversation's way back is `back` in `ChatView`, given only when there is nothing to go back to.
+
+### Choices made where the spec was silent
+
+- The "…" of a row hangs in the right gutter, like the back arrow in the left one, so the days line up with the card. Under 640px there is no room there, and rows are 36px narrower.
+- The writer's own last words are in curly quotes too.
+- A reply that is still arriving does not count on the card: the writer's words show until it is finished.
+- A reply that was cut short and asked nothing shows its unfinished last sentence as it is.
+- "Dr." and similar titles do not end a sentence.
+- With only an empty conversation, the page shows the empty state. "New conversation" opens that one, with any unsent words.
+- Without a provider there is no card, and the last conversation is the first in the list.
+- "What nopy reads" is in the header, so it is no longer repeated in the empty state and the setup words. It has no underline there.
+- After the way back, focus is on the button of the conversation the writer was in. A conversation opened without a provider has no message box, so the conversation itself gets focus.
+- An entry that waits for a provider starts its conversation only from the companion's page. It does not take the place of another conversation that is open.
+- Leaving while an entry's conversation is being made does not bring the writer back to it. The message they asked for is still sent, as before. Private mode stops it.
+- "What nopy reads" names its arrow "Back to the conversation" when it leads to one.
+- An old settings file keeps its unused `sessionPanelCollapsed`. Nothing reads it, and there is no migration step.
+
+### Tests whose expectation changed
+
+- `companion.test.tsx`: "opens the conversation last written in" is now "shows where the writer left off and the rest by month". It still checks that nothing is sent or changed. "The list of conversations in a narrow window" is gone with the list.
+- `conversationList.test.tsx`: Rename and Delete are chosen from the menu, and Cancel returns focus to the menu's button instead of the bin. The conversations in it now hold a message, because empty ones are not listed.
+- `conversationLinks.test.tsx`: after the second visit to `/chat` the reply is found on the card, in quotes. It was found in the conversation, which no longer opens by itself. The number of requests is checked as before.
+- `quietEditor.test.tsx`: the address after "Talk it through" is `/chat/<id>`, not `/chat`.
+- `settingsStore.test.ts`: the removed setting is gone from the lists. The old files used in the migration tests still have it.
+- `replies.test.tsx`, `journalToChat.test.tsx`, `chatStreamRender.test.tsx`, `whatNopyReads.test.tsx`: only how they reach a conversation.
+
+### Checks
+
+- Whole suite in two halves: 681 passed in 92 files (311 and 370). Type check and lint: no problems.
+- Looked at in Chromium at 1200 x 800 and 800 x 600 in light and dark, without a provider, and at 600 wide. In WebKit at 1200 light and 800 dark. The page matches the mock-up, apart from the "What nopy reads" link that this spec adds.
+- With the keyboard only, in Chromium: Continue, back, menu, rename, cancel and confirm deleting. Focus was somewhere sensible after each.
+- In Chromium and WebKit: one menu shown at a time, the scroll position after coming back, from an entry to its conversation and back without the companion's page showing on the way, and to What nopy reads and back.
+
+Not tried: the packaged Mac app, a real provider, a touch screen, a screen reader, the keyboard in WebKit. The way back from What nopy reads to a conversation, and the name "Conversation" for its address, have no automatic test.
+
+### Found and not fixed
+
+- `useChatSend` still returns `generatingTitleId`, which only the old list used. That part belongs to spec 17.
+- The pages for an entry (`EntryMenu`) and a conversation (`ConversationMenu`) each have their own small menu row.

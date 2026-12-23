@@ -125,7 +125,7 @@ View components are page-level components rendered by the router. Each lives in 
 | View | Directory | Key files |
 |---|---|---|
 | Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryPage.tsx`, `PagePreview.tsx`, `EntryNav.tsx`, `EntryMenu.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx`, `PageCarousel.tsx` (turning a page) |
-| Companion | `components/chat/` | `ChatView.tsx`, `useArrival.ts` (what is showing when the writer arrives), `useChatSend.ts`, `ReadingStrip.tsx` and `companionPrompt.ts` (what the next message carries), `CompanionSetup.tsx` (the page without a provider), `ChatMessage.tsx`, `ChatInput.tsx`, `ChatSessionPanel.tsx`, `ChatSessionList.tsx` |
+| Companion | `components/chat/` | `ChatView.tsx` (both addresses), `CompanionPage.tsx` (where the writer left off, and past conversations), `whereLeftOff.ts` (the words on its card), `ConversationMenu.tsx`, `RenameField.tsx`, `useShownRow.ts`, `useOpenConversation.ts` (the conversation at the address), `useArrival.ts` (from an entry to its conversation), `useChatSend.ts`, `ReadingStrip.tsx` and `companionPrompt.ts` (what the next message carries), `CompanionSetup.tsx` (without a provider), `ChatMessage.tsx`, `ChatInput.tsx` |
 | Profile | `components/profile/` | `ProfileView.tsx`, `ProfileOverview.tsx` (the profile in short), `EmptyProfile.tsx` (what the page says before there is one), `NextProfile.tsx` (what the next one is written from), `ProfileProgress.tsx`, `ProfileHistoryPanel.tsx`, `LeafCatcherGame.tsx` (while one is written) |
 | Insights | `components/insights/` | `InsightsView.tsx`, `InsightsSections.tsx`, `InsightsUpdate.tsx` (the update button, its progress and what it left), `useInsightsUpdate.ts`, `charts/` |
 | What nopy reads (`/context`) | `components/context/` | `ContextView.tsx`, `ContextShelf.tsx` ("Reads"), `ContextGrid.tsx` ("Not read"), `ContextCard.tsx`, `ContextBudgetBar.tsx` (the meter), `promptFit.ts`, `ContextNoteEditor.tsx`, `ContextItemViewer.tsx` |
@@ -158,9 +158,19 @@ Cards and untitled rows show the start of an entry through `plainText(markdown, 
 
 ### The companion
 
-The header, strip, messages and input share the `reading` frame. What stands between the header and the body uses `.chat-frame` and `pageColumn('reading')` to land on the same edges.
+`/chat` is the companion's page and `/chat/:conversationId` is one conversation. They are one route with an optional part, so `ChatView` stays mounted between them and sending carries on while the address changes.
 
-`ChatSessionPanel` keeps its fold with `useFold`. Folded, the list is not rendered. Below 1024px it opens over the page as a layer: Escape, a press outside or choosing a conversation closes it, and focus returns to its toggle, or goes to the input after a choice. The question about deleting is a layer above it, so the panel ignores presses and Tab from there.
+**The address decides what is on the page.** The store holds one open conversation and changes separately from the address. `useOpenConversation(id)` loads the one in the address and returns null until the two agree, so one conversation's words never show at another's address. Everything on the page, "Try again" included, goes by the conversation it returns. An address with no conversation behind it is replaced by `/chat`, as a root page without an arrow.
+
+**From an entry**, `useArrival` replaces `/chat` with the conversation's address, so history holds the entry and then the conversation. Nothing but the header shows on the way. It does so only while the writer is still on the companion's page.
+
+**The way back** is the header's usual arrow. A conversation with nothing before it gets one to the companion's page, which takes its place in history.
+
+`CompanionPage` shows the conversation last written in on a card, with the last question the companion asked, and the others by month. It reads that conversation with `getSession()`, which does not open it. The question comes from an AI, so it is plain text (`plainText()`, then React), never HTML. Conversations nobody has written in are not listed. After the way back, focus is on the conversation the writer was in.
+
+`ConversationMenu` is the "…" button with Rename and Delete, and asks before deleting. The page does the renaming with `RenameField` in the place of the name. `useShownRow` decides which one row shows its button: the one whose panel is open, else the one pointed at, else the one with keyboard focus. Do not use `:hover` for this, or two could show at once. Where nothing can hover, all of them show.
+
+In a conversation the header, strip, messages and input share the `reading` frame. What stands between the header and the body uses `.chat-frame` and `pageColumn('reading')` to land on the same edges.
 
 `useChatScroll` opens a conversation at its end and follows new text until the writer scrolls up. Only scrolling up stops it.
 

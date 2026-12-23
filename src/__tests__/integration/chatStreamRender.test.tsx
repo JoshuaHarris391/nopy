@@ -60,7 +60,7 @@ function renderChatInsideShell() {
     <MemoryRouter initialEntries={['/chat']}>
       <Routes>
         <Route element={<AppShell />}>
-          <Route path="/chat" element={<ChatView />} />
+          <Route path="/chat/:conversationId?" element={<ChatView />} />
         </Route>
       </Routes>
     </MemoryRouter>,

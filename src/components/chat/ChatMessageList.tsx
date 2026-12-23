@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Button } from '../ui/Button'
 import { PageBody } from '../ui/PageBody'
 import { ChatMessage } from './ChatMessage'
@@ -6,15 +5,14 @@ import { needsReply } from '../../stores/chatStore'
 import type { ChatSession } from '../../types/chat'
 
 /**
- * Scrollable chat body: the message list for the open conversation, or the
- * placeholder when there is none.
+ * Scrollable chat body: the messages of the open conversation, and nothing
+ * until it has opened.
  * Scroll refs/handlers are owned by the parent's useChatScroll so send
  * actions can snap the same container.
  */
 export function ChatMessageList({
   session,
   ready,
-  placeholder,
   onRetry,
   scrollContainerRef,
   onScroll,
@@ -22,8 +20,6 @@ export function ChatMessageList({
 }: {
   session: ChatSession | null
   ready: boolean
-  /** Shown when there is no conversation. */
-  placeholder: ReactNode
   onRetry: () => void
   scrollContainerRef: React.RefObject<HTMLDivElement | null>
   onScroll: () => void
@@ -31,7 +27,7 @@ export function ChatMessageList({
 }) {
   return (
     <PageBody width="reading" scrollRef={scrollContainerRef} onScroll={onScroll}>
-      {!session ? placeholder : (
+      {session && (
         <>
           {/* Messages */}
           <div className="flex flex-col" style={{ gap: 32 }}>
