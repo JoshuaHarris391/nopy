@@ -70,13 +70,15 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 7 | [22 No requests of its own](22-no-requests-of-its-own.md) | `feat/no-requests-of-its-own` | 1 | Merged; owner to try a packaged build |
 | 8 | [23 Words that appear like ink](23-words-like-ink.md) | `feat/words-like-ink` | 4 | Merged; owner to try, the pace is a matter of taste |
 | 9 | [24 One scroll for a reply](24-one-scroll.md) | `feat/one-scroll` | 4 | Merged; owner to try |
-| 9 | 25 A clearer page of conversations, and the writer's words like a quote. No spec yet | | 4 | Waiting for one answer: how sent words look |
+| 9 | [25 A page of conversations, and a calmer look inside one](25-conversations.md) | `feat/conversations` | 4 | Building |
 
 ## Plan log
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
-- **23 December, owner:** what the writer has sent is dimmer than the companion's words, "like how you might see a quote formatted in a book, so the whole thing feels like you are reading a conversation from a book". Shown three ways: set in from both sides without a box (recommended), in italics with quotation marks, or dimmer in a rounded box. Open: which of the three (spec 25).
+- **23 December, owner:** what the writer has sent is dimmer and stays in a rounded box: it "looks best and easiest to read, and more relaxing on the eyes". Turned down: italics with quotation marks, "exhausting to read", and words set in without a box. The companion's text in a conversation goes from 18 to 19px (spec 25).
+- **23 December, director:** past conversations are in the order in which the writer last wrote in them. The date used until now also changes when a reply ends, so a conversation left while its reply was arriving could jump above a newer one (spec 25).
+- **23 December, owner:** what the writer has sent is dimmer than the companion's words, "like how you might see a quote formatted in a book, so the whole thing feels like you are reading a conversation from a book". (Spec 25.)
 - **23 December, owner:** rows on the page of conversations show the writer's last words (spec 25).
 - **23 December, director:** spec 24 is merged. In a longer conversation the one scroll comes at the reply's second line, because sending a message still goes to the end of the page. The first line lands 48px from the top, clear of the fade.
 - **23 December, owner:** the companion's page is called "Conversations" and starts with a text box, with past conversations under it. The box is a bubble there and a more rounded rectangle in a conversation, with its words in the middle: today there are 18px above them and 23px below. (Spec 25.)
