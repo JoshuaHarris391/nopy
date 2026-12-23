@@ -1,8 +1,12 @@
+import { useEffect, useRef } from 'react'
 import { monthLabel, type MonthBucket } from '../../../services/journalBooks'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 export const MONTH_PANEL_ID = 'month-panel'
+
+/** What the vertical tabs take from the page beside them, in px. */
+export const MONTH_RAIL_WIDTH = 64
 
 interface MonthTabsProps {
   year: number
@@ -27,6 +31,19 @@ export function MonthTabs({ year, months, selected, today, orientation, onSelect
   const countByMonth = new Map(months.map((m) => [m.month, m.count]))
   const enabled = MONTHS.map((_, i) => i + 1).filter((m) => (countByMonth.get(m) ?? 0) > 0)
 
+  // The row scrolls sideways and starts at January, so the open month may be past its edge,
+  // also after the sidebar opens beside it.
+  const rowRef = useRef<HTMLDivElement>(null)
+  const selectedRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (vertical || !rowRef.current) return
+    const show = () => selectedRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    show()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(show)
+    observer?.observe(rowRef.current)
+    return () => observer?.disconnect()
+  }, [vertical, selected])
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (enabled.length === 0) return
     const next = vertical ? 'ArrowDown' : 'ArrowRight'
@@ -45,14 +62,15 @@ export function MonthTabs({ year, months, selected, today, orientation, onSelect
 
   return (
     <div
+      ref={rowRef}
       role="tablist"
       aria-label={`Months of ${year}`}
       aria-orientation={orientation}
       onKeyDown={onKeyDown}
       className={vertical ? 'flex flex-col flex-shrink-0' : 'flex flex-shrink-0'}
       style={vertical
-        ? { width: 64, gap: 3, paddingTop: 24, borderLeft: '1px solid var(--stone)', overflow: 'visible' }
-        : { gap: 6, padding: '10px 44px', borderBottom: '1px solid var(--stone)', overflowX: 'auto', scrollbarWidth: 'none' }}
+        ? { width: MONTH_RAIL_WIDTH, gap: 3, paddingTop: 24, borderLeft: '1px solid var(--stone)', overflow: 'visible' }
+        : { gap: 6, padding: '10px var(--page-gutter)', borderBottom: '1px solid var(--stone)', overflowX: 'auto', scrollbarWidth: 'none' }}
     >
       {MONTHS.map((name, i) => {
         const month = i + 1
@@ -64,6 +82,7 @@ export function MonthTabs({ year, months, selected, today, orientation, onSelect
         return (
           <button
             key={month}
+            ref={active ? selectedRef : undefined}
             role="tab"
             type="button"
             id={`month-tab-${month}`}
@@ -91,7 +110,7 @@ export function MonthTabs({ year, months, selected, today, orientation, onSelect
           >
             <span>{name}</span>
             {vertical && !empty && (
-              <span style={{ fontSize: 10, fontWeight: 400, letterSpacing: 0, textTransform: 'none', color: 'var(--sage)', lineHeight: 1 }}>
+              <span style={{ fontSize: 'var(--text-meta)', fontWeight: 400, letterSpacing: 0, textTransform: 'none', color: 'var(--sage-text)', lineHeight: 1 }}>
                 {count}
               </span>
             )}
@@ -113,11 +132,11 @@ function tabVertical(active: boolean, empty: boolean): React.CSSProperties {
     // -1 overlaps the rail's rule so the tab visually hangs off the page edge.
     width: 48, height: 38, marginLeft: -1, padding: 0,
     display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1,
-    fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase',
+    fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase',
     border: '1px solid var(--stone)', borderLeft: 'none',
     borderRadius: '0 var(--radius-sm) var(--radius-sm) 0',
     background: active ? 'var(--parchment)' : empty ? 'transparent' : 'var(--warm-cream)',
-    color: active ? 'var(--ink)' : empty ? 'var(--sage)' : 'var(--manuscript)',
+    color: active ? 'var(--ink)' : empty ? 'var(--sage-text)' : 'var(--manuscript)',
     boxShadow: active ? 'inset -3px 0 0 var(--forest)' : 'none',
     opacity: empty ? 0.45 : 1,
     cursor: empty ? 'default' : 'pointer',
@@ -128,11 +147,11 @@ function tabVertical(active: boolean, empty: boolean): React.CSSProperties {
 function tabHorizontal(active: boolean, empty: boolean): React.CSSProperties {
   // Mirrors MoodTimeline's pill tabs so the two tab bars agree.
   return {
-    fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 500, padding: '4px 12px',
+    fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500, padding: '4px 12px',
     borderRadius: 'var(--radius-sm)', whiteSpace: 'nowrap', flexShrink: 0,
     border: `1px solid ${active ? 'var(--forest)' : 'var(--stone)'}`,
     background: active ? 'var(--forest)' : 'transparent',
-    color: active ? 'white' : empty ? 'var(--sage)' : 'var(--ink)',
+    color: active ? 'var(--on-accent)' : empty ? 'var(--sage-text)' : 'var(--ink)',
     opacity: empty ? 0.45 : 1, cursor: empty ? 'default' : 'pointer', userSelect: 'none',
     transition: 'all var(--transition-fast)',
   }

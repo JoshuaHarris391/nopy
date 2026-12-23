@@ -1,25 +1,23 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useRef, useEffect, useLayoutEffect, type RefObject } from 'react'
 import { ArrowUp } from 'lucide-react'
 
 interface ChatInputProps {
+  inputRef: RefObject<HTMLTextAreaElement | null>
+  /** Opening this conversation puts the cursor in the box. Without one, that is up to the page. */
+  conversationId?: string
+  value: string
+  onChange: (value: string) => void
+  /** Called with the words to send. The caller clears `value`. */
   onSend: (content: string) => void
   disabled?: boolean
 }
 
-export function ChatInput({ onSend, disabled }: ChatInputProps) {
-  const [value, setValue] = useState('')
-  const [focused, setFocused] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
-
-  const handleSend = useCallback(() => {
+/** The box a message is written in: at the foot of a conversation, and first on the page of them. */
+export function ChatInput({ inputRef: textareaRef, conversationId, value, onChange, onSend, disabled }: ChatInputProps) {
+  const handleSend = () => {
     const trimmed = value.trim()
-    if (!trimmed || disabled) return
-    onSend(trimmed)
-    setValue('')
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto'
-    }
-  }, [value, disabled, onSend])
+    if (trimmed && !disabled) onSend(trimmed)
+  }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -28,80 +26,45 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
     }
   }
 
-  const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setValue(e.target.value)
-    const el = e.target
-    // Measure desired height without visible reflow:
-    // overflow hidden prevents the container from shifting during measurement
-    el.style.overflow = 'hidden'
+  const paperRef = useRef<HTMLDivElement>(null)
+  // As tall as its words, whether they were typed or were waiting here. The
+  // paper keeps its height while the words are measured: if it shrank, the
+  // conversation above would grow for a moment and lose its place.
+  useLayoutEffect(() => {
+    const el = textareaRef.current
+    const paper = paperRef.current
+    if (!el || !paper) return
+    paper.style.height = `${paper.offsetHeight}px`
     el.style.height = '0'
-    const next = Math.max(el.scrollHeight, 60)
-    el.style.height = next + 'px'
-    el.style.overflow = ''
-  }
+    el.style.height = `${el.scrollHeight}px`
+    paper.style.height = ''
+  }, [value, textareaRef])
 
+  // Opening a conversation puts the cursor here. So does the end of a reply,
+  // unless the writer has gone to something else on the page meanwhile.
+  const focusedFor = useRef<string | undefined>(undefined)
   useEffect(() => {
-    if (!disabled) {
-      textareaRef.current?.focus()
-    }
-  }, [disabled])
+    if (disabled || !conversationId) return
+    const free = [document.body, textareaRef.current].includes(document.activeElement as HTMLElement)
+    if (free || focusedFor.current !== conversationId) textareaRef.current?.focus()
+    focusedFor.current = conversationId
+  }, [disabled, conversationId, textareaRef])
 
   const hasText = value.trim().length > 0
 
   return (
-    <div
-      style={{
-        marginTop: 0,
-        paddingBottom: 16,
-        position: 'relative',
-        borderTop: focused ? '2px solid var(--forest)' : '2px solid var(--stone)',
-        transition: 'border-color 200ms ease-out',
-        paddingTop: 16,
-      }}
-    >
+    <div ref={paperRef} className="message-box">
       <textarea
         ref={textareaRef}
+        aria-label="Your message"
         value={value}
-        onChange={handleInput}
+        onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
         placeholder="Share what's on your mind..."
         disabled={disabled}
         rows={1}
-        style={{
-          width: '100%',
-          border: 'none',
-          background: 'transparent',
-          fontFamily: 'var(--font-body)',
-          fontSize: 20,
-          lineHeight: 1.8,
-          color: 'var(--ink)',
-          outline: 'none',
-          resize: 'none',
-          minHeight: 60,
-          caretColor: 'var(--forest)',
-        }}
       />
-      <button
-        onClick={handleSend}
-        disabled={disabled || !hasText}
-        className="flex items-center justify-center cursor-pointer"
-        style={{
-          position: 'absolute',
-          bottom: 20,
-          right: 0,
-          width: 30,
-          height: 30,
-          borderRadius: '50%',
-          background: 'transparent',
-          border: 'none',
-          color: 'var(--forest)',
-          opacity: hasText && !disabled ? 1 : 0,
-          transition: 'opacity 200ms ease-out',
-          pointerEvents: hasText && !disabled ? 'auto' : 'none',
-        }}
-      >
+      <button onClick={handleSend} aria-label="Send" disabled={disabled || !hasText} className="message-send nopy-focus">
         <ArrowUp size={18} strokeWidth={2} />
       </button>
     </div>

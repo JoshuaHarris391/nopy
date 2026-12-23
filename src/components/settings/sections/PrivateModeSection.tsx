@@ -2,11 +2,12 @@ import { Lock } from 'lucide-react'
 import { SettingsSection } from '../../ui/SettingsSection'
 import { useSettingsStore } from '../../../stores/settingsStore'
 import { useIndexingStore } from '../../../stores/indexingStore'
+import { useProfileStore } from '../../../stores/profileStore'
 
 /**
  * The one setting that is always visible: a large card-sized switch that
  * turns nopy into a journal-only app. While on, every AI surface (chat,
- * context, profile, index, provider settings) is hidden and indexing and
+ * context, profile, insights, index, provider settings) is hidden and indexing and
  * profile generation are short-circuited at the store level — see
  * `journalStore.processEntries` / `profileStore.generateProfile`.
  */
@@ -15,13 +16,17 @@ export function PrivateModeSection() {
   const setPrivateMode = useSettingsStore((s) => s.setPrivateMode)
 
   const toggle = () => {
-    // Stop any index run that is mid-flight so nothing else leaves the machine.
-    if (!on) useIndexingStore.getState().abort()
+    // Stop any index run or profile that is mid-flight so nothing else leaves
+    // the machine. chatStore watches the setting and stops replies itself.
+    if (!on) {
+      useIndexingStore.getState().abort()
+      useProfileStore.getState().stopGenerating()
+    }
     setPrivateMode(!on)
   }
 
   return (
-    <SettingsSection title="Private mode">
+    <SettingsSection id="private-mode" title="Private mode">
       <div
         style={{
           display: 'flex',
@@ -30,7 +35,7 @@ export function PrivateModeSection() {
           padding: '20px 22px',
           border: `1px solid ${on ? 'var(--forest)' : 'var(--stone)'}`,
           background: on ? 'var(--warm-cream)' : 'transparent',
-          borderRadius: 'var(--radius-sm)',
+          borderRadius: 'var(--radius-surface)',
           transition: 'all var(--transition-gentle)',
         }}
       >
@@ -40,12 +45,12 @@ export function PrivateModeSection() {
           style={{ color: on ? 'var(--forest)' : 'var(--sage)', flexShrink: 0 }}
         />
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: 'var(--font-heading)', fontSize: 16, fontWeight: 500, color: 'var(--ink)' }}>
+          <div style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--text-body)', fontWeight: 500, color: 'var(--ink)' }}>
             {on ? 'Private mode is on' : 'Private mode is off'}
           </div>
-          <div style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)', marginTop: 4, lineHeight: 1.5 }}>
-            Hides chat, context, profile and the index, and pauses indexing. Nothing is sent to an AI
-            provider while this is on. Your journal is untouched.
+          <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)', marginTop: 4, lineHeight: 1.5 }}>
+            Hides the companion, what it reads, insights and your profile, and pauses insights. While it
+            is on, nothing new is sent to an AI provider. Your journal is untouched.
           </div>
         </div>
         <button

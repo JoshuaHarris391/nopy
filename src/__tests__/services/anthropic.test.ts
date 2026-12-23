@@ -16,7 +16,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
  * factory throws "Cannot access 'X' before initialization".
  */
 const { AnthropicMock, mockState } = vi.hoisted(() => {
-  type EventName = 'text' | 'finalMessage' | 'error'
+  type EventName = 'text' | 'finalMessage' | 'error' | 'abort'
   type FakeStream = {
     on: (event: EventName, handler: (arg: unknown) => void) => FakeStream
     finalMessage: () => Promise<unknown>
@@ -30,6 +30,7 @@ const { AnthropicMock, mockState } = vi.hoisted(() => {
       text: [],
       finalMessage: [],
       error: [],
+      abort: [],
     }
     let resolveFinal: ((v: unknown) => void) | null = null
     let rejectFinal: ((e: unknown) => void) | null = null
@@ -543,6 +544,23 @@ describe('toLlmError mapping (provider error contract)', () => {
       code: 'UNKNOWN',
       message: 'socket hang up',
     })
+  })
+
+  it('passes on what Anthropic said, without the code around it', async () => {
+    /**
+     * Someone whose credit has run out gets a refusal in the middle of a
+     * conversation. Anthropic explains it in one plain sentence, but the SDK
+     * makes its message from the whole response: a number, brackets and field
+     * names around that sentence. The writer should read only the sentence.
+     *
+     * Input: a refusal as the SDK throws it, with the response in `error`.
+     * Expected: the error carries the sentence and nothing else.
+     */
+    const sentence = 'Your credit balance is too low to access the Anthropic API.'
+    const response = { type: 'error', error: { type: 'invalid_request_error', message: sentence } }
+    const refusal = Object.assign(new Error(`400 ${JSON.stringify(response)}`), { status: 400, error: response })
+    mockState.createImpl = vi.fn(async () => { throw refusal })
+    await expect(mod.sendMessage('k', 'm', 's', [], 100)).rejects.toMatchObject({ code: 'UNKNOWN', message: sentence })
   })
 
   it('delivers stream errors to onError as LlmError with a code', async () => {

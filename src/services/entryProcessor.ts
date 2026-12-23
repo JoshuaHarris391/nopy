@@ -11,25 +11,26 @@ import type { LocalStatsSchema } from '../schemas/profile'
 import { EntryRecordCoercedSchema, CURRENT_INDEX_VERSION } from '../schemas/journal'
 import { ProfileResponseSchema } from '../schemas/profile'
 import {
-  finaliseRecord, buildIndexHints, isStaleIndex, fitRecordsToBudget, buildCorpusReport,
+  finaliseRecord, buildIndexHints, needsInsight, textFingerprint, fitRecordsToBudget, buildCorpusReport,
   type EntryRecord, type IndexHints, type CorpusReport,
 } from './entryRecords'
 import { estimateTokens } from '../utils/tokenEstimator'
+import { entryTitle } from '../utils/entryTitle'
 
 /** One indexed entry's record plus the instrument that produced it. */
 export interface ProcessedEntry extends EntryRecord {
   indexModel: string
+  /** Fingerprint of the text that was sent, which the writer may have changed since. */
+  indexedHash: string
 }
 
 /** Which entries an indexing run should (re)process. */
-export type IndexRunMode = 'unindexed' | 'stale' | 'needed' | 'all'
+export type IndexRunMode = 'needed' | 'all'
 
 export function selectEntriesForIndexing(entries: JournalEntry[], mode: IndexRunMode): JournalEntry[] {
   switch (mode) {
-    case 'unindexed': return entries.filter((e) => !e.indexed)
-    case 'stale': return entries.filter(isStaleIndex)
-    // Never indexed, or indexed without a usable record.
-    case 'needed': return entries.filter((e) => !e.indexed || isStaleIndex(e))
+    // Never indexed, indexed without a usable record, or rewritten since.
+    case 'needed': return entries.filter(needsInsight)
     case 'all': return entries
   }
 }
@@ -56,7 +57,8 @@ export function findRecordProblems(record: EntryRecord): string[] {
 }
 
 /**
- * Index one entry: the only place raw journal text is handed to an LLM.
+ * Index one entry. It hands the entry's full text to an LLM, as a conversation
+ * about the entry does too.
  * `hints` carry the writer's stated mood, the known-people roster and the
  * recurring phrases so records stay consistent across entries; they go in
  * the user message so the system prompt stays cacheable.
@@ -104,9 +106,9 @@ export async function processEntry(
       problems = findRecordProblems(record)
       if (problems.length === 0) {
         console.log('[entryProcessor] processEntry: parsed ok — mood:', record.mood.value, '/', record.mood.label, '| domains:', record.domains.join(','), '| quotes:', record.insight.quotes.length, '| people:', record.insight.people.length, '| safety:', record.insight.safety.flag, '| unclassified:', record.insight.unclassified.length)
-        return { ...record, indexModel: resolveModel(config, 'lightweight') }
+        return { ...record, indexModel: resolveModel(config, 'lightweight'), indexedHash: textFingerprint(entry) }
       }
-      lastError = new Error(`Index record unusable after ${attempt + 1} attempt(s): ${problems.join('; ')}`)
+      lastError = new Error(`The model's answer could not be used after ${attempt + 1} attempt(s): ${problems.join('; ')}`)
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') throw e
       if (!(e instanceof LLMParseError)) throw e
@@ -122,7 +124,7 @@ export async function processEntry(
     )
   }
 
-  throw lastError instanceof Error ? lastError : new Error('Index record unusable')
+  throw lastError instanceof Error ? lastError : new Error("The model's answer could not be used.")
 }
 
 /** One line per schema issue ("states.anxiety.value: expected number"), or the parse failure itself. */
@@ -213,7 +215,7 @@ function llmErrorCode(e: unknown): string | null {
 function describeIndexFailure(e: unknown): string {
   if (e instanceof LLMParseError) {
     return e.cause instanceof ZodError
-      ? "The model's response did not match the index format."
+      ? "The model's response did not have the expected form."
       : 'The model did not return valid JSON.'
   }
   const message = e instanceof Error ? e.message : String(e)
@@ -262,7 +264,7 @@ export async function processAllEntries(
   for (let i = 0; i < toProcess.length; i++) {
     if (signal?.aborted) break
     const entry = toProcess[i]
-    onProgress(i + 1, toProcess.length, entry.title, { indexed, failed: failed.length })
+    onProgress(i + 1, toProcess.length, entryTitle(entry), { indexed, failed: failed.length })
     try {
       const hints = buildIndexHints(withResults(), entry)
       const record = await processEntry(entry, config, signal, hints)
@@ -281,7 +283,7 @@ export async function processAllEntries(
         const reason = e instanceof Error ? e.message : String(e)
         throw new IndexRunError(indexed > 0 ? `Stopped after ${indexed} of ${toProcess.length} entries. ${reason}` : reason, summary(), e)
       }
-      failed.push({ id: entry.id, title: entry.title, reason: describeIndexFailure(e) })
+      failed.push({ id: entry.id, title: entryTitle(entry), reason: describeIndexFailure(e) })
       consecutiveFailures++
       if (consecutiveFailures >= MAX_CONSECUTIVE_INDEX_FAILURES && i < toProcess.length - 1) {
         const last = failed[failed.length - 1].reason
@@ -317,7 +319,7 @@ export async function generateProfileFromEntries(
   const indexed = entries.filter((e) => e.indexed && e.summary)
   console.log('[entryProcessor] generateProfileFromEntries: indexed entries', indexed.length)
   if (indexed.length === 0) {
-    throw new Error('No indexed entries with summaries available — index entries before generating a profile')
+    throw new Error('None of these entries have insights yet. Update insights first.')
   }
   const report = opts.corpusReport ?? buildCorpusReport(entries)
   const windowTokens = opts.contextWindowTokens ?? DEFAULT_CONTEXT_WINDOW.local
@@ -349,6 +351,8 @@ export interface FullProfileOptions {
   corpusReport: CorpusReport
   /** When set, the model revises this profile with only the given entries' records. */
   priorProfile?: string | null
+  /** Those of the entries that the prior profile read before the writer changed them. */
+  rewritten?: JournalEntry[]
   /** Main model's context window; records are fitted into what remains. */
   contextWindowTokens: number
   onStreamProgress?: (charsReceived: number) => void
@@ -380,7 +384,11 @@ export async function generateFullProfile(
   const heading = isRevision
     ? `# New entry records since the previous profile (${fitted.included}, oldest first)`
     : `# Entry records (${fitted.included}, oldest first)`
-  const content = `${preamble}\n\n${heading}\n\n${fitted.text}`
+  const rewritten = opts.rewritten ?? []
+  const replaces = rewritten.length > 0
+    ? `The writer has rewritten these entries since the previous profile, so their records replace what it read before: ${rewritten.map((e) => `${e.createdAt.slice(0, 10)} "${entryTitle(e)}"`).join('; ')}.\n\n`
+    : ''
+  const content = `${preamble}\n\n${heading}\n\n${replaces}${fitted.text}`
 
   console.log('[entryProcessor] generateFullProfile: sending', content.length, 'chars to main model')
   const response = await sendMessageStreaming(

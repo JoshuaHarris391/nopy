@@ -21,7 +21,7 @@ const PAD = { top: 8, right: 16, bottom: 52 }
  * legible when most buckets hold one or two entries, where a stacked bar
  * would collapse into single-colour columns.
  */
-export function HeatmapChart({ id, data, labels = {}, emptyText = 'Not enough indexed entries in this period', ariaLabel }: HeatmapChartProps) {
+export function HeatmapChart({ id, data, labels = {}, emptyText = 'Not enough to show for this period', ariaLabel }: HeatmapChartProps) {
   const [hovered, setHovered] = useState<{ row: number; col: number } | null>(null)
   const { categories, buckets } = data
   const max = Math.max(0, ...buckets.flatMap((b) => categories.map((c) => b.counts[c] ?? 0)))
@@ -36,12 +36,12 @@ export function HeatmapChart({ id, data, labels = {}, emptyText = 'Not enough in
   return (
     <svg role="img" aria-label={ariaLabel} data-testid={`chart-${id}`} viewBox={`0 0 ${CHART_W} ${height}`} style={{ width: '100%', height: 'auto', overflow: 'visible', display: 'block' }}>
       {max === 0 ? (
-        <text data-testid="chart-empty" x={LEFT + plotW / 2} y={height / 2} textAnchor="middle" fill="var(--sage)" fontSize={13} fontFamily="var(--font-ui)">{emptyText}</text>
+        <text data-testid="chart-empty" x={LEFT + plotW / 2} y={height / 2} textAnchor="middle" fill="var(--sage-text)" fontSize={12} fontFamily="var(--font-ui)">{emptyText}</text>
       ) : (
         <>
           {categories.map((c, ri) => (
             <g key={c} data-series={c}>
-              <text x={LEFT - 8} y={PAD.top + ri * ROW_H + ROW_H / 2 + 3.5} textAnchor="end" fill="var(--manuscript)" fontSize={11} fontFamily="var(--font-ui)">{name(c)}</text>
+              <text x={LEFT - 8} y={PAD.top + ri * ROW_H + ROW_H / 2 + 3.5} textAnchor="end" fill="var(--manuscript)" fontSize={12} fontFamily="var(--font-ui)">{name(c)}</text>
               {buckets.map((b, ci) => {
                 const count = b.counts[c] ?? 0
                 const isHovered = hovered?.row === ri && hovered.col === ci
@@ -67,14 +67,14 @@ export function HeatmapChart({ id, data, labels = {}, emptyText = 'Not enough in
           ))}
           {/* Ramp legend on its own row beneath the period labels */}
           <g data-testid="heat-ramp" transform={`translate(${CHART_W - PAD.right - 130}, ${height - 8})`}>
-            <text x={-6} y={4} textAnchor="end" fill="var(--sage)" fontSize={10} fontFamily="var(--font-ui)">fewer</text>
+            <text x={-6} y={4} textAnchor="end" fill="var(--sage-text)" fontSize={12} fontFamily="var(--font-ui)">fewer</text>
             {[0, 0.25, 0.5, 0.75, 1].map((t, i) => (
               <rect key={t} x={i * 18} y={-5} width={16} height={9} rx={2} fill={heatRampColor(t)} />
             ))}
-            <text x={5 * 18 + 4} y={4} fill="var(--sage)" fontSize={10} fontFamily="var(--font-ui)">more</text>
+            <text x={5 * 18 + 4} y={4} fill="var(--sage-text)" fontSize={12} fontFamily="var(--font-ui)">more</text>
           </g>
           {buckets.map((b, ci) => (ci % tickEvery === 0 ? (
-            <text key={b.key} x={LEFT + ci * cellW + cellW / 2} y={height - 30} textAnchor="middle" fill="var(--sage)" fontSize={10} fontFamily="var(--font-ui)">{b.label}</text>
+            <text key={b.key} x={LEFT + ci * cellW + cellW / 2} y={height - 30} textAnchor="middle" fill="var(--sage-text)" fontSize={12} fontFamily="var(--font-ui)">{b.label}</text>
           ) : null))}
           {hovered && (() => {
             const b = buckets[hovered.col]

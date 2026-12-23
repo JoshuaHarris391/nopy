@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { isMac } from '../../utils/platform'
 import { monthPath, type MonthRef } from '../../services/journalBooks'
 
 export interface Neighbour {
@@ -15,41 +16,40 @@ interface EntryNavProps {
   next: Neighbour | null
   /** The month this entry lives in; links back to its scroll. */
   location: MonthRef | null
-  disabled?: boolean
   onPrev: () => void
   onNext: () => void
 }
 
-const MOD = typeof navigator !== 'undefined' && navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl+'
+const MOD = isMac() ? '⌘' : 'Ctrl+'
 
 /** ‹ Sep 2026 › : flip between diary pages from the editor header. */
-export function EntryNav({ prev, next, location, disabled = false, onPrev, onNext }: EntryNavProps) {
+export function EntryNav({ prev, next, location, onPrev, onNext }: EntryNavProps) {
   return (
     <div className="flex items-center" style={{ gap: 2, marginRight: 4 }}>
-      <NavChevron dir="prev" target={prev} disabled={disabled} onClick={onPrev} />
+      <NavChevron dir="prev" target={prev} onClick={onPrev} />
       {location && (
         <Link
           to={monthPath(location)}
           title="Open this month"
           className="nopy-focus no-underline"
           style={{
-            fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 500, color: 'var(--sage)',
+            fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500, color: 'var(--sage-text)',
             padding: '4px 8px', minWidth: 64, textAlign: 'center', borderRadius: 'var(--radius-sm)',
             transition: 'color var(--transition-fast)',
           }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest)')}
-          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage)')}
+          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest-text)')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage-text)')}
         >
           {format(new Date(location.year, location.month - 1, 1), 'MMM yyyy')}
         </Link>
       )}
-      <NavChevron dir="next" target={next} disabled={disabled} onClick={onNext} />
+      <NavChevron dir="next" target={next} onClick={onNext} />
     </div>
   )
 }
 
-function NavChevron({ dir, target, disabled, onClick }: { dir: 'prev' | 'next'; target: Neighbour | null; disabled: boolean; onClick: () => void }) {
-  const inert = disabled || !target
+function NavChevron({ dir, target, onClick }: { dir: 'prev' | 'next'; target: Neighbour | null; onClick: () => void }) {
+  const inert = !target
   const Icon = dir === 'prev' ? ChevronLeft : ChevronRight
   const label = dir === 'prev' ? 'Previous entry' : 'Next entry'
   const key = dir === 'prev' ? '[' : ']'

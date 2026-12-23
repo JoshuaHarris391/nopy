@@ -10,12 +10,12 @@ interface IndexLimitInputProps {
 const inputStyle: React.CSSProperties = {
   width: 72, padding: '6px 10px',
   border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
-  fontFamily: 'var(--font-ui)', fontSize: 13,
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)',
   color: 'var(--ink)', background: 'var(--warm-cream)', outline: 'none',
 }
 
 /**
- * Number-of-entries picker shared by Settings and the Journal Index card modal.
+ * Number-of-entries picker shared by Settings and the "Recent entries" card on /context.
  * A free number input (min 1) plus an "All" toggle. The stored value is a
  * single number where `0` means "all"; when "All" is unchecked we restore the
  * last positive number the user had, so toggling the checkbox is lossless.
@@ -43,6 +43,7 @@ export function IndexLimitInput({ value, onChange }: IndexLimitInputProps) {
     <div className="flex items-center" style={{ gap: 14 }}>
       <input
         type="number"
+        aria-label="Recent entries to read"
         min={1}
         step={1}
         key={isAll ? 'all' : value}
@@ -54,7 +55,7 @@ export function IndexLimitInput({ value, onChange }: IndexLimitInputProps) {
       />
       <label
         className="flex items-center"
-        style={{ gap: 6, fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--ink)', cursor: 'pointer' }}
+        style={{ gap: 6, fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)', cursor: 'pointer' }}
       >
         <input
           type="checkbox"

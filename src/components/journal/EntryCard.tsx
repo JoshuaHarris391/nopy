@@ -2,7 +2,12 @@ import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { BookOpen, Clock } from 'lucide-react'
 import { MoodDot } from '../ui/MoodDot'
+import { useSettingsStore } from '../../stores/settingsStore'
+import { plainText } from '../../utils/plainText'
 import type { JournalEntry } from '../../types/journal'
+
+/** More than three lines of a card at its widest. */
+const PREVIEW_LENGTH = 600
 
 interface EntryCardProps {
   entry: JournalEntry
@@ -16,6 +21,7 @@ interface EntryCardProps {
 export function EntryCard({ entry, index, animate = true, highlighted = false }: EntryCardProps) {
   const wordCount = entry.content.split(/\s+/).filter(Boolean).length
   const date = new Date(entry.createdAt)
+  const privateMode = useSettingsStore((s) => s.privateMode)
 
   return (
     <Link
@@ -33,7 +39,7 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
         style={{
           background: 'var(--parchment)',
           border: '1px solid var(--stone)',
-          borderRadius: 'var(--radius-md)',
+          borderRadius: 'var(--radius-surface)',
           padding: '22px 26px',
           transition: 'all var(--transition-gentle)',
           boxShadow: '0 2px 8px var(--shadow-warm)',
@@ -55,7 +61,7 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
           if (accent) accent.style.background = 'transparent'
         }}
       >
-        {/* Left accent bar */}
+        {/* Left accent bar. The card cuts its corners. */}
         <div
           data-accent
           className="absolute left-0 top-0 bottom-0"
@@ -63,65 +69,68 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
             width: 3,
             background: 'transparent',
             transition: 'background var(--transition-gentle)',
-            borderRadius: '0 2px 2px 0',
           }}
         />
 
         {/* Mood dot + date */}
         <div className="flex items-center gap-2.5" style={{ marginBottom: 7 }}>
           <MoodDot mood={entry.mood} />
-          <span style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--sage)', fontWeight: 500 }}>
+          <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)', fontWeight: 500 }}>
             {format(date, 'd MMMM yyyy')}
           </span>
         </div>
 
-        {/* Title */}
-        <div
-          style={{
-            fontFamily: 'var(--font-heading)',
-            fontSize: 16.5,
-            fontWeight: 500,
-            color: 'var(--ink)',
-            marginBottom: 6,
-            letterSpacing: '-0.005em',
-            lineHeight: 1.35,
-          }}
-        >
-          {entry.title || 'Untitled'}
-        </div>
+        {/* Title, when the writer gave one: the date is already above */}
+        {entry.title.trim() && (
+          <div
+            style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: 'var(--text-body)',
+              fontWeight: 500,
+              color: 'var(--ink)',
+              marginBottom: 6,
+              letterSpacing: '-0.005em',
+              lineHeight: 1.35,
+            }}
+          >
+            {entry.title}
+          </div>
+        )}
 
-        {/* Preview — raw markdown, 3 line clamp */}
+        {/* Preview: plain words, up to three lines */}
         <div
           style={{
             fontFamily: 'var(--font-body)',
-            fontSize: 14,
+            fontSize: 'var(--text-ui)',
             color: 'var(--manuscript)',
             lineHeight: 1.65,
             display: '-webkit-box',
             WebkitLineClamp: 3,
             WebkitBoxOrient: 'vertical',
             overflow: 'hidden',
+            whiteSpace: 'pre-line',
+            overflowWrap: 'anywhere',
             opacity: 0.75,
             marginBottom: 10,
           }}
         >
-          {entry.content || 'No content yet...'}
+          {plainText(entry.content, PREVIEW_LENGTH) || 'No content yet...'}
         </div>
 
-        {/* Tags */}
-        {entry.tags.length > 0 && (
+        {/* Tags. The AI wrote them, so private mode hides them. */}
+        {!privateMode && entry.tags.length > 0 && (
           <div className="flex flex-wrap gap-1" style={{ marginBottom: 10 }}>
             {entry.tags.map((tag) => (
               <span
                 key={tag}
                 style={{
                   fontFamily: 'var(--font-ui)',
-                  fontSize: 12,
+                  fontSize: 'var(--text-meta)',
                   padding: '2px 8px',
                   background: 'var(--warm-cream)',
                   border: '1px solid var(--stone)',
                   borderRadius: 10,
-                  color: 'var(--bark)',
+                  color: 'var(--bark-text)',
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -136,14 +145,14 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
           className="flex items-center gap-4"
           style={{
             paddingTop: 10,
-            borderTop: '1px solid rgba(212, 201, 184, 0.4)',
+            borderTop: '1px solid color-mix(in srgb, var(--stone) 45%, transparent)',
           }}
         >
-          <span className="flex items-center gap-1" style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--sage)' }}>
+          <span className="flex items-center gap-1" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
             <BookOpen size={12} strokeWidth={1.8} />
             {wordCount} words
           </span>
-          <span className="flex items-center gap-1" style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--sage)' }}>
+          <span className="flex items-center gap-1" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
             <Clock size={12} strokeWidth={1.8} />
             {format(date, 'h:mm a')}
           </span>

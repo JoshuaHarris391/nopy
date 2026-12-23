@@ -25,7 +25,7 @@
 
 Nopy is a journal you keep on your own machine. Entries are plain Markdown files in a folder you choose — readable in any editor, grep-able, backup-able, yours. When you want to go deeper, a gentle AI companion — grounded in CBT and ACT — can sit with the page alongside you, notice patterns over time, and ask better questions than a blank screen ever will.
 
-There is no nopy server. There is no account. There is no telemetry. The only thing that ever leaves your laptop is the text you explicitly send to the AI — and only then, straight to your chosen provider's API through your own key. Point it at a local model instead and nothing leaves your machine at all.
+There is no nopy server. There is no account. There is no telemetry. What you write leaves your laptop only when you use the AI — and then it goes straight to your chosen provider's API through your own key. Point it at a model on your own computer instead and your words don't leave it at all.
 
 ## Prerequisites
 
@@ -66,7 +66,7 @@ npm install
 npm run tauri dev
 ```
 
-Opens a native window with full file system access. Set your journal location in **Settings > Data & Privacy** to save entries as Markdown files on disk.
+Opens a native window that can save to disk. The first time, nopy asks where your journal should live. After that it opens the journal by itself, or asks which one when you have several. You can change it in **Settings → Journal**.
 
 #### macOS: "nopy is damaged and can't be opened"
 
@@ -106,16 +106,16 @@ Nopy separates cleanly into two layers, and we'd rather be upfront about both th
 **What stays fully local, always**
 
 - Your journal entries — stored as `.md` files in the folder you pick (desktop app) or in browser IndexedDB (web).
-- Your entry index — stored in each entry's own `.md` frontmatter, so it travels with the journal.
+- What nopy has noted about an entry — stored in the entry's own `.md` frontmatter, so it travels with the journal.
 - Your psychological profiles — every generated version kept as JSON on disk under `profiles/`, never synced anywhere.
 - Your AI provider API key (Anthropic, OpenAI, or Venice) or local server URL — saved locally, used only to make calls directly from your machine to the provider you picked.
 - App state, preferences, session history — all on-device.
 
 **What gets sent to your AI provider, and only then**
 
-When you use the AI chat or index an entry, nopy sends the relevant text (that entry, or your message and chat context) to your chosen provider's API using your key. Generating a profile sends only the index records and a report computed from them, never entry text. Nothing is sent otherwise — not when you type, not when you save, not in the background. You can use nopy as a plain Markdown journal and never send a single byte anywhere.
+When you talk to the companion or update insights, nopy sends the relevant text (that entry, or your message, the conversation so far and what the companion reads) to your chosen provider's API using your key. Writing a profile sends what nopy has noted about your entries, which includes their titles and short quotes from them, and the profile in use when you revise it. It does not send the entries themselves. Nothing you have written is sent otherwise — not when you type, and not when you save. **What nopy reads**, opened from the companion, shows and changes what goes along with your messages: your profile, a table of recent entries, and notes you write for it. A conversation about an entry also carries that entry's full text. After the first reply nopy asks the lightweight model for a short title, from the start of the first messages. You can use nopy as a plain Markdown journal and never send a word of it anywhere.
 
-You pick the provider: **Anthropic**, **OpenAI**, **Venice**, or a **local model via LM Studio** — and a local model makes no network calls at all, so your text never leaves the machine. For the cloud providers, each one's own data policies apply to that slice of traffic. The notes below cover Anthropic, the default; if you use OpenAI, see [OpenAI's policies](https://openai.com/policies/); if you use Venice, see [Venice's privacy architecture](https://venice.ai/privacy#privacy-architecture).
+You pick the provider: **Anthropic**, **OpenAI**, **Venice**, or a **local model via LM Studio** — and with a model on your own computer, your text stays there. The desktop app can reach a local model only on this computer. In a browser, nopy uses whatever address you give it. For the cloud providers, each one's own data policies apply to that slice of traffic. The notes below cover Anthropic, the default; if you use OpenAI, see [OpenAI's policies](https://openai.com/policies/); if you use Venice, see [Venice's privacy architecture](https://venice.ai/privacy#privacy-architecture).
 
 - **Not used for training.** Under Anthropic's Commercial Terms, API inputs and outputs are not used to train their models. ([Commercial Terms](https://www.anthropic.com/legal/commercial-terms))
 - **Short retention by default.** Anthropic retains API inputs and outputs for up to **30 days**, after which they are deleted, unless flagged by their automated trust & safety systems (in which case retention may extend up to 2 years for safety review). ([Privacy Policy](https://www.anthropic.com/legal/privacy))
@@ -125,7 +125,15 @@ If any of this ever changes upstream, the source of truth is Anthropic's policy 
 
 For **Venice**, [Venice's privacy architecture](https://venice.ai/privacy#privacy-architecture) is the source of truth for what it logs, retains or processes; nopy makes no additional claims about it, and the same "only the text you send" rule above applies.
 
-**Want zero AI involvement?** Leave the API key blank. Nopy still works as a markdown journal with mood tracking and the writing surface, with no network calls at all.
+**What nopy fetches for itself**
+
+Without an AI provider, or with a model on your own computer, nothing: nopy contacts no other computer. Its typefaces come with the app.
+
+If you use Anthropic, OpenAI or Venice, two requests carry nothing you have written. When you open the companion or What nopy reads, nopy downloads a public list of model sizes from GitHub, at most once a week. And once you have entered a key, Settings asks that provider which models it offers. In private mode nopy makes neither request. As with any request, the other side sees your internet address.
+
+**Private mode** is a switch in Settings. While it is on, nothing you have written is sent to an AI provider, and a reply, an update of insights or a profile under way is stopped. The companion, What nopy reads, Insights and Profile are hidden, and so are the tags on your entries, and summaries and details in All entries. Moods stay. Nothing is deleted: it is all there when you switch private mode off.
+
+**Want zero AI involvement?** Leave the API key blank. Nopy still works as a markdown journal with mood tracking and the writing surface, and nothing you write is sent anywhere.
 
 ## Tech stack
 
@@ -133,21 +141,38 @@ For **Venice**, [Venice's privacy architecture](https://venice.ai/privacy#privac
 - **Vite** — build tool and dev server
 - **Tailwind CSS** — utility-first styling
 - **Tauri** — lightweight desktop shell (Rust) for native file system access
-- **Zustand** — state management with IndexedDB + filesystem persistence
-- **AI providers** — bring your own: Anthropic (defaults to Claude Sonnet 4.5 for chat, Claude Haiku 4.5 for indexing), OpenAI, Venice, or a local model via LM Studio. Uses the `@anthropic-ai/sdk` and `openai` SDKs; Venice is OpenAI-compatible, so it reuses the `openai` SDK pointed at Venice's base URL.
+- **Zustand** — state management, kept in IndexedDB, local storage and your journal folder
+- **AI providers** — bring your own: Anthropic (defaults to Claude Sonnet 4.5 for chat, Claude Haiku 4.5 for insights and summaries), OpenAI, Venice, or a local model via LM Studio. Uses the `@anthropic-ai/sdk` and `openai` SDKs; Venice is OpenAI-compatible, so it reuses the `openai` SDK pointed at Venice's base URL.
 
 ## Features
 
-- **Structured journaling** — simple markdown editor with manual save
-- **AI psychologist chat** — conversational agent with streaming responses and session continuity, in selectable therapy modes (CBT, ACT, or breakup support)
+- **Journal** — a Markdown editor that saves as you write, with a mood and a date. Entries gather into months, and months into books on the **Shelf**
+- **All entries** — every entry in one list, to search and to filter by year and month
+- **Companion** — conversations with streaming replies, in a style you choose: CBT or ACT. **Talk it through** starts one from an entry
+- **What nopy reads** — choose what the companion is given, and in what order, and see how much room it takes
+- **Insights** — charts of mood, inferred states, emotions, sleep, body and life areas, worked out on your machine. They come from one record per entry (mood, states, emotions, people, verbatim quotes, coping, body, safety), which an AI model writes when you press **Update insights** and which is stored in the entry's own frontmatter
+- **Profile** — a clinical-style formulation written from those records. Choose which entries to include, revise it or start fresh, and go back to any earlier version
+- **Private mode** — hides everything that uses AI, and sends nothing you have written
 - **Multiple AI providers** — use Anthropic, OpenAI, Venice, or a local model via LM Studio — or none at all
-- **Context Workspace** — curate exactly what gets injected into the AI prompt (profile, index, and custom notes) with a live context-window budget
-- **Journal Launcher** — open a recent journal or create a new one on every app start
-- **Psychological profile** — a clinical-style formulation generated from your index records, with a scope selector (all entries, newest N, or last N months), incremental revisions, and a version history in which nothing is overwritten
-- **Insights** — mood, inferred states, emotions, sleep, body and domain charts computed locally from the index, no AI calls
-- **Entry indexing** — one structured record per entry (mood, states, emotions, people, verbatim quotes, coping, body, safety) stored in the entry's own frontmatter, with a searchable index page
-- **Local-first storage** — entries and their index saved as `.md` files to a directory you choose; profiles as JSON
+- **Local-first storage** — entries and their insights saved as `.md` files to a directory you choose; profiles, conversations and notes beside them
 - **Privacy by design** — no cloud, no telemetry, no accounts
+
+## Pages
+
+| Page | Address | In private mode |
+|---|---|---|
+| Journal: the current month | `/journal`, which leads to `/journal/books/:year/:month` | shown |
+| Shelf: your years as books | `/journal/books` | shown |
+| All entries | `/journal/list` | shown, without tags, summaries and details |
+| An entry | `/journal/:id`, `/journal/new` | shown, without insights and Talk it through |
+| Conversations with the companion, and a box to start one | `/chat` | hidden |
+| A conversation | `/chat/:id` | hidden |
+| What nopy reads | `/context` | hidden |
+| Insights | `/insights` | hidden |
+| Profile | `/profile` | hidden |
+| Settings | `/settings` | only Appearance, Private mode, Journal and About, and a note that insights and profile are paused |
+
+A hidden page's address leads back to the journal.
 
 ## Available scripts
 
@@ -174,6 +199,12 @@ npm test
 npm run test:watch
 ```
 
+On Node 25 and later, switch off Node's own web storage, which takes the place of the one the tests bring:
+
+```bash
+NODE_OPTIONS=--no-experimental-webstorage npm test
+```
+
 ### Test structure
 
 Tests live in `src/__tests__/`, mirroring the source tree:
@@ -190,7 +221,7 @@ Tests live in `src/__tests__/`, mirroring the source tree:
 | `services/localServer.test.ts` | LM Studio local server client |
 | `services/venice.test.ts` | Venice provider client (OpenAI-compatible) |
 | `services/chatPersistence.test.ts` | Chat history persistence (NDJSON) |
-| `services/therapyRegistry.test.ts` | Therapy agent registry (CBT / ACT / breakup) |
+| `services/therapyRegistry.test.ts` | Therapy agent registry (CBT / ACT) |
 | `stores/settingsStore.test.ts` | Settings store and per-provider model selection |
 | `hooks/useLocalModels.test.ts` | Fetching the available local model list |
 | `integration/journalToChat.test.tsx` | End-to-end journal entry → chat flow |
@@ -200,10 +231,8 @@ Tests live in `src/__tests__/`, mirroring the source tree:
 
 ## Configuration
 
-On first launch, go to **Settings** and configure:
-
-1. **AI provider** — choose Anthropic, OpenAI, Venice, or Local (LM Studio), then enter the API key (Anthropic/OpenAI/Venice) or local server URL (LM Studio needs only a URL — no key). Required for AI chat and entry indexing; your key stays local.
-2. **Journal location** — choose where to save your entries as Markdown files (desktop app only).
+1. **Journal location** — the desktop app asks for it the first time it starts. Your entries are saved there as Markdown files.
+2. **AI provider** — optional. In **Settings → Provider** choose Anthropic, OpenAI, Venice or Local, then enter an API key and pick the models. A local model needs LM Studio's address and a model name, and no key. The companion, Insights and Profile need a provider; your key is saved on your computer.
 
 ## Documentation
 
@@ -212,3 +241,5 @@ See the [`docs/`](docs/README.md) folder for the architecture docs (data pipelin
 ## License
 
 See [LICENSE](LICENSE) for details.
+
+nopy comes with four typefaces: Lora, Source Sans 3, Source Serif 4 and JetBrains Mono. They are under the [SIL Open Font License 1.1](public/typeface-licenses.txt), which travels with the app.

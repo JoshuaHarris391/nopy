@@ -1,11 +1,14 @@
 import { create } from 'zustand'
 import { get, set } from 'idb-keyval'
+import { isLlmConfigured } from '../services/llm'
+import { selectLlmConfig, useSettingsStore } from './settingsStore'
 
 /**
  * Source of real context-window sizes for hosted models. Two layers feed it:
  *   1. LiteLLM publishes a maintained id→metadata map (OpenAI, Anthropic, and
- *      many more) as a single JSON file. We fetch it once, keep only
- *      `id → context window`, and cache it in IndexedDB.
+ *      many more) as a single JSON file. We fetch it at most weekly, keep only
+ *      `id → context window`, and cache it in IndexedDB. Only for somebody who
+ *      uses a hosted provider: see `mayFetch`.
  *   2. Providers that report a window in their own `/models` response (Venice
  *      returns `model_spec.availableContextTokens`) are recorded verbatim via
  *      `recordLiveWindows` and take precedence — the provider is authoritative
@@ -20,6 +23,17 @@ const TTL_MS = 1000 * 60 * 60 * 24 * 7 // refresh weekly
 interface CachedWindows {
   at: number
   windows: Record<string, number>
+}
+
+/**
+ * The list is about hosted models, and asking for it tells GitHub that nopy was
+ * opened. So it is asked for only when a hosted provider is set up, and never in
+ * private mode. nopy promises everyone else that it contacts nobody.
+ */
+function mayFetch(): boolean {
+  const settings = useSettingsStore.getState()
+  const config = selectLlmConfig(settings)
+  return !settings.privateMode && config.provider !== 'local' && isLlmConfigured(config)
 }
 
 /** Extract `model id → context window` from the raw LiteLLM JSON. */
@@ -43,9 +57,10 @@ interface ModelCatalogState {
   windows: Record<string, number>
   /** Windows reported by a provider's own `/models` response (authoritative). */
   liveWindows: Record<string, number>
+  /** Nothing more to do until nopy starts again. Stays false while the list may not be fetched. */
   loaded: boolean
   fetching: boolean
-  /** Hydrate from idb and (if missing/stale) fetch the dataset. Safe to call repeatedly. */
+  /** Read the saved copy and, if it is missing or stale and `mayFetch`, fetch the dataset. Safe to call repeatedly. */
   ensure: () => Promise<void>
   /** Merge provider-reported windows and persist them for later sessions. */
   recordLiveWindows: (windows: Record<string, number>) => void
@@ -64,15 +79,18 @@ export const useModelCatalogStore = create<ModelCatalogState>((setState, getStat
     setState({ fetching: true })
     try {
       const cached = await get<CachedWindows>(IDB_KEY)
-      if (cached?.windows && Object.keys(cached.windows).length > 0) {
-        setState({ windows: cached.windows, loaded: true })
-      }
+      const hasCopy = !!cached?.windows && Object.keys(cached.windows).length > 0
+      if (hasCopy) setState({ windows: cached.windows })
       const cachedLive = await get<Record<string, number>>(LIVE_IDB_KEY)
       if (cachedLive && Object.keys(cachedLive).length > 0) {
-        setState({ liveWindows: cachedLive })
+        // This can run again after a provider reported, and that is newer.
+        setState({ liveWindows: { ...cachedLive, ...getState().liveWindows } })
       }
       const stale = !cached || Date.now() - cached.at > TTL_MS
-      if (stale) {
+      // Not `loaded` while it is stale and may not be fetched: a provider can be
+      // set up later, and the next call then fetches it.
+      if (hasCopy && (!stale || mayFetch())) setState({ loaded: true })
+      if (stale && mayFetch()) {
         const res = await fetch(LITELLM_URL)
         if (res.ok) {
           const windows = parseLiteLLMWindows(await res.json())

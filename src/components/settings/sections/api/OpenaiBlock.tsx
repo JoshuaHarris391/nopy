@@ -29,7 +29,7 @@ export function OpenaiBlock() {
         onCommit={setOpenaiApiKey}
       />
 
-      <SettingsRow label="Main model" description="Used for chat replies and full-profile generation">
+      <SettingsRow label="Main model" description="Used for replies and full-profile generation">
         <ModelSelect
           value={openaiModel}
           onChange={setOpenaiModel}
@@ -41,7 +41,7 @@ export function OpenaiBlock() {
         />
       </SettingsRow>
 
-      <SettingsRow label="Lightweight model" description="Used for entry indexing, summary profiles, and chat titles. Leave blank to reuse the main model.">
+      <SettingsRow label="Lightweight model" description="Used for insights, summary profiles, and conversation titles. Leave blank to reuse the main model.">
         <ModelSelect
           value={lightweightModel}
           onChange={setLightweightModel}

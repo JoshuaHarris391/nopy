@@ -41,11 +41,9 @@ vi.mock('../../services/llm', async () => {
 })
 
 /**
- * Mock the heavy sidebar / bottom-nav components so AppShell mounts with
- * minimal dependencies. The component-under-test (ChatView) and the
- * notification stack are what we care about.
+ * Mock the bottom bar so AppShell mounts with fewer dependencies. The sidebar
+ * is the real one, because the notices are in it.
  */
-vi.mock('../../components/sidebar/Sidebar', () => ({ Sidebar: () => <div data-testid="sidebar" /> }))
 vi.mock('../../components/sidebar/BottomNav', () => ({ BottomNav: () => <div data-testid="bottom-nav" /> }))
 
 import { AppShell } from '../../app/AppShell'
@@ -62,7 +60,7 @@ function renderChatInsideShell() {
     <MemoryRouter initialEntries={['/chat']}>
       <Routes>
         <Route element={<AppShell />}>
-          <Route path="/chat" element={<ChatView />} />
+          <Route path="/chat/:conversationId?" element={<ChatView />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -152,9 +150,6 @@ describe('Chat stream → DOM rendering', () => {
 
     renderChatInsideShell()
 
-    const newBtn = await screen.findByRole('button', { name: /new conversation/i })
-    fireEvent.click(newBtn)
-
     const textarea = await screen.findByPlaceholderText(/share what's on your mind/i)
     fireEvent.change(textarea, { target: { value: 'hi' } })
 
@@ -171,15 +166,16 @@ describe('Chat stream → DOM rendering', () => {
     })
   })
 
-  it('onError surfaces a notification AND renders the error inline AND skips title generation', async () => {
+  it('onError renders the error inline, once, AND skips title generation', async () => {
     /**
      * The bug this whole PR is here to fix. Drives onError with the same
      * LlmError(CONTEXT_TOO_LARGE) the localServer SSE parser now throws
      * when LM Studio's stream emits an error event mid-response. After
      * the fix:
-     *   (a) The bottom-right notification card shows the actionable copy.
-     *   (b) The inline assistant message also renders the same copy so
-     *       the chat history reflects what happened.
+     *   (a) The reply renders the actionable copy so the chat history
+     *       reflects what happened.
+     *   (b) No notice repeats it: that is for a reply that failed while the
+     *       writer was somewhere else (see companion.test.tsx).
      *   (c) The title-gen sendMessage is NOT called — previously, an
      *       empty onComplete fired and triggered a phantom title.
      */
@@ -201,32 +197,16 @@ describe('Chat stream → DOM rendering', () => {
 
     renderChatInsideShell()
 
-    const newBtn = await screen.findByRole('button', { name: /new conversation/i })
-    fireEvent.click(newBtn)
-
     const textarea = await screen.findByPlaceholderText(/share what's on your mind/i)
     fireEvent.change(textarea, { target: { value: 'hi' } })
     await act(async () => {
       fireEvent.keyDown(textarea, { key: 'Enter', code: 'Enter' })
     })
 
-    // (a) Notification card renders. AppShell's stack uses NotificationCard
-    // which has role="status"; the chat-error one uses kind=error → coral
-    // accent + our title "Chat error".
-    await waitFor(() => {
-      expect(screen.getByText('Chat error')).toBeInTheDocument()
-    })
-    // (b) Inline assistant message contains the actionable copy. We assert
-    // on a substring unique to the new CONTEXT_TOO_LARGE message so a
-    // future copy change here will catch the disconnect.
-    await waitFor(() => {
-      const matches = screen.getAllByText((_, node) =>
-        (node?.textContent ?? '').includes("Your prompt is too large for this model's context window"),
-      )
-      // At least one in the notification card + one inline in the assistant
-      // bubble, but both use the same string so 1+ is the meaningful check.
-      expect(matches.length).toBeGreaterThan(0)
-    })
+    // (a) The reply itself says what happened, in the curated copy.
+    await screen.findByText((text) => text.startsWith("Your prompt is too large for this model's context window"))
+    // (b) Once is enough: no notice repeats it over the same page.
+    expect(screen.queryByTestId('notice')).toBeNull()
     // (c) Title gen NOT called — sendMessage mock is the title generator.
     expect(sendMessageMock).not.toHaveBeenCalled()
   })
@@ -234,8 +214,8 @@ describe('Chat stream → DOM rendering', () => {
   it('a notification can be manually dismissed via the × button', async () => {
     /**
      * The NotificationCard exposes onDismiss when push() backs the card
-     * (the indexing/profile-gen progress cards don't expose it because
-     * they auto-disappear with their store state). Clicking × removes
+     * (running work doesn't expose it because
+     * it disappears with its store state). Clicking × removes
      * the card and clears its TTL timer.
      */
     useNotificationStore.getState().push({

@@ -64,11 +64,11 @@ export const LLM_ERROR_MESSAGES: Record<LlmErrorCode, string> = {
   RATE_LIMITED:
     'Too many requests. Wait a moment and try again.',
   CONTEXT_TOO_LARGE:
-    "Your prompt is too large for this model's context window. In LM Studio, click Eject and re-load the model with a larger Context Length (Tools → Model loader). For long journal sessions, load a model with at least 32k context.",
+    "Your prompt is too large for this model's context window. In LM Studio, click Eject and re-load the model with a larger Context Length (Tools → Model loader). For long conversations, load a model with at least 32k context.",
   OUTPUT_TRUNCATED:
     'The model ran out of output tokens before it finished its answer.',
   OUTPUT_CAP_REJECTED:
-    "This model's output limit is lower than the task needs. Choose a different model in Settings → AI Provider.",
+    "This model's output limit is lower than the task needs. Choose a different model in Settings → Provider.",
   REFUSED:
     'The model declined to answer this request.',
   UNKNOWN:
@@ -114,7 +114,7 @@ export function resetOutputCaps(): void {
 }
 
 const tokens = (n: number) => n.toLocaleString('en-US')
-const CHOOSE_ANOTHER = 'Choose a different model in Settings → AI Provider.'
+const CHOOSE_ANOTHER = 'Choose a different model in Settings → Provider.'
 
 /** What the provider itself said, when the translated error kept it. */
 function providerDetail(e: LlmError): string {
@@ -144,8 +144,8 @@ function explainOutputLimit(e: unknown, model: string, cap: number, requested: n
     return new LlmError(
       'OUTPUT_TRUNCATED',
       cap < requested
-        ? `"${model}" allows at most ${tokens(cap)} output tokens per response (the provider refused the ${tokens(requested)} this task asks for), and that was not enough to finish the answer. Choose a model with a larger output limit in Settings → AI Provider.`
-        : `"${model}" used all ${tokens(cap)} output tokens it was allowed before finishing its answer. If this keeps happening, choose a different model in Settings → AI Provider.`,
+        ? `"${model}" allows at most ${tokens(cap)} output tokens per response (the provider refused the ${tokens(requested)} this task asks for), and that was not enough to finish the answer. Choose a model with a larger output limit in Settings → Provider.`
+        : `"${model}" used all ${tokens(cap)} output tokens it was allowed before finishing its answer. If this keeps happening, choose a different model in Settings → Provider.`,
       e,
     )
   }
@@ -217,6 +217,15 @@ export async function getResolvedModelLabel(config: LlmConfig, role: LlmModelRol
   }
 }
 
+/**
+ * One reply in a conversation, piece by piece.
+ *
+ * Aborting `signal` cancels the request, and nothing is reported after that:
+ * no words, no completion, no error. The providers do not agree on what a
+ * cancelled reply looks like. The OpenAI SDK ends the stream as if it had
+ * finished, the Anthropic SDK raises an event of its own, and a local server
+ * fails as if it could not be reached. Whoever aborts already knows.
+ */
 export async function streamChatResponse(
   config: LlmConfig,
   role: LlmModelRole,
@@ -232,7 +241,16 @@ export async function streamChatResponse(
    * the backend that already holds the cached prefix. Other providers ignore it.
    */
   promptCacheKey?: string,
+  signal?: AbortSignal,
 ): Promise<void> {
+  if (signal?.aborted) return
+  const unlessStopped = <A extends unknown[]>(report: (...args: A) => void) => (...args: A) => {
+    if (!signal?.aborted) report(...args)
+  }
+  onChunk = unlessStopped(onChunk)
+  onComplete = unlessStopped(onComplete)
+  onError = unlessStopped(onError)
+
   let model: string
   try {
     model = resolveModel(config, role)
@@ -243,24 +261,24 @@ export async function streamChatResponse(
   if (config.provider === 'local') {
     return localServer.streamChatResponse(
       config.localBaseUrl, model, system, messages, maxTokens,
-      onChunk, onComplete, onError,
+      onChunk, onComplete, onError, signal,
     )
   }
   if (config.provider === 'openai') {
     return openai.streamChatResponse(
       config.openaiApiKey, model, system, messages, maxTokens,
-      onChunk, onComplete, onError,
+      onChunk, onComplete, onError, signal,
     )
   }
   if (config.provider === 'venice') {
     return venice.streamChatResponse(
       config.veniceApiKey, model, system, messages, maxTokens,
-      onChunk, onComplete, onError, promptCacheKey,
+      onChunk, onComplete, onError, promptCacheKey, signal,
     )
   }
   return anthropic.streamChatResponse(
     config.apiKey, model, system, messages, maxTokens,
-    onChunk, onComplete, onError,
+    onChunk, onComplete, onError, signal,
   )
 }
 

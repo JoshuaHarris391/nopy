@@ -59,13 +59,13 @@ describe('useContextStore', () => {
 
   it('appends a newly injected item to the end of the shelf order', async () => {
     /**
-     * Toggling an item on places it last on the shelf (highest order) so it
-     * doesn't jump ahead of the user's existing arrangement.
-     * Input: default seed (orders 0,1), then inject note "n9"
+     * The page adds an item by committing the list with it at the end, so it
+     * doesn't jump ahead of the writer's existing arrangement.
+     * Input: default seed (orders 0,1), then applyShelf with note "n9" last
      * Expected output: n9 injected at order 2
      */
     await useContextStore.getState().loadContext()
-    await useContextStore.getState().setInjected('n9', true)
+    await useContextStore.getState().applyShelf([SYSTEM_PROFILE_ID, SYSTEM_INDEX_ID, 'n9'])
     const inj = useContextStore.getState().injection
     expect(inj.n9).toEqual({ id: 'n9', injected: true, order: 2 })
   })
@@ -74,11 +74,11 @@ describe('useContextStore', () => {
     /**
      * Turning an item off must keep its order so re-enabling it later restores
      * its position rather than sending it to the back.
-     * Input: default seed, toggle index off
+     * Input: default seed, applyShelf without the index
      * Expected output: index injected=false but order still 1
      */
     await useContextStore.getState().loadContext()
-    await useContextStore.getState().setInjected(SYSTEM_INDEX_ID, false)
+    await useContextStore.getState().applyShelf([SYSTEM_PROFILE_ID])
     const inj = useContextStore.getState().injection
     expect(inj[SYSTEM_INDEX_ID]).toEqual({ id: SYSTEM_INDEX_ID, injected: false, order: 1 })
   })
@@ -125,7 +125,7 @@ describe('useContextStore', () => {
     await useContextStore.getState().loadContext()
     const note = makeNote({ id: 'n1' })
     await useContextStore.getState().addNote(note)
-    await useContextStore.getState().setInjected('n1', true)
+    await useContextStore.getState().applyShelf([SYSTEM_PROFILE_ID, SYSTEM_INDEX_ID, 'n1'])
     expect(useContextStore.getState().injection.n1).toBeDefined()
 
     await useContextStore.getState().deleteNote('n1')

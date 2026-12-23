@@ -16,11 +16,14 @@ vi.mock('idb-keyval', () => ({
 import { IndexView } from '../../components/index/IndexView'
 import { useJournalStore } from '../../stores/journalStore'
 import { useIndexingStore } from '../../stores/indexingStore'
+import { usePageMemoryStore } from '../../stores/pageMemoryStore'
 import { makeEntry, makeInsight } from '../fixtures/insight'
 
-describe('Index page: structured index markers and detail panel', () => {
+describe('All entries: markers and detail', () => {
   beforeEach(() => {
     idbStore.clear()
+    // The open row is remembered per location; MemoryRouter reuses one key.
+    usePageMemoryStore.getState().clear()
     useIndexingStore.setState({ failures: {} })
     useJournalStore.setState({
       entries: [
@@ -41,16 +44,16 @@ describe('Index page: structured index markers and detail panel', () => {
     cleanup()
   })
 
-  it('marks a row the last indexing run could not index, with the reason', () => {
+  it('says in the detail that the last run could not index an entry, with the reason', () => {
     /**
      * When a run fails on an entry, the writer should be able to find that
-     * entry in the Index and see why, without opening the developer console.
+     * entry in the list and see why, without opening the developer console.
      * The indexing store keeps the reason against the entry id until the
-     * next run; the row shows it until the entry has a usable record.
+     * next run; the detail shows it until the entry has a usable record.
      *
      * Input: an unindexed entry, and a failure recorded against its id.
-     * Expected: its row shows a "not indexed" marker whose tooltip is the
-     * reason; the indexed row beside it is unaffected.
+     * Expected: its detail shows a "not included" marker whose tooltip is the
+     * reason; the detail of an indexed entry has its own markers instead.
      */
     useJournalStore.setState({
       entries: [
@@ -62,49 +65,53 @@ describe('Index page: structured index markers and detail panel', () => {
 
     render(<MemoryRouter><IndexView /></MemoryRouter>)
 
+    fireEvent.click(screen.getByRole('button', { name: 'Show details for A hard one' }))
     const marker = screen.getByTestId('marker-index-failed')
-    expect(marker).toHaveTextContent('not indexed')
+    expect(marker).toHaveTextContent('not included')
     expect(marker).toHaveAttribute('title', 'The model did not return valid JSON.')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show details for Sunday, again' }))
+    expect(screen.queryByTestId('marker-index-failed')).toBeNull()
     expect(screen.getByTestId('marker-safety')).toHaveTextContent('monitor')
   })
 
-  it('shows key markers in the row and the full record, with raw JSON, when expanded', () => {
+  it('shows the markers and the full record, with raw JSON, in the detail', () => {
     /**
-     * The index table is where the writer sees what the instrument recorded
-     * about each entry. The row shows the markers that matter at a glance
-     * (a safety flag first, the strongest emotion, who was there); the
-     * expanded panel shows every section; and "View raw index" exposes the
-     * exact JSON stored, for anyone who wants to check the instrument.
+     * The list is where the writer sees what the instrument recorded about
+     * each entry. The row stays quiet: date, title, mood, tags, summary. The
+     * detail starts with the markers (a safety flag first, the strongest
+     * emotion, who was there), then shows every section; and "View raw details"
+     * exposes the exact JSON stored, for anyone who wants to check the instrument.
      *
      * Input: one v2-indexed entry flagged "monitor" and one legacy entry.
-     * Expected: the v2 row shows a "monitor" safety marker and "anxious 8";
-     * the legacy row shows a "legacy" pill. Expanding the v2 row shows the
-     * quote and Maya; clicking "View raw index" reveals JSON containing
-     * indexVersion 2 and the quote text. Expanding the legacy row shows the
-     * older-format note instead.
+     * Expected: no markers in the rows. Expanding the v2 row shows a
+     * "monitor" safety marker, "anxious 8", Maya and the quote; clicking
+     * "View raw details" reveals JSON containing indexVersion 2 and the quote text. Expanding the legacy row shows a
+     * "legacy" pill and the note about the older version instead.
      */
     render(<MemoryRouter><IndexView /></MemoryRouter>)
 
+    expect(screen.queryByTestId('marker-safety')).toBeNull()
+    expect(screen.queryByTestId('marker-legacy')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show details for Sunday, again' }))
     expect(screen.getByTestId('marker-safety')).toHaveTextContent('monitor')
     expect(screen.getByTestId('marker-emotion')).toHaveTextContent('anxious 8')
     expect(screen.getByTestId('marker-people')).toHaveTextContent('Maya')
-    expect(screen.getByTestId('marker-legacy')).toHaveTextContent('legacy')
-
-    const [expandV2, expandLegacy] = screen.getAllByRole('button', { name: 'Expand index details' })
-    fireEvent.click(expandV2)
     expect(screen.getByText(/checking someones face first/)).toBeInTheDocument()
     expect(screen.getAllByText('Maya').length).toBeGreaterThan(1) // marker plus panel
     expect(screen.getByText('Focal event')).toBeInTheDocument()
     expect(screen.queryByTestId('raw-index')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'View raw index' }))
+    fireEvent.click(screen.getByRole('button', { name: 'View raw details' }))
     const raw = screen.getByTestId('raw-index')
     expect(raw).toHaveTextContent('"indexVersion": 2')
     expect(raw).toHaveTextContent('checking someones face first')
     expect(raw).toHaveTextContent('"flag": "monitor"')
 
-    fireEvent.click(expandLegacy)
-    expect(screen.getByTestId('legacy-note')).toHaveTextContent('Indexed with an older format')
+    fireEvent.click(screen.getByRole('button', { name: 'Show details for An older day' }))
+    expect(screen.getByTestId('marker-legacy')).toHaveTextContent('legacy')
+    expect(screen.getByTestId('legacy-note')).toHaveTextContent('Read by an older version of nopy')
     expect(screen.getAllByText('A summary from the old index.').length).toBe(2) // row cell plus panel
   })
 })

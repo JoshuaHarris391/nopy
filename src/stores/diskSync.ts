@@ -1,5 +1,4 @@
 import { set as idbSet } from 'idb-keyval'
-import { FilenameExistsError } from '../services/fs'
 
 /**
  * Shared disk-save tail for stores that mirror items to markdown files
@@ -18,6 +17,7 @@ export async function saveToDiskAndReconcileFilename<T extends { id: string; tit
   getItems,
   setItems,
   setLastError,
+  name = item.title,
 }: {
   item: T
   oldFilename?: string
@@ -27,6 +27,8 @@ export async function saveToDiskAndReconcileFilename<T extends { id: string; tit
   getItems: () => T[]
   setItems: (items: T[]) => void
   setLastError: (message: string) => void
+  /** What the error message calls the item, when its title may be empty. */
+  name?: string
 }): Promise<void> {
   try {
     const filename = await saveToDisk(item, journalPath, oldFilename)
@@ -36,12 +38,8 @@ export async function saveToDiskAndReconcileFilename<T extends { id: string; tit
       await idbSet(idbKey, updated)
     }
   } catch (e) {
-    // A filename collision is a user-resolvable condition (rename the entry),
-    // not a disk failure. Rethrow it untouched so the editor can prompt for a
-    // new title via a dialog instead of showing the generic error bar.
-    if (e instanceof FilenameExistsError) throw e
     const msg = e instanceof Error ? e.message : String(e)
-    setLastError(`Failed to save "${item.title}" to disk: ${msg}`)
+    setLastError(`Failed to save "${name}" to disk: ${msg}`)
     throw e
   }
 }

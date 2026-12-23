@@ -47,7 +47,7 @@ const defaultTooltip = (p: SeriesPoint) => `${format(new Date(p.t), 'MMM d')} ·
  */
 export function TimeSeriesChart({
   id, window, range, domain, series, trend, legend = true, defaultHidden = [],
-  minPoints = 2, emptyText = 'Not enough indexed entries in this period', yTicks, height, formatTooltip, ariaLabel,
+  minPoints = 2, emptyText = 'Not enough to show for this period', yTicks, height, formatTooltip, ariaLabel,
 }: TimeSeriesChartProps) {
   const [hidden, setHidden] = useState<Set<string>>(() => new Set(defaultHidden))
   const [hovered, setHovered] = useState<{ series: string; index: number } | null>(null)

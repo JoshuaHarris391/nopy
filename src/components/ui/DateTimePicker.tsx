@@ -1,14 +1,23 @@
-import { useState, useRef, useEffect, useLayoutEffect } from 'react'
-import { createPortal } from 'react-dom'
+import type { CSSProperties } from 'react'
 import { DayPicker } from 'react-day-picker'
 import { format } from 'date-fns'
+import { Popover } from './Popover'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 
 interface DateTimePickerProps {
   /** Current value as an ISO timestamp string. */
   value: string
   /** Called with a new ISO timestamp whenever the date or time changes. */
   onChange: (iso: string) => void
+  onOpenChange?: (open: boolean) => void
 }
+
+/** Smaller days, so that six weeks fit above or below any line of a 600px window. */
+const SHORT_WINDOW = {
+  '--rdp-day-width': '32px', '--rdp-day-height': '29px',
+  '--rdp-day_button-width': '30px', '--rdp-day_button-height': '28px',
+  '--rdp-nav-height': '32px', '--rdp-nav_button-height': '32px',
+} as CSSProperties
 
 /**
  * Inline date + time editor for entry metadata. Resting state renders the
@@ -17,22 +26,17 @@ interface DateTimePickerProps {
  * the date and a native `<input type="time">` for the time. Both controls only
  * ever produce valid values, so the stored ISO string can never be malformed.
  *
- * The popover renders into a portal at document.body with `position: fixed` so
- * it escapes the editor's scroll/overflow ancestors — same approach as
- * HelpTooltip. It opens below the trigger and clamps to the right viewport edge.
+ * The popover keeps off the line being written, so the writer can still see
+ * where they were.
  *
  * Timezone: all conversions use local wall-clock getters/setters and local
  * `Date` construction, then `toISOString()` to store. `format(new Date(iso))`
  * renders in local time. No `Z` is appended manually and no UTC getters are
  * used, so the round-trip preserves the user's intended instant.
  */
-export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
-  const [open, setOpen] = useState(false)
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const popoverRef = useRef<HTMLDivElement>(null)
-
+export function DateTimePicker({ value, onChange, onOpenChange }: DateTimePickerProps) {
   const date = new Date(value)
+  const short = useMediaQuery('(max-height: 760px)')
 
   // Combine a freshly picked day with the current time-of-day so changing the
   // date never resets the clock the user already set.
@@ -55,83 +59,36 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
     onChange(next.toISOString())
   }
 
-  // Position the popover under the trigger, shifting left if it would overflow
-  // the right edge. Runs before paint (same approach as HelpTooltip). The date
-  // sits high in the editor, so there's always room to open downward.
-  useLayoutEffect(() => {
-    if (!open || !buttonRef.current) return
-    const btn = buttonRef.current.getBoundingClientRect()
-    const pop = popoverRef.current?.getBoundingClientRect()
-    const popWidth = pop?.width ?? 320
-    const margin = 8
-    let left = btn.left
-    if (left + popWidth + margin > window.innerWidth) {
-      left = Math.max(margin, window.innerWidth - popWidth - margin)
-    }
-    setPosition({ top: btn.bottom + 6, left })
-  }, [open])
-
-  // Outside-click and Escape close the popover. Both refs are checked so
-  // interacting inside the calendar doesn't dismiss it.
-  useEffect(() => {
-    if (!open) return
-    function onClickOutside(e: MouseEvent) {
-      const target = e.target as Node
-      if (buttonRef.current?.contains(target)) return
-      if (popoverRef.current?.contains(target)) return
-      setOpen(false)
-    }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onClickOutside)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onClickOutside)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
   return (
-    <>
-      <button
-        ref={buttonRef}
-        type="button"
-        aria-label="Edit entry date and time"
-        onClick={() => setOpen((o) => !o)}
-        style={{
-          fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)',
-          background: 'transparent', border: 'none', padding: 0,
-          cursor: 'pointer', textAlign: 'left',
-          transition: 'color var(--transition-gentle)',
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest)')}
-        onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage)')}
-      >
-        {format(date, 'd MMMM yyyy · EEEE · h:mm a')}
-      </button>
-
-      {open && createPortal(
-        <div
-          ref={popoverRef}
-          role="dialog"
-          aria-label="Choose entry date and time"
+    <Popover
+      label="Choose entry date and time"
+      clearOfWriting
+      onOpenChange={onOpenChange}
+      style={{ padding: 12 }}
+      trigger={(button) => (
+        <button
+          {...button}
+          type="button"
+          aria-label="Edit entry date and time"
+          className="nopy-focus"
           style={{
-            position: 'fixed',
-            top: position?.top ?? -9999,
-            left: position?.left ?? -9999,
-            visibility: position ? 'visible' : 'hidden',
-            background: 'var(--parchment)',
-            color: 'var(--ink)',
-            border: '1px solid var(--stone)',
-            borderRadius: 'var(--radius-md)',
-            boxShadow: '0 12px 32px var(--shadow-warm-deep)',
-            padding: 12,
-            zIndex: 9999,
+            fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)',
+            background: 'transparent', border: 'none', padding: 0,
+            cursor: 'pointer', textAlign: 'left',
+            transition: 'color var(--transition-gentle)',
           }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest-text)')}
+          onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage-text)')}
         >
+          {format(date, 'd MMMM yyyy · EEEE · h:mm a')}
+        </button>
+      )}
+    >
+      {() => (
+        <div className={short ? 'flex' : undefined}>
           <DayPicker
             className="nopy-rdp"
+            style={short ? SHORT_WINDOW : undefined}
             mode="single"
             required
             selected={date}
@@ -139,15 +96,14 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
             onSelect={(day) => commitDate(day)}
           />
           <div
-            style={{
-              display: 'flex', alignItems: 'center', gap: 8,
-              borderTop: '1px solid var(--stone)',
-              paddingTop: 10, marginTop: 4,
-            }}
+            className="flex"
+            style={short
+              ? { flexDirection: 'column', gap: 6, borderLeft: '1px solid var(--stone)', padding: '6px 0 0 14px', marginLeft: 10 }
+              : { alignItems: 'center', gap: 8, borderTop: '1px solid var(--stone)', paddingTop: 10, marginTop: 4 }}
           >
             <label
               htmlFor="entry-time"
-              style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)' }}
+              style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}
             >
               Time
             </label>
@@ -158,16 +114,15 @@ export function DateTimePicker({ value, onChange }: DateTimePickerProps) {
               value={format(date, 'HH:mm')}
               onChange={(e) => commitTime(e.target.value)}
               style={{
-                fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--ink)',
+                fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)',
                 background: 'transparent', border: '1px solid var(--stone)',
                 borderRadius: 'var(--radius-sm)', padding: '4px 8px',
                 colorScheme: 'light dark', outline: 'none',
               }}
             />
           </div>
-        </div>,
-        document.body,
+        </div>
       )}
-    </>
+    </Popover>
   )
 }

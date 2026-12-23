@@ -9,7 +9,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export function Button({ variant = 'primary', children, style, ref, ...props }: ButtonProps) {
   const baseStyle: React.CSSProperties = {
     fontFamily: 'var(--font-ui)',
-    fontSize: 13,
+    fontSize: 'var(--text-label)',
     fontWeight: 500,
     padding: '7px 16px',
     borderRadius: 'var(--radius-sm)',
@@ -26,7 +26,7 @@ export function Button({ variant = 'primary', children, style, ref, ...props }: 
   const variantStyles: Record<string, React.CSSProperties> = {
     primary: {
       background: 'var(--forest)',
-      color: 'white',
+      color: 'var(--on-accent)',
       boxShadow: '0 2px 6px rgba(91, 127, 94, 0.22)',
     },
     secondary: {
@@ -35,8 +35,8 @@ export function Button({ variant = 'primary', children, style, ref, ...props }: 
       border: '1px solid var(--stone)',
     },
     danger: {
-      background: 'var(--soft-coral)',
-      color: 'white',
+      background: 'var(--danger-fill)',
+      color: 'var(--on-danger)',
     },
   }
   const variantStyle = variantStyles[variant]

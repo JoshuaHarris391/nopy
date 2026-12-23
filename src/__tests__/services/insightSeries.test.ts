@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   bucketEntries, moodSeries, stateSeries, emotionSeries, domainSeries, bodySeries, windowSummary, safetyRows,
 } from '../../services/insightSeries'
+import { needsInsight } from '../../services/entryRecords'
 import { getWindow, granularityFor, bucketBounds } from '../../utils/timeSeries'
 import { makeEntry, makeInsight } from '../fixtures/insight'
 
@@ -141,28 +142,27 @@ describe('Series over the structured index', () => {
     expect(summary.writerRatedCount).toBe(2)
     expect(summary.distribution.reduce((s, d) => s + d.count, 0)).toBe(3)
     expect(summary.structuredCount).toBe(3)
-    expect(summary.unindexedCount).toBe(0)
-    expect(summary.staleCount).toBe(0)
     expect(safetyRows(entries, window)).toEqual([expect.objectContaining({ entryId: 'w2', flag: 'monitor', evidence: 'no point' })])
   })
 })
 
-describe('Coverage counts distinguish unindexed from stale entries', () => {
-  it('counts a never-indexed entry as unindexed and a record-less indexed entry as stale', () => {
+describe('Entries the insights of a window do not cover yet', () => {
+  it('counts only entries with a full record as covered, whatever the reason the others have none', () => {
     /**
-     * The coverage hint must send the reader to the right fix. A new entry
-     * that has never been indexed is not a re-index problem, and Settings
-     * (which counts stale entries) is right to show nothing for it.
-     * Input: one unindexed entry, one v2 entry whose record was dropped,
+     * The charts draw from structured records. An entry can lack one because
+     * it is new or because its record was dropped; Update insights reads both,
+     * so both must count as not covered.
+     * Input: one entry never read, one v2 entry whose record was dropped,
      * one full v2 entry, all in March 2025.
-     * Expected: unindexedCount 1, staleCount 1, structuredCount 1.
+     * Expected: 3 entries, 1 with a record; the first two need insights.
      */
     const window = getWindow('month', 0, { now: NOW })
-    const summary = windowSummary([
+    const entries = [
       makeEntry({ id: 'new', createdAt: '2025-03-03T09:00:00.000Z', indexed: false, insight: null, indexVersion: 0 }),
       makeEntry({ id: 'dropped', createdAt: '2025-03-04T09:00:00.000Z', insight: null, indexVersion: 2 }),
       makeEntry({ id: 'ok', createdAt: '2025-03-05T09:00:00.000Z' }),
-    ], window)
-    expect(summary).toMatchObject({ entryCount: 3, structuredCount: 1, unindexedCount: 1, staleCount: 1 })
+    ]
+    expect(windowSummary(entries, window)).toMatchObject({ entryCount: 3, structuredCount: 1 })
+    expect(entries.filter(needsInsight).map((e) => e.id)).toEqual(['new', 'dropped'])
   })
 })

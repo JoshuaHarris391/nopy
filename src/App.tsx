@@ -18,12 +18,6 @@ import { grantFsScope } from './services/fs'
 export default function App() {
   const journalPath = useSettingsStore((s) => s.journalPath)
   const theme = useSettingsStore((s) => s.theme)
-  const setSidebarCollapsed = useSettingsStore((s) => s.setSidebarCollapsed)
-
-  // Always start with the sidebar expanded, regardless of persisted state
-  useEffect(() => {
-    setSidebarCollapsed(false)
-  }, [setSidebarCollapsed])
 
   // Grant fs scope on startup for saved journal path
   useEffect(() => {
@@ -55,14 +49,16 @@ export default function App() {
           <Route path="journal" element={<JournalLanding />} />
           <Route path="journal/books" element={<BookshelfView />} />
           <Route path="journal/books/:year/:month?" element={<BookView />} />
+          <Route path="journal/list" element={<IndexView />} />
+          {/* The list's address before it moved into the journal. */}
+          <Route path="index" element={<Navigate to="/journal/list" replace />} />
           <Route path="journal/new" element={<EntryEditor />} />
           <Route path="journal/:id" element={<EntryEditor />} />
           <Route element={<PrivateModeGuard />}>
-            <Route path="chat" element={<ChatView />} />
+            <Route path="chat/:conversationId?" element={<ChatView />} />
             <Route path="context" element={<ContextView />} />
             <Route path="profile" element={<ProfileView />} />
             <Route path="insights" element={<InsightsView />} />
-            <Route path="index" element={<IndexView />} />
           </Route>
           <Route path="settings" element={<SettingsView />} />
         </Route>

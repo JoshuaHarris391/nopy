@@ -1,7 +1,8 @@
 import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { MainHeader } from '../../ui/MainHeader'
+import { PageBody } from '../../ui/PageBody'
 import { Button } from '../../ui/Button'
 import { EmptyState } from '../../ui/EmptyState'
 import { useMediaQuery } from '../../../hooks/useMediaQuery'
@@ -24,16 +25,16 @@ export function BookshelfView() {
 
   return (
     <>
-      <MainHeader title="Journal">
+      <MainHeader width="wide" title="Journal">
         <JournalHeaderActions />
       </MainHeader>
-      <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto" style={{ padding: '36px 44px' }}>
+      <PageBody width="wide" scrollRef={scrollRef} onScroll={onScroll}>
         <div className="flex items-baseline" style={{ gap: 10, marginBottom: 28 }}>
-          <h1 style={{ fontFamily: 'var(--font-title)', fontSize: 26, fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.01em', lineHeight: 1.2, margin: 0 }}>
+          <h1 style={{ fontFamily: 'var(--font-title)', fontSize: 'var(--text-h2)', fontWeight: 600, color: 'var(--ink)', letterSpacing: '-0.01em', lineHeight: 1.2, margin: 0 }}>
             Shelf
           </h1>
           {years > 0 && (
-            <span style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)' }}>
+            <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}>
               · {years} {years === 1 ? 'year' : 'years'} · {index.total.toLocaleString()} {index.total === 1 ? 'entry' : 'entries'}
             </span>
           )}
@@ -41,7 +42,6 @@ export function BookshelfView() {
 
         {loaded && years === 0 ? (
           <EmptyState
-            icon={<BookOpen size={48} strokeWidth={1.2} />}
             title="Your journal awaits"
             description="Start your first entry to begin building a record of your inner world."
             action={
@@ -73,7 +73,7 @@ export function BookshelfView() {
             ))}
           </div>
         )}
-      </div>
+      </PageBody>
     </>
   )
 }

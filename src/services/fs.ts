@@ -1,4 +1,5 @@
 import { stringify as yamlStringify, parse as yamlParse } from 'yaml'
+import { format, isValid } from 'date-fns'
 import type { JournalEntry } from '../types/journal'
 import type { PsychologicalProfile } from '../types/profile'
 import { FrontmatterEntrySchema } from '../schemas/frontmatter'
@@ -6,25 +7,6 @@ import { EntryInsightSchema } from '../schemas/journal'
 
 export function hasFileSystem(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
-}
-
-/**
- * Thrown by saveEntryToDisk when an entry's slugified filename would land on a
- * file that belongs to a *different* entry. Refusing the write here is what
- * prevents one entry from silently overwriting another's markdown file (e.g.
- * two entries created the same day both default to today's date as the title,
- * or an entry renamed onto another's title). Callers surface this to the user
- * as a prompt to pick a different title.
- */
-export class FilenameExistsError extends Error {
-  readonly filename: string
-  readonly title: string
-  constructor(filename: string, title: string) {
-    super(`An entry named "${title}" already exists in this journal.`)
-    this.name = 'FilenameExistsError'
-    this.filename = filename
-    this.title = title
-  }
 }
 
 export function slugify(title: string, id: string): string {
@@ -45,7 +27,9 @@ export function entryToMarkdown(entry: JournalEntry): string {
     indexed: entry.indexed,
     indexVersion: entry.indexVersion ?? (entry.indexed ? 1 : 0),
   }
-  if (entry.mood) {
+  // An empty mood is written only when the writer cleared it, so that it is
+  // still known to be their choice when the file is read back.
+  if (entry.mood || entry.moodSource === 'writer') {
     frontmatter.mood = entry.mood
     if (entry.moodSource) frontmatter.moodSource = entry.moodSource
   }
@@ -54,6 +38,9 @@ export function entryToMarkdown(entry: JournalEntry): string {
   }
   if (entry.indexModel) {
     frontmatter.indexModel = entry.indexModel
+  }
+  if (entry.indexedHash) {
+    frontmatter.indexedHash = entry.indexedHash
   }
   if (entry.insight) {
     frontmatter.insight = entry.insight
@@ -80,46 +67,92 @@ export function parseMarkdown(text: string): { frontmatter: Record<string, unkno
   }
 }
 
-export async function saveEntryToDisk(entry: JournalEntry, journalPath: string, oldSourceFilename?: string): Promise<string> {
+/** File systems stop at 255 bytes; this leaves room for a number and ".md". */
+const MAX_NAME_LENGTH = 200
+
+/**
+ * The name an entry's file should have, without ".md": its title, or its own
+ * date when the title is empty or has nothing a file name can hold.
+ */
+function entryFileStem(entry: JournalEntry): string {
+  const date = new Date(entry.createdAt)
+  const fallback = isValid(date) ? format(date, 'yyyy-MM-dd') : entry.id
+  return slugify(entry.title, fallback).slice(0, MAX_NAME_LENGTH).replace(/-$/, '')
+}
+
+/**
+ * True when `filename` is already right for this entry: the stem itself, or
+ * the stem with the number it was given because another entry had the name.
+ * Case is ignored because macOS and Windows treat "Walk.md" and "walk.md" as
+ * one file, so renaming between them would delete what was just written.
+ */
+function fitsStem(filename: string, stem: string, entry: JournalEntry): boolean {
+  const name = filename.toLowerCase().replace(/\.md$/, '')
+  if (name === stem) return true
+  // Titles with no usable characters used to be filed under the entry's id.
+  if (name === entry.id.toLowerCase() && !slugify(entry.title, '')) return true
+  return name.startsWith(`${stem}-`) && /^([2-9]|[1-9]\d+)$/.test(name.slice(stem.length + 1))
+}
+
+/**
+ * Write an entry to its markdown file and return the file's name.
+ *
+ * `currentFilename` is the file the entry already occupies, if any. It is kept
+ * while it still fits the title; otherwise the entry moves to a new name. A
+ * new name is never one that exists: a number is added until one is free, so
+ * an entry can never overwrite another's file. Checking and then writing is
+ * only safe one save at a time, which journalStore's queue ensures.
+ */
+export async function saveEntryToDisk(
+  entry: JournalEntry,
+  journalPath: string,
+  currentFilename: string | undefined = entry.sourceFilename,
+): Promise<string> {
+  const stem = entryFileStem(entry)
   if (!hasFileSystem() || !journalPath) {
     console.log('[fs] saveEntryToDisk skipped:', { hasFs: hasFileSystem(), journalPath })
-    return `${slugify(entry.title, entry.id)}.md`
+    return `${stem}.md`
   }
 
   const { mkdir, writeTextFile, exists, remove } = await import('@tauri-apps/plugin-fs')
 
-  console.log('[fs] Saving entry to disk:', { id: entry.id, title: entry.title, dir: journalPath })
+  console.log('[fs] Saving entry to disk:', { id: entry.id, dir: journalPath })
 
   if (!(await exists(journalPath))) {
     console.log('[fs] Creating journal directory:', journalPath)
     await mkdir(journalPath, { recursive: true })
   }
 
-  const filename = `${slugify(entry.title, entry.id)}.md`
-  const filePath = `${journalPath}/${filename}`
+  const markdown = entryToMarkdown(entry)
 
-  // Refuse to write over a DIFFERENT entry's file. "Owning" the target means it
-  // is the file this entry already occupies (a prior save) or the source of a
-  // rename. Anything else that already exists at this path belongs to another
-  // entry, so writing would lose that entry's content. Checked before the
-  // rename cleanup below so the entry's own old file is also left intact.
-  const ownsTarget = filename === entry.sourceFilename || filename === oldSourceFilename
-  if (!ownsTarget && (await exists(filePath))) {
-    throw new FilenameExistsError(filename, entry.title)
+  if (currentFilename && fitsStem(currentFilename, stem, entry)) {
+    await writeTextFile(`${journalPath}/${currentFilename}`, markdown)
+    console.log('[fs] File written:', currentFilename)
+    return currentFilename
   }
 
-  // If the filename changed (e.g. title was edited), delete the old file
-  if (oldSourceFilename && oldSourceFilename !== filename) {
-    const oldPath = `${journalPath}/${oldSourceFilename}`
-    if (await exists(oldPath)) {
-      await remove(oldPath)
-      console.log('[fs] Removed old file after rename:', oldSourceFilename)
+  let filename = `${stem}.md`
+  for (let n = 2; await exists(`${journalPath}/${filename}`); n++) filename = `${stem}-${n}.md`
+
+  // Write the new file before removing the old one, so the words are on disk
+  // at every moment.
+  const filePath = `${journalPath}/${filename}`
+  await writeTextFile(filePath, markdown)
+  console.log('[fs] File written:', filename)
+
+  if (currentFilename) {
+    const oldPath = `${journalPath}/${currentFilename}`
+    try {
+      if (await exists(oldPath)) await remove(oldPath)
+    } catch (e) {
+      // The old file cannot be removed, so the entry stays there: two files
+      // must not hold one entry.
+      console.warn('[fs] Could not rename, keeping', currentFilename, e)
+      await writeTextFile(oldPath, markdown)
+      await remove(filePath)
+      return currentFilename
     }
   }
-
-  console.log('[fs] Writing file:', filePath)
-  await writeTextFile(filePath, entryToMarkdown(entry))
-  console.log('[fs] File written successfully:', filePath)
   return filename
 }
 
@@ -285,7 +318,8 @@ export async function loadEntriesFromDisk(journalPath: string): Promise<JournalE
       entries.push({
         id: fm?.id || crypto.randomUUID(),
         title: hasFrontmatter
-          ? fm?.title || file.name.replace('.md', '')
+          // An empty title is the writer's choice; only a missing one is filled in.
+          ? fm?.title ?? file.name.replace('.md', '')
           : titleFromFilename || file.name.replace('.md', ''),
         content: hasFrontmatter ? content : text,
         createdAt: fm?.createdAt || filenameDate || new Date().toISOString(),
@@ -300,6 +334,7 @@ export async function loadEntriesFromDisk(journalPath: string): Promise<JournalE
         // indexed one as the legacy summary-only shape (v1).
         indexVersion: hasFrontmatter ? (fm?.indexVersion ?? (fm?.indexed ? 1 : 0)) : 0,
         indexModel: hasFrontmatter ? (fm?.indexModel ?? null) : null,
+        indexedHash: hasFrontmatter ? (fm?.indexedHash ?? null) : null,
         sourceFilename: file.name,
       })
     } catch (e) {

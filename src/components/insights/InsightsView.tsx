@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import { MainHeader } from '../ui/MainHeader'
+import { PageBody } from '../ui/PageBody'
 import { EmptyState } from '../ui/EmptyState'
 import { ProfileSection } from '../ui/ProfileSection'
 import { RangePicker } from './RangePicker'
 import {
-  MetricCards, MoodDistribution, MoodTimeline, StatesChart, EmotionsHeatmap, SleepChart, BodyChart, DomainsChart, SafetyTable, CoverageHint,
+  MetricCards, MoodDistribution, MoodTimeline, StatesChart, EmotionsHeatmap, SleepChart, BodyChart, DomainsChart, SafetyTable,
 } from './InsightsSections'
+import { InsightsCoverage, UpdateInsightsButton } from './InsightsUpdate'
+import { useInsightsUpdate } from './useInsightsUpdate'
 import { useJournalStore } from '../../stores/journalStore'
+import { useProfileStore } from '../../stores/profileStore'
 import { useRememberedState, useRememberedScroll } from '../../hooks/usePageMemory'
 import { bucketEntries, windowSummary, safetyRows } from '../../services/insightSeries'
-import { computeJournalingStreak } from '../../services/entryProcessor'
+import { needsInsight } from '../../services/entryRecords'
 import { getWindow, granularityFor, windowLabel, type Range } from '../../utils/timeSeries'
-import { BarChart3 } from 'lucide-react'
 
 /**
  * Time-based views computed locally from each entry's structured index
@@ -26,12 +30,17 @@ export function InsightsView() {
   // same period; a fresh visit from the rail starts on this month.
   const [range, setRange] = useRememberedState<Range>('range', 'month')
   const [offset, setOffset] = useRememberedState('offset', 0)
+  const insights = useInsightsUpdate()
+  const profileLoaded = useProfileStore((s) => s.loaded)
+  const loadProfile = useProfileStore((s) => s.loadProfile)
+  const hasProfile = useProfileStore((s) => s.profile !== null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const { onScroll } = useRememberedScroll(scrollRef, loaded)
 
   useEffect(() => {
     if (!loaded) loadEntries()
-  }, [loaded, loadEntries])
+    if (!profileLoaded) loadProfile()
+  }, [loaded, loadEntries, profileLoaded, loadProfile])
 
   const earliest = useMemo(() => {
     if (entries.length === 0) return undefined
@@ -41,78 +50,84 @@ export function InsightsView() {
   const buckets = useMemo(() => bucketEntries(entries, window, granularityFor(range)), [entries, window, range])
   const summary = useMemo(() => windowSummary(entries, window), [entries, window])
   const safety = useMemo(() => safetyRows(entries, window), [entries, window])
-  const streak = useMemo(() => computeJournalingStreak(entries), [entries])
+  const needingInPeriod = useMemo(() => buckets.reduce((n, b) => n + b.entries.filter(needsInsight).length, 0), [buckets])
   const chartProps = { buckets, window, range }
 
   return (
     <>
-      <MainHeader title="Insights">
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11.5, color: 'var(--sage)' }}>
-          {summary.entryCount} {summary.entryCount === 1 ? 'entry' : 'entries'} in this period
-        </span>
+      <MainHeader width="reading" title="Insights">
+        {(insights.running || (insights.ready && entries.length > 0)) && <UpdateInsightsButton insights={insights} />}
       </MainHeader>
-      <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto" style={{ padding: '36px 44px' }}>
-        <div style={{ maxWidth: 760, margin: '0 auto', width: '100%' }}>
-          {loaded && entries.length === 0 ? (
-            <EmptyState
-              icon={<BarChart3 size={48} strokeWidth={1.2} />}
-              title="No entries yet"
-              description="Insights are computed from your indexed entries as you write."
-            />
-          ) : (
-            <>
-              <div style={{ marginBottom: 24 }}>
-                <RangePicker
-                  range={range}
-                  offset={offset}
-                  label={windowLabel(range, window)}
-                  onRangeChange={setRange}
-                  onOffsetChange={setOffset}
-                />
+      <PageBody width="reading" scrollRef={scrollRef} onScroll={onScroll}>
+        {loaded && entries.length === 0 ? (
+          <EmptyState
+            title="No entries yet"
+            description="Insights shows your mood, sleep, feelings and more over time, drawn from what you write."
+          />
+        ) : (
+          <>
+            <div style={{ marginBottom: 24 }}>
+              <RangePicker
+                range={range}
+                offset={offset}
+                label={windowLabel(range, window)}
+                onRangeChange={setRange}
+                onOffsetChange={setOffset}
+              />
+            </div>
+
+            <InsightsCoverage insights={insights} inPeriod={needingInPeriod} />
+
+            <ProfileSection
+              title="Wellbeing"
+              aside={
+                <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
+                  {summary.entryCount} {summary.entryCount === 1 ? 'entry' : 'entries'} in this period
+                </span>
+              }
+            >
+              <MetricCards summary={summary} />
+              <div style={{ marginTop: 20 }}>
+                <MoodDistribution summary={summary} />
               </div>
+            </ProfileSection>
 
-              <CoverageHint summary={summary} />
+            <ProfileSection title="Mood over time">
+              <MoodTimeline {...chartProps} />
+            </ProfileSection>
 
-              <ProfileSection title="Wellbeing">
-                <MetricCards summary={summary} streak={streak} />
-                <div style={{ marginTop: 20 }}>
-                  <MoodDistribution summary={summary} />
-                </div>
+            <ProfileSection title="Inferred states">
+              <StatesChart {...chartProps} />
+            </ProfileSection>
+
+            <ProfileSection title="Emotions">
+              <EmotionsHeatmap {...chartProps} />
+            </ProfileSection>
+
+            <ProfileSection title="Sleep">
+              <SleepChart {...chartProps} />
+            </ProfileSection>
+
+            <ProfileSection title="Body">
+              <BodyChart {...chartProps} />
+            </ProfileSection>
+
+            <ProfileSection title="Domains">
+              <DomainsChart {...chartProps} />
+            </ProfileSection>
+
+            {safety.length > 0 && (
+              <ProfileSection title="Safety flags">
+                <SafetyTable rows={safety} />
               </ProfileSection>
+            )}
 
-              <ProfileSection title="Mood over time">
-                <MoodTimeline {...chartProps} />
-              </ProfileSection>
-
-              <ProfileSection title="Inferred states">
-                <StatesChart {...chartProps} />
-              </ProfileSection>
-
-              <ProfileSection title="Emotions">
-                <EmotionsHeatmap {...chartProps} />
-              </ProfileSection>
-
-              <ProfileSection title="Sleep">
-                <SleepChart {...chartProps} />
-              </ProfileSection>
-
-              <ProfileSection title="Body">
-                <BodyChart {...chartProps} />
-              </ProfileSection>
-
-              <ProfileSection title="Domains">
-                <DomainsChart {...chartProps} />
-              </ProfileSection>
-
-              {safety.length > 0 && (
-                <ProfileSection title="Safety flags">
-                  <SafetyTable rows={safety} />
-                </ProfileSection>
-              )}
-            </>
-          )}
-        </div>
-      </div>
+            <Link to="/profile" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--bark-text)', textDecoration: 'underline' }}>
+              {hasProfile ? 'Read the profile these entries suggest' : 'What a profile can say about these entries'}
+            </Link>
+          </>
+        )}
+      </PageBody>
     </>
   )
 }

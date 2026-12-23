@@ -18,7 +18,7 @@ export function AppearanceSection() {
   const setShowTokenUsage = useSettingsStore((s) => s.setShowTokenUsage)
 
   return (
-    <SettingsSection title="Appearance">
+    <SettingsSection id="appearance" title="Appearance">
       <SettingsRow label="Theme" description="Follow the system, or pick a fixed mode">
         <div className="flex" style={{ border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
           {OPTIONS.map(({ value, label, Icon }, idx) => {
@@ -26,14 +26,15 @@ export function AppearanceSection() {
             return (
               <button
                 key={value}
+                aria-pressed={active}
                 onClick={() => setTheme(value)}
                 className="flex items-center gap-1.5 cursor-pointer"
                 style={{
-                  fontFamily: 'var(--font-ui)', fontSize: 12, padding: '6px 12px',
+                  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', padding: '6px 12px',
                   border: 'none',
                   borderLeft: idx === 0 ? 'none' : '1px solid var(--stone)',
-                  background: active ? 'var(--forest)' : 'transparent',
-                  color: active ? '#fff' : 'var(--ink)',
+                  background: active ? 'var(--bark-fill)' : 'transparent',
+                  color: active ? 'var(--on-accent)' : 'var(--ink)',
                   transition: 'all var(--transition-gentle)',
                 }}
               >
@@ -47,13 +48,13 @@ export function AppearanceSection() {
 
       <SettingsRow
         label="Show token usage"
-        description="Display billed input/output tokens in the chat header to estimate cost (Anthropic only)"
+        description="Shows the tokens billed for a conversation in its header, to estimate the cost (Anthropic and Venice)"
       >
         <input
           type="checkbox"
           checked={showTokenUsage}
           onChange={(e) => setShowTokenUsage(e.target.checked)}
-          aria-label="Show token usage in the chat header"
+          aria-label="Show token usage in the conversation header"
           style={{ cursor: 'pointer', width: 16, height: 16 }}
         />
       </SettingsRow>

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { UserSettings, LlmProvider, LlmConfig } from '../types/settings'
+import { TEXT_SIZES, DEFAULT_TEXT_SIZE, type UserSettings, type LlmProvider, type LlmConfig } from '../types/settings'
 import type { ProfileScope } from '../types/profile'
 import { recordJournalEntry } from './recentJournals'
 import { DEFAULT_THERAPY, type TherapyType } from '../services/prompts/therapists'
@@ -12,10 +12,7 @@ interface SettingsState extends UserSettings {
   setPreferredModel: (model: string) => void
   setAnthropicLightweightModel: (model: string) => void
   completeOnboarding: () => void
-  toggleSidebar: () => void
   setSidebarCollapsed: (collapsed: boolean) => void
-  toggleSessionPanel: () => void
-  setSessionPanelCollapsed: (collapsed: boolean) => void
   setShowTokenUsage: (value: boolean) => void
   setPrivateMode: (value: boolean) => void
   setProfileGenerationMode: (mode: 'incremental' | 'full') => void
@@ -28,6 +25,7 @@ interface SettingsState extends UserSettings {
   recordJournal: (path: string) => void
   removeRecentJournal: (path: string) => void
   setTheme: (theme: 'light' | 'dark' | 'system') => void
+  setEntryTextSize: (size: number) => void
   setTherapyType: (type: TherapyType) => void
   setProvider: (provider: LlmProvider) => void
   setLocalBaseUrl: (url: string) => void
@@ -55,7 +53,6 @@ export const useSettingsStore = create<SettingsState>()(
       modelContextWindowOverride: null,
       onboardingComplete: false,
       sidebarCollapsed: false,
-      sessionPanelCollapsed: false,
       showTokenUsage: false,
       privateMode: false,
       profileGenerationMode: 'incremental',
@@ -63,6 +60,7 @@ export const useSettingsStore = create<SettingsState>()(
       journalPath: '',
       recentJournals: [],
       theme: 'system',
+      entryTextSize: DEFAULT_TEXT_SIZE,
       therapyType: DEFAULT_THERAPY,
       provider: 'anthropic',
       localBaseUrl: DEFAULT_LOCAL_BASE_URL,
@@ -83,10 +81,7 @@ export const useSettingsStore = create<SettingsState>()(
       setJournalIndexLimit: (count) => set({ journalIndexLimit: count }),
       setModelContextWindowOverride: (tokens) => set({ modelContextWindowOverride: tokens }),
       completeOnboarding: () => set({ onboardingComplete: true }),
-      toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
-      toggleSessionPanel: () => set((state) => ({ sessionPanelCollapsed: !state.sessionPanelCollapsed })),
-      setSessionPanelCollapsed: (collapsed) => set({ sessionPanelCollapsed: collapsed }),
       setShowTokenUsage: (value) => set({ showTokenUsage: value }),
       setPrivateMode: (value) => set({ privateMode: value }),
       setProfileGenerationMode: (mode) => set({ profileGenerationMode: mode }),
@@ -95,6 +90,7 @@ export const useSettingsStore = create<SettingsState>()(
       recordJournal: (path) => set((state) => ({ recentJournals: recordJournalEntry(state.recentJournals, path) })),
       removeRecentJournal: (path) => set((state) => ({ recentJournals: state.recentJournals.filter((j) => j.path !== path) })),
       setTheme: (theme) => set({ theme }),
+      setEntryTextSize: (size) => set({ entryTextSize: size }),
       setTherapyType: (type) => set({ therapyType: type }),
       setProvider: (provider) => set({ provider }),
       setLocalBaseUrl: (url) => set({ localBaseUrl: url }),
@@ -109,7 +105,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'nopy-settings',
-      version: 11,
+      version: 13,
       // v0 → v1 added the local-LLM fields (provider/localBaseUrl/localModel).
       // v1 → v2 added the OpenAI fields (openaiApiKey/openaiModel).
       // v2 → v3 added per-provider lightweight model slots. Anthropic seeds
@@ -136,6 +132,10 @@ export const useSettingsStore = create<SettingsState>()(
       // v10 → v11 added the Venice provider fields (veniceApiKey/veniceModel
       // /veniceLightweightModel). Seeds blank — the provider is opt-in and
       // the dispatcher's fallback keeps single-model setups working.
+      // v11 → v12 added entryTextSize. Seeds to the size every entry opened at
+      // before it was remembered.
+      // v12 → v13 puts the journal in use on the list of recent ones. Changing
+      // journal in Settings used to leave it out.
       migrate: (persistedState, version) => {
         const state = persistedState as Partial<UserSettings> & Record<string, unknown>
         let next = state
@@ -213,7 +213,25 @@ export const useSettingsStore = create<SettingsState>()(
             veniceLightweightModel: next.veniceLightweightModel ?? '',
           }
         }
+        if (version < 12) {
+          next = {
+            ...next,
+            entryTextSize: next.entryTextSize ?? DEFAULT_TEXT_SIZE,
+          }
+        }
+        if (version < 13) {
+          const { journalPath, recentJournals = [] } = next
+          if (journalPath && !recentJournals.some((j) => j.path === journalPath)) {
+            next = { ...next, recentJournals: recordJournalEntry(recentJournals, journalPath) }
+          }
+        }
         return next
+      },
+      // Runs on every load, after any migration. A text size nopy does not
+      // have would leave the writer's own words unreadable, so it is replaced.
+      merge: (saved, current) => {
+        const merged = { ...current, ...(saved as Partial<SettingsState> | undefined) }
+        return TEXT_SIZES.includes(merged.entryTextSize) ? merged : { ...merged, entryTextSize: DEFAULT_TEXT_SIZE }
       },
     }
   )

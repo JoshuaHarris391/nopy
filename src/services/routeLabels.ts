@@ -5,12 +5,13 @@ const STATIC_LABELS: Record<string, string> = {
   '/': 'Journal',
   '/journal': 'Journal',
   '/journal/books': 'Shelf',
+  '/journal/list': 'All entries',
   '/journal/new': 'Entry',
-  '/chat': 'Chat',
-  '/context': 'Context',
+  '/chat': 'Conversations',
+  '/context': 'What nopy reads',
   '/profile': 'Profile',
   '/insights': 'Insights',
-  '/index': 'Index',
+  '/index': 'All entries',
   '/settings': 'Settings',
 }
 
@@ -31,5 +32,6 @@ export function labelForPath(pathname: string): string {
     if (y !== null) return String(y)
   }
   if (/^\/journal\/[^/]+$/.test(path)) return 'Entry'
+  if (/^\/chat\/[^/]+$/.test(path)) return 'Conversation'
   return 'previous page'
 }

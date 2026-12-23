@@ -1,6 +1,7 @@
 import { flushChatSave } from './chatPersistence'
-import { grantFsScope } from './fs'
+import { grantFsScope, hasFileSystem } from './fs'
 import { useSettingsStore } from '../stores/settingsStore'
+import { useIndexingStore } from '../stores/indexingStore'
 import { useJournalStore } from '../stores/journalStore'
 import { useProfileStore } from '../stores/profileStore'
 import { useChatStore } from '../stores/chatStore'
@@ -15,6 +16,17 @@ export interface JournalSwitchResult {
   contextNotes: number
 }
 
+/** Throws, in words for the writer, when nopy cannot look inside the folder. */
+async function checkReadable(path: string): Promise<void> {
+  const { readDir } = await import('@tauri-apps/plugin-fs')
+  try {
+    await readDir(path)
+  } catch (e) {
+    const reason = e instanceof Error ? e.message : String(e)
+    throw new Error(`nopy could not read the folder ${path}. ${reason}`)
+  }
+}
+
 /**
  * Point the app at a different journal folder.
  *
@@ -25,9 +37,18 @@ export interface JournalSwitchResult {
  * forgetting one store here is exactly how stale data bleeds across journals.
  *
  * Used for both switching to an existing journal and switching into a freshly
- * created (empty) folder.
+ * created (empty) folder. A folder that cannot be read is refused before
+ * anything is wiped. One that opened joins the recent journals.
  */
 export async function switchJournal(path: string): Promise<JournalSwitchResult> {
+  await grantFsScope(path)
+  if (hasFileSystem()) await checkReadable(path)
+
+  // An update belongs to the journal being left: no more of it may be sent.
+  // Replies and a profile are stopped as their stores are cleared below.
+  useIndexingStore.getState().abort()
+  useIndexingStore.getState().stopEntry()
+
   // Persist any debounced chat writes against the *current* journal first.
   await flushChatSave()
 
@@ -44,7 +65,6 @@ export async function switchJournal(path: string): Promise<JournalSwitchResult> 
   useNavigationStore.getState().clear()
 
   useSettingsStore.getState().setJournalPath(path)
-  await grantFsScope(path)
 
   // Rebuild every cache from the new folder. Each load runs against the empty
   // cache above, so disk wins: loadContext() in particular reads the new
@@ -57,5 +77,6 @@ export async function switchJournal(path: string): Promise<JournalSwitchResult> 
   await useContextStore.getState().loadContext()
   const contextNotes = useContextStore.getState().notes.length
 
+  useSettingsStore.getState().recordJournal(path)
   return { added, profileLoaded, contextNotes }
 }

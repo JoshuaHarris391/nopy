@@ -75,8 +75,8 @@ describe('useNotificationStore', () => {
 
   it('queues multiple notifications in push order', () => {
     /**
-     * The bottom-right stack renders newest-on-bottom (push order). The
-     * AppShell view code maps over items[] directly, so order matters.
+     * The stack of notices renders newest-on-bottom (push order). The
+     * NoticeStack view code maps over items[] directly, so order matters.
      */
     useNotificationStore.getState().push({ kind: 'error', title: 'A', message: 'a' })
     useNotificationStore.getState().push({ kind: 'success', title: 'B', message: 'b' })

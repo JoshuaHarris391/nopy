@@ -1,5 +1,9 @@
 import { z } from 'zod'
 
+// zod normally builds its validators with eval, which the app's content
+// security policy forbids. Must run before the first schema below.
+z.config({ jitless: true })
+
 export const ThemeInsightSchema = z.object({
   theme: z.string(),
   frequency: z.number().min(1).max(10),
@@ -60,6 +64,12 @@ export const PsychologicalProfileSchema = ProfileResponseSchema.extend({
    * profile.json parseable.
    */
   analyzedEntryIds: z.array(z.string()).optional(),
+  /**
+   * Which text of those entries it saw: entry id to the `indexedHash` its
+   * record had. Missing in profiles from an older nopy, which drops it when it
+   * saves one. A bad value counts as missing and never fails the profile.
+   */
+  analyzedHashes: z.record(z.string(), z.string()).optional().catch(undefined).optional(),
   /** Index schema version the records had when `fullProfile` was written. */
   indexVersionUsed: z.number().int().optional(),
 })

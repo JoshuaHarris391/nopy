@@ -6,9 +6,10 @@
  */
 import type { JournalEntry, MoodLabel, StateKey } from '../types/journal'
 import { STATE_KEYS, REPORT_STATE_CONFIDENCE, DomainSchema } from '../schemas/journal'
-import { hasStructuredIndex, isWriterRated, isStaleIndex } from './entryRecords'
+import { hasStructuredIndex, isWriterRated } from './entryRecords'
 import { computeWindowedStats } from './entryProcessor'
 import { moodLabelColors } from '../utils/mood'
+import { entryTitle } from '../utils/entryTitle'
 import { OTHER_KEY } from '../utils/chartColors'
 import { bucketBounds, type BucketBounds, type Granularity, type TimeWindow } from '../utils/timeSeries'
 
@@ -99,7 +100,7 @@ export function moodSeries(buckets: Bucket[]): MoodSeriesResult {
         t: new Date(e.createdAt).getTime(),
         value: e.mood.value,
         entryId: e.id,
-        label: e.title,
+        label: entryTitle(e),
         bucketKey: b.key,
         source: isWriterRated(e) ? 'writer' : 'inferred',
         moodLabel: e.mood.label,
@@ -216,7 +217,7 @@ export function bodySeries(buckets: Bucket[], top = 6): BodySeriesResult {
   for (const b of buckets) {
     for (const e of b.entries) {
       if (!hasStructuredIndex(e) || e.insight.body.sleepHours == null) continue
-      sleep.push({ t: new Date(e.createdAt).getTime(), value: e.insight.body.sleepHours, entryId: e.id, label: e.title, bucketKey: b.key })
+      sleep.push({ t: new Date(e.createdAt).getTime(), value: e.insight.body.sleepHours, entryId: e.id, label: entryTitle(e), bucketKey: b.key })
     }
   }
   const sleepMeans = bucketMeans(buckets, (e) => (hasStructuredIndex(e) ? e.insight.body.sleepHours : null))
@@ -239,10 +240,6 @@ export interface WindowSummary {
   reflectionDepth: 'Low' | 'Medium' | 'High' | null
   distribution: Array<{ label: MoodLabel; count: number; percentage: number; color: string }>
   structuredCount: number
-  /** Entries never indexed: fixed by Update Index on the Index page. */
-  unindexedCount: number
-  /** Indexed entries with an older or missing record: fixed by Re-index in Settings. */
-  staleCount: number
 }
 
 const LABEL_ORDER: MoodLabel[] = ['great', 'good', 'neutral', 'mixed', 'low']
@@ -266,8 +263,6 @@ export function windowSummary(entries: JournalEntry[], window: TimeWindow): Wind
     reflectionDepth: stats.reflectionDepth,
     distribution,
     structuredCount: inside.filter(hasStructuredIndex).length,
-    unindexedCount: inside.filter((e) => !e.indexed).length,
-    staleCount: inside.filter(isStaleIndex).length,
   }
 }
 
@@ -280,7 +275,7 @@ export function safetyRows(entries: JournalEntry[], window: TimeWindow): SafetyR
     .map((e) => ({
       entryId: e.id,
       date: e.createdAt.slice(0, 10),
-      title: e.title,
+      title: entryTitle(e),
       flag: e.insight!.safety.flag as 'monitor' | 'concern',
       evidence: e.insight!.safety.evidence,
     }))

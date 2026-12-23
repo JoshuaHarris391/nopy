@@ -14,13 +14,13 @@ describe('What the writer is told when an indexing run ends', () => {
      * which included runs where every entry had failed. It must now mean
      * exactly one thing: no entry needed indexing.
      * Input: a run that attempted nothing, then a run that indexed 2 of 2.
-     * Expected: "Already up to date", then "2 entries indexed".
+     * Expected: "Already up to date", then "2 entries read".
      */
     await useIndexingStore.getState().run(async () => ({ attempted: 0, indexed: 0, failed: [] }))
     expect(useIndexingStore.getState()).toMatchObject({ state: 'done', result: 'Already up to date' })
 
     await useIndexingStore.getState().run(async () => ({ attempted: 2, indexed: 2, failed: [] }))
-    expect(useIndexingStore.getState()).toMatchObject({ state: 'done', result: '2 entries indexed' })
+    expect(useIndexingStore.getState()).toMatchObject({ state: 'done', result: '2 entries read' })
   })
 
   it('reports a partly failed run with the entries that failed and why', async () => {
@@ -40,7 +40,7 @@ describe('What the writer is told when an indexing run ends', () => {
     }))
 
     const state = useIndexingStore.getState()
-    expect(state).toMatchObject({ state: 'done', result: '2 indexed, 1 failed' })
+    expect(state).toMatchObject({ state: 'done', result: '2 read, 1 could not be read' })
     expect(state.failures).toEqual({ b: 'The response was not valid JSON.' })
     const notice = useNotificationStore.getState().items.find((n) => n.kind === 'error')
     expect(notice?.message).toContain('Tuesday')

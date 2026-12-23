@@ -6,6 +6,7 @@
   --warm-cream: #F5F0E8;
   --ink: #2C3E2C;
   --manuscript: #3A3A3A;
+  --fresh-ink: #214325; /* Manuscript as green as Forest: a word on its way to the page */
   --forest: #5B7F5E;
   --sage: #6B8C6B;
   --amber: #D4A574;
@@ -31,19 +32,65 @@
   --shadow-warm-hover: rgba(44, 62, 44, 0.12);
   --shadow-warm-deep: rgba(44, 62, 44, 0.18);
 
-  --font-display: 'p22-mackinac-pro', 'Lora', Georgia, serif;
-  --font-heading: 'p22-mackinac-pro', 'Lora', Georgia, serif;
+  /* Text colours: the same hues as Forest, Sage, Bark, Coral and Gentle Green, deep
+     enough to read (4.5:1) on Parchment and Warm Cream. The originals are for
+     lines, icons and decoration. Checked by __tests__/design/contrast.test.ts. */
+  --forest-text: #3E6142;
+  --sage-text: #4F6E4F;
+  --bark-text: #7A6448;
+  --coral-text: #99563C;
+  --green-text: #457245;
+  /* Text on a Forest or Bark fill, and the danger button's fill with its text. */
+  --on-accent: #FFFFFF;
+  --bark-fill: var(--bark-text);
+  --danger-fill: var(--coral-text);
+  --on-danger: #FFFFFF;
+  /* What the writer has said: in a conversation, and under a name in the list. Quieter than a reply. */
+  --said-ink: color-mix(in srgb, var(--manuscript) 78%, var(--parchment));
+  /* The safety markers. The fills are washes, so the page shows through. */
+  --monitor-text: #8A5A12;
+  --monitor-fill: rgba(212, 160, 60, 0.18);
+  --monitor-line: rgba(212, 160, 60, 0.5);
+  --concern-text: #8F2A20;
+  --concern-fill: rgba(196, 72, 60, 0.16);
+  --concern-line: rgba(196, 72, 60, 0.5);
+
+  --font-display: 'Lora', Georgia, serif;
+  --font-heading: 'Lora', Georgia, serif;
   --font-body: 'Source Serif 4', Charter, Georgia, serif;
   --font-ui: 'Source Sans 3', 'Nunito Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-  --font-agent: 'p22-mackinac-pro', 'Lora', Georgia, serif;
+  --font-agent: 'Lora', Georgia, serif;
 
   --sidebar-width: 221px;
-  --font-title: 'freight-text-pro', 'Lora', Georgia, serif;
+  --bottom-bar: 56px;
+  --font-title: 'Lora', Georgia, serif;
+
+  /* The page frame (MainHeader and PageBody): reading and wide columns. */
   --content-max: 720px;
+  --content-wide: 1000px;
+  --page-gutter: 44px;
+  /* What a page's scrollbar takes from its body, so the header can leave the
+     same. PageBody measures it, because browsers differ. */
+  --scrollbar-room: 6px;
+
+  /* The type scale. */
+  --text-meta: 12px;
+  --text-label: 13px;
+  --text-ui: 14px;
+  --text-said: 16px; /* what the writer has sent */
+  --text-body: 18px;
+  --text-reply: 19px; /* the companion's words in a conversation */
+  --text-title: 20px;
+  --text-h2: 24px;
+  --text-h1: 32px;
+  --text-display: 44px;
+
+  /* Cards, panels and dialogs are barely softened, always less than what a person
+     presses. A block with only a bar at its left keeps that edge straight. */
+  --radius-surface: 3px;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-words: 18px; /* only for what holds the writer's words: DESIGN.MD 6.1 */
   --transition-gentle: 280ms ease-out;
   --transition-fast: 150ms ease-out;
   --transition-slow: 450ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -66,6 +113,7 @@
   --warm-cream: #171D2E;
   --ink: #E8E4DF;
   --manuscript: #C8C4BF;
+  --fresh-ink: #A3D49B;
   --forest: #6B9F6E;
   --sage: #7BA07B;
   --amber: #E0B584;
@@ -90,6 +138,17 @@
   --shadow-warm-hover: rgba(0, 0, 0, 0.3);
   --shadow-warm-deep: rgba(0, 0, 0, 0.4);
   --cover-dim: rgba(15, 20, 32, 0.32);
+  /* On the dark ground the original hues are already readable as text. */
+  --forest-text: var(--forest);
+  --sage-text: var(--sage);
+  --bark-text: var(--bark);
+  --coral-text: var(--soft-coral);
+  --green-text: var(--gentle-green);
+  --on-accent: #0F1420;
+  --on-danger: #0F1420;
+  --said-ink: color-mix(in srgb, var(--manuscript) 72%, var(--parchment));
+  --monitor-text: #E2B768;
+  --concern-text: #EBA398;
 }
 
 [data-theme="dark"] body::before {
@@ -136,12 +195,6 @@ body::before {
   background-size: 256px;
 }
 
-/* OpenType features for Mackinac Pro */
-[data-mackinac] {
-  font-feature-settings: "liga" 1, "kern" 1, "onum" 1;
-  text-rendering: optimizeLegibility;
-}
-
 /* ── Animations ── */
 @keyframes appIn {
   from { opacity: 0; }
@@ -170,19 +223,144 @@ body::before {
 
 .nopy-focus:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 
-/* The header's back arrow: a larger tap target on touch, glyph still on the 44px column. */
-@media (pointer: coarse) {
-  .nopy-back { width: 40px !important; height: 40px !important; margin-left: -12px !important; }
+/* ── Page Frame (MainHeader and PageBody) ── */
+.page-header {
+  flex-shrink: 0;
+  height: 64px;
+  border-bottom: 1px solid var(--stone);
+  background: var(--parchment);
+  /* The body's scrollbar takes room on the right, so the header gives up the same. */
+  padding: 0 calc(var(--page-gutter) + var(--scrollbar-room)) 0 var(--page-gutter);
 }
+.page-header-column {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+/* The title gives way to the buttons. The padding leaves room for a breadcrumb's focus ring. */
+.page-header-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 6px;
+  margin: -6px;
+}
+.page-header-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.page-header-actions > * { flex-shrink: 0; }
+
+.page-body {
+  flex: 1;
+  min-height: 0;
+  /* Always a scrollbar's worth of room, so the column stays put when a page grows. */
+  overflow-y: scroll;
+  padding: 36px var(--page-gutter);
+}
+/* The header's back arrow hangs in the gutter, clear of the title. */
+.nopy-back {
+  position: absolute;
+  right: calc(100% + 2px);
+}
+/* A larger tap target on touch. */
+@media (pointer: coarse) {
+  .nopy-back { width: 40px !important; height: 40px !important; }
+}
+
+@media (max-width: 639px) {
+  :root { --page-gutter: 20px; }
+  /* A 20px gutter only has room for the glyph, so the rest of the button's
+     target lies, without a background, over the start of the title. */
+  .nopy-back {
+    left: -19px;
+    right: auto;
+    justify-content: flex-start;
+    background: transparent !important;
+  }
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden; /* while it opens and folds */
+  outline: none;
+  border-right: 1px solid var(--stone);
+  background: var(--warm-cream);
+  z-index: 40; /* the notices in it can lie over the page, under dialogs */
+}
+.sidebar-pages {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 8px 0;
+}
+.sidebar-divider {
+  height: 1px;
+  margin: 16px;
+  background: var(--stone);
+}
+.sidebar-group-name { padding: 0 16px 8px; }
+.sidebar-item { padding: 8px 16px; }
+/* In a low window the pages move together, so that three notices fit under them. */
+@media (max-height: 700px) {
+  .sidebar-divider { margin: 8px 16px; }
+  .sidebar-group-name { padding-bottom: 4px; }
+  .sidebar-item { padding-block: 6px; }
+}
+/* No sidebar: the bar at the bottom has the pages, and only the notices are left of it.
+   It keeps its box, because taking it away would take the live regions with it. */
+@media (max-width: 767px) {
+  .sidebar { width: 0 !important; min-width: 0 !important; border: none; }
+  .sidebar > :not(.notice-stack) { display: none !important; }
+  .app-main { padding-bottom: var(--bottom-bar); }
+}
+
+/* In a conversation it gives up its place but not its width, so nothing slides
+   when it comes back. What is in it is not rendered, apart from the notices. */
+.sidebar--away {
+  position: absolute;
+  height: 0;
+  border: none;
+}
+
+/* ── Notices (NoticeStack) ── */
+/* At the top right, when the sidebar is folded or there is none. */
+.notice-stack {
+  position: fixed;
+  top: 64px;
+  right: 8px;
+  z-index: 40;
+  /* Cards are at most 320px wide; the padding keeps their shadows from being cut off. */
+  width: min(336px, calc(100vw - 16px));
+  padding: 0 8px;
+  /* About two notices in the smallest window; more than that scroll, so the page keeps its room. */
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.notice-stack > * > * { margin-top: 12px; }
+/* In the open sidebar, above running work and the status line. The width does not
+   follow the sidebar while it opens, so the words do not wrap again on the way. */
+.notice-stack--sidebar {
+  position: static;
+  flex-shrink: 0;
+  width: calc(var(--sidebar-width) - 1px);
+  max-height: 33vh;
+}
+.notice-stack--sidebar > * > * { margin: 0 0 10px; }
+.notice-space { flex-shrink: 0; height: var(--notice-space, 0px); }
 
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
-}
-
-@keyframes msgIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes typing {
@@ -205,27 +383,520 @@ body::before {
   background: var(--sage);
 }
 
-/* ── Cancellable Button ── */
-.btn-cancellable {
-  display: inline-grid !important;
-}
-.btn-cancellable > * {
-  grid-area: 1 / 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.btn-cancellable:active {
-  transform: scale(0.95);
-}
-
-/* ── Chat Message Prose ── */
+/* ── Text from markdown: replies, profiles and context cards ── */
 .chat-message-content p {
   margin-bottom: 0.85em;
 }
-.chat-message-content p:last-child {
+.chat-message-content p:last-child,
+/* A list changes from tight to loose when a blank line arrives. This keeps the
+   words where they are: the same room above a list inside it, either way. */
+.chat-message-content li > p:has(+ :is(ul, ol)) {
   margin-bottom: 0;
 }
+.chat-message-content :is(ul, ol) {
+  margin-bottom: 0.85em;
+  padding-left: 24px;
+}
+.chat-message-content :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-heading);
+  font-size: 1em; /* never smaller than the text around it */
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  margin: 1.2em 0 0.5em;
+}
+.chat-message-content :is(h1, h2) { font-size: var(--text-title); }
+.chat-message-content blockquote {
+  margin: 0 0 0.85em;
+  padding: 8px 16px;
+  border-left: 3px solid var(--amber);
+  background: var(--warm-cream);
+  border-radius: 0 var(--radius-surface) var(--radius-surface) 0; /* the bar stays straight */
+  color: var(--bark-text);
+  font-style: italic;
+}
+.chat-message-content :is(h1, h2, h3, h4, h5, h6, blockquote):first-child { margin-top: 0; }
+.chat-message-content blockquote:last-child { margin-bottom: 0; }
+:is(.chat-message-content, .profile-markdown, .context-markdown) {
+  overflow-wrap: break-word; /* a long address must not widen the page */
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) a {
+  color: var(--forest-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) ul { list-style: disc; }
+:is(.chat-message-content, .profile-markdown, .context-markdown) ol { list-style: decimal; }
+/* As wide as its words need, up to the page. Past that it scrolls inside itself. */
+:is(.chat-message-content, .profile-markdown, .context-markdown) table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0 0 0.85em;
+  border-collapse: collapse;
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
+  line-height: 1.5;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) :is(th, td) {
+  min-width: 80px;
+  padding: 6px 10px;
+  border: 1px solid var(--stone);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) th {
+  background: var(--warm-cream);
+  color: var(--ink);
+  font-weight: 600;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) table::-webkit-scrollbar { height: 6px; }
+
+/* ── A conversation ── */
+/* Nothing but the words. They, their title and the message box share one column,
+   and the title and the companion's words are set in as far as the writer's
+   words are inside their paper, so every line starts at the same edge. The page
+   is as wide as the window, and a column measured from the window stands still
+   whatever a scrollbar takes. */
+.conversation {
+  --column: min(var(--content-max), 100vw - 40px);
+  --column-left: calc((100vw - var(--column)) / 2);
+  --words-inset: 24px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+.conversation-column {
+  width: var(--column);
+  margin-left: var(--column-left);
+}
+.conversation-bar {
+  flex-shrink: 0;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* The menu's dots stand in the middle of a wider button. */
+  padding: 0 20px 0 28px;
+}
+@media (max-width: 639px) {
+  .conversation-bar { padding: 0 12px 0 20px; }
+}
+.conversation-words {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.conversation-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: scroll;
+  overflow-anchor: none; /* ConversationScroll keeps the place, in every browser alike */
+  position: relative;
+}
+/* Empty paper below a short reply, so that its first line can be at the top. It
+   stands beside the words and not among them: the page can be scrolled further,
+   and nothing in it moves. ConversationScroll says how far. */
+.conversation-scroll::after {
+  content: '';
+  position: absolute;
+  top: var(--room, 0);
+  left: 0;
+  width: 1px;
+  height: 100%;
+  pointer-events: none;
+  transition-property: none; /* with "Reduce motion" on, everything has a duration, and it must be there at once */
+}
+/* Words fade into the page instead of being cut off. Only over the column, so
+   the scrollbar stays clear, and a little wider, to cover its edge. */
+.conversation-words::before,
+.conversation-words::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--column-left) - 4px);
+  width: calc(var(--column) + 8px);
+  pointer-events: none;
+}
+/* Comes in with the first pixels of scrolling: at the top the title is whole. */
+.conversation-words::before {
+  top: 0;
+  height: 44px;
+  background: linear-gradient(to bottom, var(--parchment), transparent);
+  opacity: var(--scrolled, 0);
+}
+.conversation-words::after {
+  bottom: 0;
+  height: 56px;
+  background: linear-gradient(to top, var(--parchment), transparent);
+}
+/* The end of the last message and its time stand clear of the fade. */
+.conversation-scroll > .conversation-column { padding: 20px 0 80px; }
+.conversation-head {
+  padding: 0 var(--words-inset);
+  overflow-wrap: anywhere;
+}
+.conversation-head h1 {
+  min-height: 1.3em;
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.conversation-head p {
+  min-height: 1.7em;
+  margin-top: 6px;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  line-height: 1.7;
+  color: var(--sage-text);
+}
+.conversation-entry {
+  text-decoration: underline;
+  text-decoration-color: var(--stone);
+  text-underline-offset: 3px;
+}
+.conversation-entry:hover { text-decoration-color: currentColor; }
+
+.message {
+  position: relative;
+  margin-top: 30px;
+}
+/* In the space under its message, so nothing moves when it shows. */
+.message-time {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: var(--words-inset);
+  font-family: var(--font-ui);
+  font-size: var(--text-meta);
+  line-height: 18px;
+  color: var(--sage-text);
+}
+/* Not under words that are still appearing: every new line would push it down.
+   ArrivingWords has a template until the last word has settled. */
+.message:has(template) > .message-time { color: transparent; }
+.companion-words {
+  padding: 0 var(--words-inset);
+  font-family: var(--font-agent);
+  font-size: var(--text-reply);
+  line-height: 1.7;
+  color: var(--manuscript);
+}
+/* A reply while it arrives (ArrivingWords). A word comes in from the right, a
+   little past its place and back. Meanwhile it goes from bare paper to full ink,
+   through green. All its numbers are in wordAnimation.ts, and inkMotion.ts turns
+   them into the custom properties used here. inkPage.ts says when it begins. */
+@keyframes ink-rise {
+  from { opacity: 0; }
+}
+@keyframes ink-green {
+  50% { color: color-mix(in oklab, var(--fresh-ink) var(--greenness), var(--manuscript)); }
+}
+@keyframes ink-float {
+  from { transform: translate(var(--from-x), var(--from-y)) rotate(var(--tilt)); }
+}
+/* Aside from the straight way. --bending goes out and comes back, so it ends where it began. */
+@keyframes ink-bend {
+  from { translate: 0 0; }
+  to { translate: var(--bend-x) var(--bend-y); }
+}
+/* The word itself keeps its place unseen, and a copy floats on a layer of its
+   own. Moving the word would go in steps of whole pixels, and making it a block
+   of its own would shift the line a little when it has landed. */
+.ink-afloat > span { position: relative; -webkit-text-fill-color: transparent; }
+.ink-afloat > span::after {
+  content: attr(data-word);
+  content: attr(data-word) / ''; /* not read out: the word itself is */
+  position: absolute;
+  inset: 0 auto auto 0;
+  line-height: normal;
+  white-space: pre;
+  pointer-events: none;
+  -webkit-text-fill-color: currentcolor;
+  animation:
+    ink-rise var(--ink-comes) ease-in-out both,
+    ink-green var(--ink-greens) ease-in-out both,
+    ink-float var(--travel) var(--landing) both,
+    ink-bend var(--travel) var(--bending) both;
+}
+.ink-afloat > span, .ink-afloat > span::after { animation-delay: inherit; }
+/* The few words that a copy would not fit: with a dash inside, in a link, an emoji. */
+@keyframes ink {
+  from { color: transparent; }
+}
+@keyframes ink-drift {
+  from { left: var(--from-x); top: var(--from-y); }
+  to { left: 0; top: 0; }
+}
+.ink:not(.ink-afloat), .ink-emoji {
+  position: relative;
+  animation: ink var(--ink-comes) ease-in-out backwards, ink-drift var(--travel) var(--landing) backwards;
+}
+.ink-emoji { animation-name: ink-rise, ink-drift; } /* WebKit draws an emoji whatever its colour */
+/* The line under a link belongs to the link, so it would be there before the
+   word. Until the link has settled, each word draws its own. */
+.chat-message-content .ink-link { text-decoration-color: transparent; }
+.ink-underlined { text-decoration: underline; }
+/* A bullet, a quotation's bar, the lines of a table. */
+@keyframes ink-frame {
+  from { border-color: transparent; background-color: transparent; }
+}
+@keyframes ink-marker {
+  from { color: transparent; }
+}
+.ink-frame, .ink-frame > :is(td, th) { animation: ink-frame var(--ink-comes) ease-in-out backwards; }
+.ink-frame > :is(td, th) { animation-delay: inherit; }
+li.ink-frame { animation-name: ink-marker; }
+/* A table is as wide from its first word as it will be. Rows still to come take no height. */
+.ink-later { visibility: hidden; }
+.chat-message-content .ink-later-row > :is(td, th) {
+  visibility: hidden;
+  padding-block: 0;
+  border-block-width: 0;
+  line-height: 0;
+}
+.chat-message-content table:has(.ink-later-row) { overflow-y: hidden; } /* their borders are not worth a scrollbar */
+/* A line of its own height, so the first word can take its place. */
+.typing-dots { display: block; }
+.typing-dots > span {
+  display: inline-flex;
+  gap: 4px;
+}
+.typing-dots > span > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--forest);
+  animation: typing 1.5s ease-in-out infinite;
+}
+@keyframes dots-go {
+  from { opacity: 1; }
+}
+:not(:empty) + .typing-dots {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  animation: dots-go 350ms ease-out;
+}
+:not(:empty) + .typing-dots span { animation-play-state: paused; }
+.companion-words .chat-message-content { position: relative; }
+/* What the writer has sent, on its paper: there to look back at, quieter than the reply. */
+.writer-words {
+  padding: 15px var(--words-inset);
+  background: var(--warm-cream);
+  border-radius: var(--radius-words);
+  font-family: var(--font-body);
+  font-size: var(--text-said);
+  line-height: 1.7;
+  color: var(--said-ink);
+}
+
+.conversation-foot {
+  flex-shrink: 0;
+  padding-bottom: 22px;
+}
+/* The box a message is written in. With one line it is 62px high: 16, 30 and 16. */
+.message-box {
+  position: relative;
+  padding: 1px 0; /* long messages scroll inside the line round the box, never over it */
+  background: var(--warm-cream);
+  border-radius: var(--radius-words);
+  box-shadow: inset 0 0 0 1px var(--stone), 0 2px 8px var(--shadow-warm);
+}
+.message-box textarea {
+  display: block;
+  width: 100%;
+  /* A long message scrolls, so the conversation stays in view above it. */
+  max-height: 30vh;
+  overflow-y: scroll;
+  padding: 15px 10px 15px 24px;
+  /* Room for the button, and the scrollbar stands left of it, clear of the round
+     corners. As a border it is still part of the field, so a press there writes. */
+  border: none;
+  border-right: 56px solid transparent;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 30px;
+  color: var(--ink);
+  caret-color: var(--forest);
+}
+.message-box textarea::-webkit-scrollbar-track { margin-block: 10px; }
+.message-send {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  background: var(--forest);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+/* There only when there is something to send. */
+.message-send:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.message-box textarea:disabled { opacity: 1; }
+.message-box textarea::placeholder {
+  color: color-mix(in srgb, var(--ink) 74%, var(--warm-cream));
+  opacity: 1;
+}
+/* As quiet on dark paper, where less ink is enough to read by. */
+[data-theme="dark"] .message-box textarea::placeholder { color: color-mix(in srgb, var(--ink) 54%, var(--warm-cream)); }
+
+/* ── The page of conversations ── */
+/* What holds words here reaches out past the column by as much as the words are
+   set in, so the words start in line with the page's title. */
+.conversations { --reach: min(24px, var(--page-gutter) - 4px); }
+/* The same box as in a conversation, with round ends: a bubble while it holds one line. */
+.conversation-start { margin: 0 calc(-1 * var(--reach)) 38px; }
+.conversation-start .message-box { border-radius: 31px; }
+.conversation-start .message-box textarea { padding-left: var(--reach); }
+.conversation-start .reading-line { padding: 0 var(--reach); }
+.conversation-stretch { margin-top: 30px; }
+.conversation-start + .conversation-stretch { margin-top: 0; }
+.conversation-stretch h3 {
+  margin-bottom: 4px;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--sage-text);
+}
+.conversation-row {
+  position: relative;
+  margin: 0 calc(-1 * var(--reach));
+  border-radius: var(--radius-words);
+  transition: background var(--transition-fast);
+}
+/* Pointed at, reached with the keyboard, or with its menu open: useShownRow decides. */
+.conversation-row--shown { background: var(--warm-cream); }
+.conversation-row-open {
+  display: block;
+  width: 100%;
+  padding: 11px var(--reach);
+  border-radius: var(--radius-words);
+  text-align: left;
+}
+.conversation-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+}
+.conversation-row-name {
+  min-width: 0;
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.conversation-row-when {
+  flex-shrink: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  line-height: 1.5;
+  color: var(--sage-text);
+}
+.conversation-row-said {
+  display: block;
+  /* Kept when there is nothing to say, so that every row is as high. */
+  min-height: 1.5em;
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: var(--text-said);
+  line-height: 1.5;
+  color: var(--said-ink);
+}
+/* Beside the time, outside the column, so the times line up with its edge. */
+.conversation-row-menu {
+  position: absolute;
+  top: 8px;
+  right: 0;
+}
+/* There is no such room here, so the row makes some. */
+@media (max-width: 639px) {
+  .conversation-row { padding-right: 36px; }
+  .conversation-row-open { padding-right: 0; }
+  .conversation-row-menu { right: 4px; }
+}
+
+/* ── What goes with the writer's words (ReadingLine) ── */
+/* One line under the message box, set in like the words in it. */
+.reading-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 24px;
+  /* Kept while there is nothing to say yet, so nothing moves when there is. */
+  min-height: 18px;
+  margin-top: 10px;
+  padding: 0 24px;
+  font-family: var(--font-ui);
+  font-size: var(--text-meta);
+  line-height: 18px;
+  color: var(--sage-text);
+}
+.reading-line > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reading-line-button {
+  border-radius: var(--radius-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+.reading-line-button:is(:hover, [aria-expanded="true"]) { color: var(--ink); }
+.reading-line-no-room {
+  color: var(--monitor-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The panel it opens: what each thing is, and which. */
+.reading-panel-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 0 16px;
+  margin-bottom: 12px;
+}
+.reading-panel-row dt { color: var(--sage-text); }
+.reading-panel-row dd {
+  color: var(--manuscript);
+  overflow-wrap: anywhere;
+}
+.reading-panel-row dd > * { display: block; }
+.reading-panel-row a {
+  width: fit-content;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast);
+}
+.reading-panel-row a:hover {
+  color: var(--forest-text);
+  text-decoration: underline;
+}
+.reading-panel-row .reading-panel-aside { color: var(--sage-text); }
+.reading-panel-no-room dd { color: var(--monitor-text); }
 
 /* ── Date Picker (DateTimePicker) ── */
 /* Map react-day-picker's tokens onto our design system so it inherits both
@@ -233,7 +904,7 @@ body::before {
 .nopy-rdp.rdp-root {
   --rdp-accent-color: var(--forest);
   --rdp-accent-background-color: color-mix(in srgb, var(--sage) 20%, transparent);
-  --rdp-today-color: var(--amber);
+  --rdp-today-color: var(--bark-text);
   --rdp-day-width: 38px;
   --rdp-day-height: 38px;
   --rdp-day_button-width: 36px;
@@ -249,8 +920,9 @@ body::before {
   font-weight: 600;
 }
 .nopy-rdp .rdp-weekday {
-  color: var(--sage);
+  color: var(--sage-text);
   font-weight: 600;
+  opacity: 1; /* the library fades it, which takes it below a readable contrast */
 }
 .nopy-rdp .rdp-chevron {
   fill: var(--forest);
@@ -265,7 +937,7 @@ body::before {
 }
 .nopy-rdp .rdp-selected .rdp-day_button {
   background: var(--forest);
-  color: var(--parchment);
+  color: var(--on-accent);
   border: 2px solid var(--forest);
 }
 

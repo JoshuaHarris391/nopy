@@ -16,7 +16,6 @@ const DEFAULTS = {
   modelContextWindowOverride: null,
   onboardingComplete: false,
   sidebarCollapsed: false,
-  sessionPanelCollapsed: false,
   showTokenUsage: false,
   privateMode: false,
   profileGenerationMode: 'incremental' as const,
@@ -24,6 +23,7 @@ const DEFAULTS = {
   journalPath: '',
   recentJournals: [],
   theme: 'system' as const,
+  entryTextSize: 20,
   therapyType: DEFAULT_THERAPY,
   provider: 'anthropic' as const,
   localBaseUrl: 'http://localhost:1234/v1',
@@ -78,11 +78,11 @@ describe('useSettingsStore', () => {
       { call: () => useSettingsStore.getState().setContextBudget(60000), expectField: 'contextBudget', expectValue: 60000 },
       { call: () => useSettingsStore.getState().setModelContextWindowOverride(32000), expectField: 'modelContextWindowOverride', expectValue: 32000 },
       { call: () => useSettingsStore.getState().setSidebarCollapsed(true), expectField: 'sidebarCollapsed', expectValue: true },
-      { call: () => useSettingsStore.getState().setSessionPanelCollapsed(true), expectField: 'sessionPanelCollapsed', expectValue: true },
       { call: () => useSettingsStore.getState().setShowTokenUsage(true), expectField: 'showTokenUsage', expectValue: true },
       { call: () => useSettingsStore.getState().setPrivateMode(true), expectField: 'privateMode', expectValue: true },
       { call: () => useSettingsStore.getState().setJournalPath('/tmp/j'), expectField: 'journalPath', expectValue: '/tmp/j' },
       { call: () => useSettingsStore.getState().setTheme('dark'), expectField: 'theme', expectValue: 'dark' },
+      { call: () => useSettingsStore.getState().setEntryTextSize(22), expectField: 'entryTextSize', expectValue: 22 },
       { call: () => useSettingsStore.getState().setProvider('local'), expectField: 'provider', expectValue: 'local' },
       { call: () => useSettingsStore.getState().setLocalBaseUrl('http://localhost:11434/v1'), expectField: 'localBaseUrl', expectValue: 'http://localhost:11434/v1' },
       { call: () => useSettingsStore.getState().setLocalModel('google/gemma-4-e4b'), expectField: 'localModel', expectValue: 'google/gemma-4-e4b' },
@@ -109,21 +109,19 @@ describe('useSettingsStore', () => {
     }
   })
 
-  it('toggleSidebar / toggleSessionPanel flip their boolean and completeOnboarding sets true', () => {
+  it('the sidebar folds and unfolds, and completeOnboarding sets true', () => {
     /**
-     * Toggles use the `set((state) => ...)` updater form rather than the
-     * direct setter — easy to break in a refactor. completeOnboarding is
+     * The sidebar is remembered as folded or not. completeOnboarding is
      * one-shot: once true, it stays true.
+     * Input: fold and unfold the sidebar, complete onboarding.
+     * Expected: each value follows its own setter.
      */
-    const { toggleSidebar, toggleSessionPanel, completeOnboarding } = useSettingsStore.getState()
+    const { setSidebarCollapsed, completeOnboarding } = useSettingsStore.getState()
 
-    toggleSidebar()
+    setSidebarCollapsed(true)
     expect(useSettingsStore.getState().sidebarCollapsed).toBe(true)
-    toggleSidebar()
+    setSidebarCollapsed(false)
     expect(useSettingsStore.getState().sidebarCollapsed).toBe(false)
-
-    toggleSessionPanel()
-    expect(useSettingsStore.getState().sessionPanelCollapsed).toBe(true)
 
     completeOnboarding()
     expect(useSettingsStore.getState().onboardingComplete).toBe(true)
@@ -610,5 +608,56 @@ describe('recent journals', () => {
     vi.resetModules()
     const fresh = await import('../../stores/settingsStore')
     expect(fresh.useSettingsStore.getState().recentJournals).toEqual([])
+  })
+
+  it('adds the journal in use to a list that lost track of it', async () => {
+    /**
+     * Until now, changing journal in Settings did not add the new one to the
+     * list the launcher shows. Someone who did that has a list with only their
+     * old journal, and nopy would offer them that one alone. Settings saved
+     * before this are put right once, when they are read. After that every
+     * journal is remembered as it is opened, so a journal the writer takes off
+     * the list stays off.
+     *
+     * Input: settings saved by the version before, using "travel" with only
+     * "everyday" in the list. Then settings saved since, in the same state.
+     * Expected: "travel" first and "everyday" after it. Then no change.
+     */
+    const everyday = { path: '/a/everyday', name: 'everyday', lastOpenedAt: '2026-01-01T00:00:00.000Z' }
+    const listFrom = async (version: number) => {
+      localStorage.setItem('nopy-settings', JSON.stringify({ state: { journalPath: '/a/travel', recentJournals: [everyday] }, version }))
+      vi.resetModules()
+      const fresh = await import('../../stores/settingsStore')
+      return fresh.useSettingsStore.getState().recentJournals.map((j) => j.name)
+    }
+    expect(await listFrom(12)).toEqual(['travel', 'everyday'])
+    expect(await listFrom(13)).toEqual(['everyday'])
+  })
+
+  it('opens settings from v0.11.2 at the usual text size, and never at one it does not have', async () => {
+    /**
+     * The size of an entry's text used to reset to 20 on every entry. It is
+     * now a setting, so settings saved by v0.11.2 (version 11) do not have it
+     * and must open at that same 20, with everything else as it was. The file
+     * can also hold a size that makes no sense, from another version or an
+     * edit by hand. Drawing the writer's words at that size could make them
+     * unreadable, so nopy goes back to 20 instead.
+     *
+     * Input: version 11 settings without the field; version 12 settings with
+     * a size of 0, then "big", then 16.
+     * Expected: 20, 20, 20 and 16. The theme and journal folder are kept.
+     */
+    const open = async (state: Record<string, unknown>, version: number) => {
+      localStorage.setItem('nopy-settings', JSON.stringify({ state: { theme: 'dark', journalPath: '/tmp/journal', ...state }, version }))
+      vi.resetModules()
+      const fresh = await import('../../stores/settingsStore')
+      const { entryTextSize, theme, journalPath } = fresh.useSettingsStore.getState()
+      expect({ theme, journalPath }).toEqual({ theme: 'dark', journalPath: '/tmp/journal' })
+      return entryTextSize
+    }
+    expect(await open({}, 11)).toBe(20)
+    expect(await open({ entryTextSize: 0 }, 12)).toBe(20)
+    expect(await open({ entryTextSize: 'big' }, 12)).toBe(20)
+    expect(await open({ entryTextSize: 16 }, 12)).toBe(16)
   })
 })

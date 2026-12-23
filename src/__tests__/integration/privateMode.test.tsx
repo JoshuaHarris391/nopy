@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, fireEvent, screen, waitFor, act, cleanup } from '@testing-library/react'
+import { render, fireEvent, screen, waitFor, act, cleanup, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom'
 
 /**
@@ -39,8 +39,10 @@ import { Sidebar } from '../../components/sidebar/Sidebar'
 import { BottomNav } from '../../components/sidebar/BottomNav'
 import { PrivateModeGuard } from '../../app/PrivateModeGuard'
 import { EntryEditor } from '../../components/journal/EntryEditor'
+import { MonthScroll } from '../../components/journal/books/MonthScroll'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useJournalStore } from '../../stores/journalStore'
+import type { JournalEntry } from '../../types/journal'
 
 beforeEach(() => {
   idbStore.clear()
@@ -97,13 +99,13 @@ describe('Private mode: the Settings toggle', () => {
 describe('Private mode: navigation', () => {
   it('the sidebar keeps only Journal and the settings cog, and shows a Private badge', () => {
     /**
-     * The "Understand" half of the sidebar (Chat, Context, Profile, Insights, Index) is
-     * exactly what private mode removes. The footer's API connection status is
+     * The "Talk" and "Look back" groups of the sidebar (Companion, Insights,
+     * Profile) are exactly what private mode removes. The footer's provider status is
      * also LLM information, so it is replaced by a small "Private" marker.
      *
      * Input: render the expanded sidebar with private mode off, then on.
-     * Expected: five links and "No API key" first; then only the Journal link,
-     * no "Understand" label, the Settings cog still there, and "Private".
+     * Expected: four links and "Companion not set up" first; then only the Journal link,
+     * no "Talk" or "Look back" label, the Settings cog still there, and "Private".
      */
     render(
       <MemoryRouter>
@@ -111,22 +113,23 @@ describe('Private mode: navigation', () => {
       </MemoryRouter>,
     )
 
-    for (const label of ['Journal', 'Chat', 'Context', 'Profile', 'Insights', 'Index']) {
+    for (const label of ['Journal', 'Companion', 'Insights', 'Profile']) {
       expect(screen.getByRole('link', { name: label })).toBeInTheDocument()
     }
-    expect(screen.getByText('Understand')).toBeInTheDocument()
-    expect(screen.getByText('No API key')).toBeInTheDocument()
+    for (const group of ['Talk', 'Look back']) expect(screen.getByText(group)).toBeInTheDocument()
+    expect(screen.getByText('Companion not set up')).toBeInTheDocument()
 
     act(() => useSettingsStore.setState({ privateMode: true }))
 
     expect(screen.getByRole('link', { name: 'Journal' })).toBeInTheDocument()
-    for (const label of ['Chat', 'Context', 'Profile', 'Insights', 'Index']) {
+    for (const label of ['Companion', 'Insights', 'Profile']) {
       expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument()
     }
-    expect(screen.queryByText('Understand')).not.toBeInTheDocument()
+    for (const group of ['Talk', 'Look back']) expect(screen.queryByText(group)).not.toBeInTheDocument()
+    expect(within(screen.getByRole('navigation')).getAllByRole('link').map((a) => a.textContent)).toEqual(['Journal'])
     expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument()
     expect(screen.getByText('Private')).toBeInTheDocument()
-    expect(screen.queryByText('No API key')).not.toBeInTheDocument()
+    expect(screen.queryByText('Companion not set up')).not.toBeInTheDocument()
   })
 
   it('the mobile bottom nav keeps only Journal and Settings', () => {
@@ -134,19 +137,23 @@ describe('Private mode: navigation', () => {
      * Phones use the bottom tab bar instead of the sidebar, so it must shrink
      * the same way or the hidden screens would still be one tap away.
      *
-     * Input: render BottomNav with private mode on.
-     * Expected: Journal and Settings links only.
+     * Input: render BottomNav with private mode off, then on.
+     * Expected: all five links, then Journal and Settings only.
      */
-    useSettingsStore.setState({ privateMode: true })
     render(
       <MemoryRouter>
         <BottomNav />
       </MemoryRouter>,
     )
+    const names = () => screen.getAllByRole('link').map((a) => a.textContent)
+    expect(names()).toEqual(['Journal', 'Companion', 'Insights', 'Profile', 'Settings'])
+
+    act(() => useSettingsStore.setState({ privateMode: true }))
+    expect(names()).toEqual(['Journal', 'Settings'])
 
     expect(screen.getByRole('link', { name: 'Journal' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument()
-    for (const label of ['Chat', 'Context', 'Profile', 'Insights', 'Index']) {
+    for (const label of ['Companion', 'Insights', 'Profile']) {
       expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument()
     }
   })
@@ -201,7 +208,7 @@ describe('Private mode: navigation', () => {
   it('the Insights route is guarded like every other AI-derived surface', async () => {
     /**
      * Insights is computed locally, but only from records an LLM produced,
-     * so private mode treats it as part of the "Understand" half.
+     * so private mode treats it as one of the pages that use AI.
      * Input: open /insights with private mode on.
      * Expected: path becomes /journal.
      */
@@ -227,19 +234,56 @@ describe('Private mode: navigation', () => {
   })
 })
 
+describe('Private mode: the cards of a month', () => {
+  it('hides the tags, which the AI wrote, and nothing the writer wrote', () => {
+    /**
+     * Updating insights gives an entry tags such as "work". They say what the
+     * AI made of it, and private mode hides everything the AI wrote. The cards
+     * of a month are the page people see most, also with someone beside them.
+     *
+     * Input: a month with one entry that has a title, words, a mood and two
+     * tags. Show it in private mode, then switch private mode off.
+     * Expected: the title, the words and the mood are there both times, the
+     * tags only the second time. The entry itself never loses them.
+     */
+    const entry: JournalEntry = {
+      id: 'a', title: 'The long way home', content: 'I walked along the river.', tags: ['work', 'rest'],
+      createdAt: '2026-12-02T09:00:00.000Z', updatedAt: '2026-12-02T09:00:00.000Z',
+      mood: { value: 7, label: 'good' }, summary: 'A walk.', indexed: true,
+    }
+    useSettingsStore.setState({ privateMode: true })
+    const { container } = render(
+      <MemoryRouter>
+        <MonthScroll month={{ year: 2026, month: 11 }} entries={[entry]} isCurrentMonth={false} journalEmpty={false} onNewEntry={() => {}} />
+      </MemoryRouter>,
+    )
+    // The mood is a coloured dot without words.
+    const moods = () => container.querySelectorAll('[data-entry-id] .rounded-full').length
+    expect(screen.getByText('The long way home')).toBeInTheDocument()
+    expect(screen.getByText('I walked along the river.')).toBeInTheDocument()
+    expect(moods()).toBe(1)
+    for (const tag of entry.tags) expect(screen.queryByText(tag)).toBeNull()
+
+    act(() => useSettingsStore.setState({ privateMode: false }))
+    expect(moods()).toBe(1)
+    for (const tag of ['work', 'rest']) expect(screen.getByText(tag)).toBeInTheDocument()
+  })
+})
+
 describe('Private mode: the entry editor', () => {
-  it('removes the Index and Start Session buttons and restores them when switched off', () => {
+  it('removes the insight status and Talk it through, and restores them when switched off', () => {
     /**
      * The editor is the one screen that stays in private mode, so its own AI
-     * affordances must go: the indexed status, the Index button and the
-     * Start Session button that hands the entry to chat. The writing tools
-     * (word count, text size) stay.
+     * affordances must go: in the entry's menu the insight status and the
+     * button that updates it, and on the page the button that hands the entry
+     * to the companion. The writing tools (word count, text size) stay.
      *
-     * Input: open a new entry with private mode on; then switch it off.
-     * Expected: no Start Session, Index or "Not indexed" first; all three
-     * present afterwards; "0 words" visible throughout.
+     * Input: open a new entry, and its menu, with private mode on; then switch
+     * it off.
+     * Expected: no Talk it through, no status and no update button first; all
+     * three present afterwards; "0 words" visible throughout.
      */
-    useSettingsStore.setState({ privateMode: true })
+    useSettingsStore.setState({ privateMode: true, provider: 'anthropic', apiKey: 'test' })
     render(
       <MemoryRouter initialEntries={['/journal/new']}>
         <Routes>
@@ -247,17 +291,17 @@ describe('Private mode: the entry editor', () => {
         </Routes>
       </MemoryRouter>,
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Entry details' }))
 
     expect(screen.getByText('0 words')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /start session/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /index/i })).not.toBeInTheDocument()
-    expect(screen.queryByText('Not indexed')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /talk it through/i })).not.toBeInTheDocument()
+    expect(screen.queryByText(/insights/i)).not.toBeInTheDocument()
 
     act(() => useSettingsStore.setState({ privateMode: false }))
 
     expect(screen.getByText('0 words')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /start session/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /index/i })).toBeInTheDocument()
-    expect(screen.getByText('Not indexed')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /talk it through/i })).toBeInTheDocument()
+    expect(screen.getByText('Not included in insights yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Update insights for this entry' })).toBeInTheDocument()
   })
 })

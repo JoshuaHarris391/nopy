@@ -60,7 +60,7 @@ export function BookView() {
   return (
     <>
       {/* The breadcrumb already climbs back; an arrow beside it would say the same thing twice. */}
-      <MainHeader leading={<Breadcrumb crumbs={crumbs} />} hideBack>
+      <MainHeader width="wide" leading={<Breadcrumb crumbs={crumbs} />} hideBack>
         <JournalHeaderActions />
       </MainHeader>
       {!wide && tabs('horizontal')}
@@ -70,6 +70,7 @@ export function BookView() {
           month={ref}
           entries={entries}
           isCurrentMonth={isCurrentMonth}
+          besideTabs={wide}
           journalEmpty={loaded && index.total === 0}
           onNewEntry={() => navigate('/journal/new')}
         />

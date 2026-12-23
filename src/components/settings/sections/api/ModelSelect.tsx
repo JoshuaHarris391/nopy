@@ -40,7 +40,7 @@ export function ModelSelect({
       disabled={loading || !apiKey}
       style={{
         ...selectStyle,
-        color: loading || !apiKey ? 'var(--sage)' : 'var(--ink)',
+        color: loading || !apiKey ? 'var(--sage-text)' : 'var(--ink)',
         cursor: loading || !apiKey ? 'not-allowed' : 'pointer',
         minWidth: 200,
       }}

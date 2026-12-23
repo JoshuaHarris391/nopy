@@ -9,7 +9,7 @@ import { LocalOnboardingCard } from './LocalOnboardingCard'
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '9px 13px',
   border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
-  fontFamily: 'var(--font-mono)', fontSize: 12.5,
+  fontFamily: 'var(--font-mono)', fontSize: 'var(--text-label)',
   color: 'var(--ink)', background: 'var(--warm-cream)',
   outline: 'none', transition: 'border-color var(--transition-gentle)',
 }
@@ -17,7 +17,7 @@ const inputStyle: React.CSSProperties = {
 const selectStyle: React.CSSProperties = {
   ...inputStyle,
   fontFamily: 'var(--font-ui)',
-  fontSize: 13,
+  fontSize: 'var(--text-label)',
   cursor: 'pointer',
   width: 280,
 }
@@ -131,7 +131,13 @@ export function LocalBlock() {
             </HelpTooltip>
           </span>
         }
-        description="Default: http://localhost:1234/v1 — LM Studio's OpenAI-compatible endpoint"
+        description={
+          <>
+            Default: http://localhost:1234/v1 — LM Studio's OpenAI-compatible endpoint
+            <br />
+            The desktop app can only reach a model on this computer.
+          </>
+        }
       >
         <input
           type="text"
@@ -148,7 +154,7 @@ export function LocalBlock() {
           <span className="flex items-center">
             Main model
             <HelpTooltip label="Help: main model">
-              Used for chat replies and full-profile generation. Pick a
+              Used for replies and full-profile generation. Pick a
               loaded one, or type a name with "Custom…".
             </HelpTooltip>
           </span>
@@ -200,7 +206,7 @@ export function LocalBlock() {
           <span className="flex items-center">
             Lightweight model
             <HelpTooltip label="Help: lightweight model">
-              Used for entry indexing, summary profiles, and chat titles.
+              Used for insights, summary profiles, and conversation titles.
               Most local setups leave this on "Use main model" because
               LM Studio only loads one model at a time.
             </HelpTooltip>
@@ -246,22 +252,22 @@ export function LocalBlock() {
               Loaded context
               <HelpTooltip label="Help: loaded context">
                 How much your model can hold. Load with 32k+ in LM
-                Studio for smooth chats.
+                Studio for smooth conversations.
               </HelpTooltip>
             </span>
           }
-          description={ctxWarning ? 'Re-load this model in LM Studio with a larger Context Length to avoid chat failures.' : undefined}
+          description={ctxWarning ? 'Re-load this model in LM Studio with a larger Context Length to avoid failed replies.' : undefined}
         >
           <span
             style={{
-              fontFamily: 'var(--font-mono)', fontSize: 12.5,
-              color: ctxWarning ? 'var(--soft-coral)' : 'var(--ink)',
+              fontFamily: 'var(--font-mono)', fontSize: 'var(--text-label)',
+              color: ctxWarning ? 'var(--coral-text)' : 'var(--ink)',
               fontWeight: ctxWarning ? 600 : 400,
             }}
           >
             {loadedCtx.toLocaleString()} tokens
             {maxCtx !== null && maxCtx > loadedCtx && (
-              <span style={{ color: 'var(--sage)', fontWeight: 400 }}> · max {maxCtx.toLocaleString()}</span>
+              <span style={{ color: 'var(--sage-text)', fontWeight: 400 }}> · max {maxCtx.toLocaleString()}</span>
             )}
           </span>
         </SettingsRow>

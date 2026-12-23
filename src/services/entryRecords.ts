@@ -11,7 +11,8 @@
  *     text for a prompt.
  *
  * Nothing in this module reads `entry.content` except the guards that
- * verify quotes and people against it — the profile prompt never sees raw
+ * verify quotes and people against it, and the fingerprint that tells
+ * whether it changed since it was indexed — the profile prompt never sees raw
  * journal text.
  */
 import type {
@@ -29,6 +30,8 @@ import {
 } from '../schemas/journal'
 import { monthKey, monthOf } from './journalBooks'
 import { estimateTokens } from '../utils/tokenEstimator'
+import { entryTitle } from '../utils/entryTitle'
+import { contentHash } from '../utils/contentHash'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -91,6 +94,39 @@ export function isStaleIndex(entry: JournalEntry): boolean {
   return entry.indexed && (getIndexVersion(entry) < CURRENT_INDEX_VERSION || entry.insight == null)
 }
 
+const fingerprints = new WeakMap<JournalEntry, string>()
+
+/**
+ * The fingerprint of an entry's text. Remembered per entry object, which the
+ * stores replace on every change, so asking about a whole journal is quick.
+ */
+export function textFingerprint(entry: JournalEntry): string {
+  let hash = fingerprints.get(entry)
+  if (hash === undefined) {
+    hash = contentHash(entry.content)
+    fingerprints.set(entry, hash)
+  }
+  return hash
+}
+
+/**
+ * True when an entry's text has changed since it was indexed, in nopy or in
+ * another program. An entry indexed before fingerprints existed counts as
+ * current, so an upgrade never asks anyone to redo a whole journal.
+ */
+export function isInsightOutdated(entry: JournalEntry): boolean {
+  return entry.indexed && !!entry.indexedHash && entry.indexedHash !== textFingerprint(entry)
+}
+
+/**
+ * True when updating insights should read this entry: never indexed, indexed
+ * without a usable record, or rewritten since. An entry with no text has
+ * nothing to read.
+ */
+export function needsInsight(entry: JournalEntry): boolean {
+  return entry.content.trim() !== '' && (!entry.indexed || isStaleIndex(entry) || isInsightOutdated(entry))
+}
+
 export function hasStructuredIndex(entry: JournalEntry): entry is JournalEntry & { insight: EntryInsight } {
   return entry.indexed && entry.insight != null && getIndexVersion(entry) >= 2
 }
@@ -102,6 +138,14 @@ export function hasStructuredIndex(entry: JournalEntry): entry is JournalEntry &
  */
 export function isWriterRated(entry: JournalEntry): boolean {
   return entry.mood != null && entry.moodSource !== 'indexer'
+}
+
+/**
+ * True when the writer took the mood away. It reads as "no mood" everywhere,
+ * and unlike an entry nobody rated, the indexer must not fill it in.
+ */
+export function isMoodCleared(entry: JournalEntry): boolean {
+  return entry.mood == null && entry.moodSource === 'writer'
 }
 
 /** Quotes shorter than this are slogans ("Cannot complain"), not evidence. */
@@ -713,8 +757,8 @@ export function renderEntryRecord(entry: JournalEntry, tier: RecordTier, recurri
     : 'mood –'
 
   if (!hasStructuredIndex(entry)) {
-    if (tier === 'digest') return `- ${date} · "${entry.title}" · ${moodStr} · legacy index`
-    lines.push(`## ${date} · "${entry.title}" · ${moodStr} · ${words()}w`)
+    if (tier === 'digest') return `- ${date} · "${entryTitle(entry)}" · ${moodStr} · legacy index`
+    lines.push(`## ${date} · "${entryTitle(entry)}" · ${moodStr} · ${words()}w`)
     lines.push(entry.summary || '(no summary)')
     lines.push('[legacy index: summary only]')
     return lines.join('\n')
@@ -728,7 +772,7 @@ export function renderEntryRecord(entry: JournalEntry, tier: RecordTier, recurri
     const order = ['self_judgement', 'identity', 'rule', 'prediction']
     const rank = (q: EntryQuote) => (q.matchesRecent ? -10 : 0) + (order.indexOf(q.category) === -1 ? 9 : order.indexOf(q.category))
     const pick = [...ins.quotes].sort((a, b) => rank(a) - rank(b))[0]
-    const parts = [`- ${date} · "${entry.title}" · ${moodStr}${domains}`]
+    const parts = [`- ${date} · "${entryTitle(entry)}" · ${moodStr}${domains}`]
     if (pick) {
       const n = counts.get(foldText(pick.matchesRecent ?? pick.text))
       parts.push(`"${pick.text}"${n && n >= 2 ? ` (recurring ×${n})` : ''}`)
@@ -740,8 +784,8 @@ export function renderEntryRecord(entry: JournalEntry, tier: RecordTier, recurri
   const full = tier === 'full'
   const states = STATE_KEYS.map((k) => `${STATE_SHORT[k]} ${fmtStateValue(ins.states[k])}`).join(' ')
   lines.push(full
-    ? `## ${date} · "${entry.title}" · ${moodStr} · ${states}${domains} · ${words()}w`
-    : `## ${date} · "${entry.title}" · ${moodStr}${domains}`)
+    ? `## ${date} · "${entryTitle(entry)}" · ${moodStr} · ${states}${domains} · ${words()}w`
+    : `## ${date} · "${entryTitle(entry)}" · ${moodStr}${domains}`)
   lines.push(entry.summary || '')
 
   if (tier === 'brief') {
@@ -820,11 +864,37 @@ export function scopesEqual(a: ProfileScope | undefined, b: ProfileScope | undef
 }
 
 /**
+ * True when `profile` read this entry before it was rewritten and its
+ * insights updated. Where either fingerprint is missing there is nothing to
+ * compare, and the entry counts as read.
+ */
+export function isRewrittenSince(entry: JournalEntry, profile: PsychologicalProfile | null): boolean {
+  const read = profile?.analyzedHashes?.[entry.id]
+  return !!read && !!entry.indexedHash && read !== entry.indexedHash
+}
+
+/**
+ * What a new profile remembers about the text it has read, for the next
+ * revision to compare with. `sent` are the entries this one read; the rest of
+ * `ids` were read by the one before. Those it did not remember get the
+ * fingerprint they have now, so that a later rewrite is noticed.
+ */
+export function rememberTextsRead(
+  ids: string[], entries: JournalEntry[], sent: JournalEntry[], before: Record<string, string> = {},
+): Record<string, string> {
+  const now = new Map(entries.map((e) => [e.id, e.indexedHash]))
+  const sentIds = new Set(sent.map((e) => e.id))
+  const pairs = ids.map((id) => [id, sentIds.has(id) ? now.get(id) : before[id] ?? now.get(id)] as const)
+  return Object.fromEntries(pairs.filter((pair): pair is [string, string] => !!pair[1]))
+}
+
+/**
  * Which entries the full-profile step sends, and whether it is a revision of
  * `profile` (the selected version) or a fresh write. A revision is only
  * possible when the prior has a full profile, has seen some entries, and was
  * generated under the same scope: revising a "last 30 entries" profile as if
- * it covered everything would be wrong.
+ * it covered everything would be wrong. A revision reads the entries that are
+ * new to it, and those rewritten since it read them.
  */
 export function selectEntriesForFullProfile(
   entries: JournalEntry[],
@@ -838,7 +908,7 @@ export function selectEntriesForFullProfile(
   const canRevise = mode === 'incremental' && !!profile?.fullProfile && analysed.length > 0 && sameScope
   if (!canRevise) return { entries: indexed, isRevision: false }
   const seen = new Set(analysed)
-  return { entries: indexed.filter((e) => !seen.has(e.id)), isRevision: true }
+  return { entries: indexed.filter((e) => !seen.has(e.id) || isRewrittenSince(e, profile)), isRevision: true }
 }
 
 export interface FitOptions {

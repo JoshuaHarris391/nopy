@@ -56,7 +56,7 @@ function renderApp() {
       <Routes>
         <Route path="/journal/new" element={<EntryEditor />} />
         <Route path="/journal/:id" element={<EntryEditor />} />
-        <Route path="/chat" element={<ChatView />} />
+        <Route path="/chat/:conversationId?" element={<ChatView />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -66,7 +66,7 @@ function renderChatOnly() {
   return render(
     <MemoryRouter initialEntries={['/chat']}>
       <Routes>
-        <Route path="/chat" element={<ChatView />} />
+        <Route path="/chat/:conversationId?" element={<ChatView />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -164,12 +164,12 @@ describe('Journal entry → first chat message', () => {
     cleanup()
   })
 
-  it('injects journal entry content into the first AI request when Start Session is clicked', async () => {
+  it('injects journal entry content into the first AI request when Talk it through is clicked', async () => {
     /**
      * Reproduces a user-reported bug: creating a new entry, saving, and
-     * clicking Start Session produces a first AI message that does not see
+     * clicking Talk it through produces a first AI message that does not see
      * the journal entry contents — the AI replies as if it had no context.
-     * Clicking Start Session a second time (via a fresh navigation back to
+     * Clicking Talk it through a second time (via a fresh navigation back to
      * the entry) then works.
      *
      * Root cause being pinned by this test:
@@ -184,7 +184,7 @@ describe('Journal entry → first chat message', () => {
      *     LLM.
      *
      * Input: user types title + content, presses Cmd+S to save, clicks
-     * Start Session.
+     * Talk it through.
      * Expected output: streamChatResponse is called exactly once and its
      * `system` argument contains the entry title and content under the
      * "Current Session Focus" header. The first message is the visible
@@ -214,7 +214,7 @@ describe('Journal entry → first chat message', () => {
       expect(entries[0].content).toBe(ENTRY_CONTENT)
     })
 
-    const startBtn = await screen.findByRole('button', { name: /start session/i })
+    const startBtn = await screen.findByRole('button', { name: /talk it through/i })
     await act(async () => {
       fireEvent.click(startBtn)
     })
@@ -258,8 +258,8 @@ describe('Journal entry → first chat message', () => {
      * profile in this session. The full profile is the more important branch
      * (lines 32-34 of contextAssembler) so we test that variant.
      *
-     * Input: profile.fullProfile set to PROFILE_MARKER, user clicks "New
-     * conversation" then types and sends a message in a chat with no journal
+     * Input: profile.fullProfile set to PROFILE_MARKER, user types and sends
+     * a message in the box on the page of conversations, so with no journal
      * entry context.
      * Expected output: streamChatResponse is called once and its system
      * prompt argument contains both the "## Psychological Profile" header
@@ -272,13 +272,7 @@ describe('Journal entry → first chat message', () => {
 
     renderChatOnly()
 
-    // Empty state — click the "New conversation" button to create a fresh
-    // session. The textarea only renders once activeSession exists.
-    const newBtn = await screen.findByRole('button', { name: /new conversation/i })
-    await act(async () => {
-      fireEvent.click(newBtn)
-    })
-
+    // The first message starts a conversation, from the box on the page itself.
     const textarea = await screen.findByPlaceholderText(/share what's on your mind/i)
 
     const FIRST_MESSAGE = 'I want to talk about how my week has been.'
@@ -329,8 +323,8 @@ describe('Journal entry → first chat message', () => {
      * before reading it.
      *
      * Input: a profile written to idbStore['nopy-profile'] before render;
-     * profileStore.profile is null; user clicks "New conversation", types,
-     * and sends.
+     * profileStore.profile is null; user types in
+     * the box on the page of conversations and sends.
      * Expected output: streamChatResponse system prompt contains
      * PROFILE_MARKER (the profile was loaded from IDB and injected).
      */
@@ -347,11 +341,6 @@ describe('Journal entry → first chat message', () => {
     idbStore.set('nopy-profile', makeProfile({ fullProfile: PROFILE_MARKER }))
 
     renderChatOnly()
-
-    const newBtn = await screen.findByRole('button', { name: /new conversation/i })
-    await act(async () => {
-      fireEvent.click(newBtn)
-    })
 
     const textarea = await screen.findByPlaceholderText(/share what's on your mind/i)
 
@@ -377,9 +366,9 @@ describe('Journal entry → first chat message', () => {
     expect(systemPrompt).toContain(PROFILE_MARKER)
   })
 
-  it('injects the psychological profile into the system prompt when Start Session is clicked', async () => {
+  it('injects the psychological profile into the system prompt when Talk it through is clicked', async () => {
     /**
-     * Verifies that the Start Session flow from the journal editor injects
+     * Verifies that the Talk it through flow from the journal editor injects
      * BOTH the focused journal entry and the user's psychological profile
      * into the first AI request. The existing "injects journal entry content"
      * test above proves the entry path; this test extends that scenario with
@@ -391,7 +380,7 @@ describe('Journal entry → first chat message', () => {
      * entry the user just wrote about.
      *
      * Input: profile.fullProfile set to PROFILE_MARKER, user types title +
-     * content, presses Cmd+S to save, clicks Start Session.
+     * content, presses Cmd+S to save, clicks Talk it through.
      * Expected output: streamChatResponse is called once with a system
      * prompt containing the profile header, PROFILE_MARKER, the
      * "Current Session Focus" header, the entry title, and the entry content.
@@ -420,7 +409,7 @@ describe('Journal entry → first chat message', () => {
       expect(useJournalStore.getState().entries).toHaveLength(1)
     })
 
-    const startBtn = await screen.findByRole('button', { name: /start session/i })
+    const startBtn = await screen.findByRole('button', { name: /talk it through/i })
     await act(async () => {
       fireEvent.click(startBtn)
     })
@@ -440,7 +429,7 @@ describe('Journal entry → first chat message', () => {
     expect(systemPrompt).toContain('## Psychological Profile')
     expect(systemPrompt).toContain(PROFILE_MARKER)
     // The entry must still land in the same prompt — guards against a future
-    // change that adds profile injection but regresses the Start Session
+    // change that adds profile injection but regresses the Talk it through
     // entry-context path.
     expect(systemPrompt).toContain('Current Session Focus')
     expect(systemPrompt).toContain(ENTRY_TITLE)

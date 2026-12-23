@@ -7,12 +7,12 @@ export function Tag({ children }: TagProps) {
     <span
       style={{
         fontFamily: 'var(--font-ui)',
-        fontSize: 10,
+        fontSize: 'var(--text-meta)',
         padding: '2px 8px',
         background: 'var(--warm-cream)',
         border: '1px solid rgba(212, 201, 184, 0.7)',
         borderRadius: 20,
-        color: 'var(--bark)',
+        color: 'var(--bark-text)',
         fontWeight: 500,
         textTransform: 'uppercase',
         letterSpacing: '0.04em',

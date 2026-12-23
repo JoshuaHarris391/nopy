@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 
 interface BackButtonProps {
-  /** The page it returns to, e.g. "Index" or "September 2026". */
+  /** The page it returns to, e.g. "Insights" or "September 2026". */
   label: string
   onClick: () => void
 }
@@ -9,8 +9,8 @@ interface BackButtonProps {
 /**
  * The header's back arrow. Icon-only: a left arrow at the top-left of a page
  * needs no caption, and the destination lives in the tooltip and aria-label.
- * Negative left margin keeps the glyph on the 44px content column so titles
- * on drilled-in pages start one step to the right rather than on a new grid.
+ * It hangs in the gutter and leaves the title where it is. Its place, and its
+ * sizes for touch and for narrow gutters, are in index.css.
  */
 export function BackButton({ label, onClick }: BackButtonProps) {
   const name = `Back to ${label}`
@@ -22,7 +22,7 @@ export function BackButton({ label, onClick }: BackButtonProps) {
       title={name}
       className="nopy-focus nopy-back flex items-center justify-center flex-shrink-0"
       style={{
-        width: 32, height: 32, padding: 0, marginLeft: -8, marginRight: 8,
+        width: 32, height: 32, padding: 0,
         borderRadius: 'var(--radius-sm)', background: 'transparent', border: 'none',
         color: 'var(--sage)', cursor: 'pointer',
         transition: 'color var(--transition-fast), background var(--transition-fast)',

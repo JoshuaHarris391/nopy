@@ -8,7 +8,7 @@ import { hasFileSystem, pickJournalDirectory, grantFsScope, slugify } from '../.
 import { switchJournal as runJournalSwitch } from '../../../services/journalSwitch'
 
 const buttonStyle: React.CSSProperties = {
-  fontFamily: 'var(--font-ui)', fontSize: 12, padding: '6px 12px',
+  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', padding: '6px 12px',
   border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)',
   background: 'transparent', color: 'var(--ink)',
   transition: 'all var(--transition-gentle)',
@@ -17,19 +17,26 @@ const buttonStyle: React.CSSProperties = {
 export function DataPrivacySection() {
   const journalPath = useSettingsStore((s) => s.journalPath)
   const canPickDirectory = hasFileSystem()
-  const [status, setStatus] = useState<string | null>(null)
+  const [status, setStatus] = useState<{ text: string; failed: boolean } | null>(null)
   const [showCreate, setShowCreate] = useState(false)
 
-  const flashStatus = useCallback((msg: string) => {
-    setStatus(msg)
-    setTimeout(() => setStatus(null), 4000)
+  const flashStatus = useCallback((text: string, failed = false) => {
+    setStatus({ text, failed })
+    if (!failed) setTimeout(() => setStatus(null), 4000)
   }, [])
 
   const switchJournal = useCallback(async (path: string, label = 'Journal switched') => {
-    const { added, profileLoaded, contextNotes } = await runJournalSwitch(path)
+    let result
+    try {
+      result = await runJournalSwitch(path)
+    } catch (e) {
+      flashStatus(e instanceof Error ? e.message : 'Could not open the journal.', true)
+      return
+    }
+    const { added, profileLoaded, contextNotes } = result
 
     const bits = [`${added} entries`]
-    if (contextNotes > 0) bits.push(`${contextNotes} context notes`)
+    if (contextNotes > 0) bits.push(`${contextNotes} notes for the companion`)
     if (profileLoaded) bits.push('existing profile restored')
     flashStatus(`${label} — ${bits.join(', ')}`)
   }, [flashStatus])
@@ -61,9 +68,9 @@ export function DataPrivacySection() {
   }, [switchJournal, flashStatus])
 
   return (
-    <SettingsSection title="Data & Privacy">
+    <SettingsSection id="journal" title="Journal">
       <SettingsRow
-        label="Journal"
+        label="Folder"
         description={journalPath || (canPickDirectory ? 'Not set — entries stored in browser only' : 'Run the desktop app to save entries as local files')}
         descriptionFont="mono"
       >
@@ -79,7 +86,7 @@ export function DataPrivacySection() {
         <SettingsRow label="New journal" description="Create an empty journal folder and switch to it">
           <button
             onClick={() => setShowCreate(true)}
-            className="flex items-center gap-1.5 cursor-pointer flex-shrink-0"
+            className="flex items-center gap-1.5 cursor-pointer"
             style={buttonStyle}
           >
             <BookOpen size={13} strokeWidth={1.8} />
@@ -89,8 +96,8 @@ export function DataPrivacySection() {
       )}
 
       {status && (
-        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--gentle-green)', padding: '8px 0' }}>
-          {status}
+        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: status.failed ? 'var(--coral-text)' : 'var(--green-text)', padding: '8px 0', overflowWrap: 'break-word' }}>
+          {status.text}
         </div>
       )}
 

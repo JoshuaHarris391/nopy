@@ -30,7 +30,10 @@ import { useJournalNavStore } from '../../stores/journalNavStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { makeEntry } from '../fixtures/insight'
 
-describe('Entry view: show file location', () => {
+/** The computer nopy runs on, as the browser names it. */
+const onPlatform = (platform: string) => vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform)
+
+describe('Entry view: show the entry\'s file', () => {
   beforeEach(() => {
     idbStore.clear()
     vi.clearAllMocks()
@@ -39,18 +42,25 @@ describe('Entry view: show file location', () => {
   })
   afterEach(() => {
     cleanup()
+    vi.restoreAllMocks()
   })
 
-  it('reveals the entry\'s markdown file from the folder button in the header', () => {
+  it.each([
+    ['MacIntel', 'Show in Finder'],
+    ['Win32', 'Show in folder'],
+    ['Linux x86_64', 'Show in folder'],
+  ])('reveals the entry\'s markdown file from the entry\'s menu (%s: "%s")', (platform, label) => {
     /**
-     * Each entry is a markdown file in the journal folder. The folder button
-     * in the top-right of the entry view opens that file's location so the
-     * writer can find it outside the app.
-     * Input: an entry saved to disk as 2025-03-14-sunday-again.md; open it
-     * and click the folder button.
-     * Expected: the reveal helper is called with that entry and the journal
-     * path.
+     * Each entry is a markdown file in the journal folder. An item in the
+     * entry's menu opens that file's location so the writer can find it
+     * outside the app. Finder is the Mac's own name for its file browser, so
+     * other systems say "folder".
+     * Input: an entry saved to disk as 2025-03-14-sunday-again.md; open it,
+     * open its menu and click the item, on each system.
+     * Expected: the item has that system's words, and the reveal helper is
+     * called with that entry and the journal path.
      */
+    onPlatform(platform)
     const entry = makeEntry({ id: 'e1', sourceFilename: '2025-03-14-sunday-again.md' })
     useJournalStore.setState({ entries: [entry], loaded: true, lastError: null })
     render(
@@ -61,7 +71,8 @@ describe('Entry view: show file location', () => {
       </MemoryRouter>,
     )
 
-    const button = screen.getByRole('button', { name: 'Show file location' })
+    fireEvent.click(screen.getByRole('button', { name: 'Entry details' }))
+    const button = screen.getByRole('button', { name: label })
     expect(button).not.toBeDisabled()
     fireEvent.click(button)
     expect(revealSpy).toHaveBeenCalledTimes(1)
@@ -74,9 +85,10 @@ describe('Entry view: show file location', () => {
     /**
      * A freshly synced or colliding entry may not have a file yet; the
      * button waits rather than revealing nothing.
-     * Input: an entry with no sourceFilename.
-     * Expected: the folder button is disabled and clicking does nothing.
+     * Input: an entry with no sourceFilename, on a Mac.
+     * Expected: "Show in Finder" is disabled and clicking does nothing.
      */
+    onPlatform('MacIntel')
     useJournalStore.setState({ entries: [makeEntry({ id: 'e2', sourceFilename: undefined })], loaded: true, lastError: null })
     render(
       <MemoryRouter initialEntries={['/journal/e2']}>
@@ -85,7 +97,8 @@ describe('Entry view: show file location', () => {
         </Routes>
       </MemoryRouter>,
     )
-    const button = screen.getByRole('button', { name: 'Show file location' })
+    fireEvent.click(screen.getByRole('button', { name: 'Entry details' }))
+    const button = screen.getByRole('button', { name: 'Show in Finder' })
     expect(button).toBeDisabled()
     fireEvent.click(button)
     expect(revealSpy).not.toHaveBeenCalled()

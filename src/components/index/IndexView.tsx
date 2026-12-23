@@ -1,23 +1,20 @@
-import { useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { format } from 'date-fns'
-import { Search, BookOpen, Sparkles, ChevronDown } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { NavigationType, useLocation, useNavigationType } from 'react-router-dom'
+import { Search, ChevronDown } from 'lucide-react'
 import { MainHeader } from '../ui/MainHeader'
 import { EmptyState } from '../ui/EmptyState'
-import { MoodDot } from '../ui/MoodDot'
-import { CancellableActionButton } from '../ui/CancellableActionButton'
-import { InsightMarkers } from './InsightMarkers'
-import { EntryInsightPanel } from './EntryInsightPanel'
+import { PageBody } from '../ui/PageBody'
+import { EntryRow } from './EntryRow'
+import { groupByYear, matchesSearch } from './listEntries'
+import { wantsSearch } from './searchState'
+import { useOptionalColumns } from './useOptionalColumns'
 
 import { useJournalStore } from '../../stores/journalStore'
-import { useShallow } from 'zustand/react/shallow'
-import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
-import { useIndexingStore } from '../../stores/indexingStore'
+import { useSettingsStore } from '../../stores/settingsStore'
 import { useJournalNavStore } from '../../stores/journalNavStore'
 import { useJournalIndex } from '../../hooks/useJournalIndex'
 import { useRememberedState, useRememberedScroll } from '../../hooks/usePageMemory'
 import { monthLabel, monthOf } from '../../services/journalBooks'
-import { isLlmConfigured } from '../../services/llm'
 
 /** How long the row of the entry just closed stays tinted on return. */
 const HIGHLIGHT_MS = 1600
@@ -45,7 +42,7 @@ function FilterSelect({ label, value, onChange, children }: {
         className="cursor-pointer"
         style={{
           appearance: 'none', border: 'none', background: 'transparent', outline: 'none',
-          padding: '9px 32px 9px 14px', fontFamily: 'var(--font-ui)', fontSize: 13.5, color: 'var(--ink)',
+          padding: '9px 32px 9px 14px', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)',
         }}
         onFocus={(e) => (e.currentTarget.parentElement!.style.borderColor = 'var(--bark)')}
         onBlur={(e) => (e.currentTarget.parentElement!.style.borderColor = 'var(--stone)')}
@@ -57,25 +54,49 @@ function FilterSelect({ label, value, onChange, children }: {
   )
 }
 
+function HeaderCell({ width, children }: { width?: number | string; children: React.ReactNode }) {
+  return (
+    <th
+      scope="col"
+      className="text-left"
+      style={{
+        width, padding: '8px 12px', fontSize: 'var(--text-label)', fontWeight: 600, textTransform: 'uppercase',
+        letterSpacing: '0.06em', color: 'var(--sage-text)', borderBottom: '2px solid var(--stone)',
+      }}
+    >
+      {children}
+    </th>
+  )
+}
+
+/** "All entries": every entry in the journal, newest first, to search and narrow. */
 export function IndexView() {
-  const navigate = useNavigate()
   const entries = useJournalStore((s) => s.entries)
   const loaded = useJournalStore((s) => s.loaded)
   const loadEntries = useJournalStore((s) => s.loadEntries)
+  const privateMode = useSettingsStore((s) => s.privateMode)
   const index = useJournalIndex()
   // Filters, the open row and the scroll offset are remembered per history
-  // entry: opening an entry and coming Back finds the index as it was, while
+  // entry: opening an entry and coming Back finds the list as it was, while
   // a fresh visit from the rail starts clean.
   const [search, setSearch] = useRememberedState('search', '')
   // '' means every year / every month. Months are offered only for the chosen
   // year, and only the months that have entries.
   const [year, setYear] = useRememberedState('year', '')
   const [month, setMonth] = useRememberedState('month', '')
-  const llmConfig = useSettingsStore(useShallow(selectLlmConfig))
   const [expandedId, setExpandedId] = useRememberedState<string | null>('expandedId', null)
-  const indexing = useIndexingStore()
   const scrollRef = useRef<HTMLDivElement>(null)
   const { onScroll } = useRememberedScroll(scrollRef, loaded)
+
+  // The journal's Search button opens this page to type in. Coming Back to it
+  // is a return to the list, so the cursor is left alone.
+  const searchRef = useRef<HTMLInputElement>(null)
+  const { state } = useLocation()
+  const arrivedBy = useNavigationType()
+  const [startInSearch] = useState(() => wantsSearch(state) && arrivedBy !== NavigationType.Pop)
+  useEffect(() => {
+    if (startInSearch) searchRef.current?.focus({ preventScroll: true })
+  }, [startInSearch])
 
   // Coming Back from an entry: tint its row so the eye lands on it. Decided
   // once at mount and consumed, so a later visit does not repeat it.
@@ -89,22 +110,12 @@ export function IndexView() {
     return () => clearTimeout(t)
   }, [highlightId, loaded])
 
-  // Hide the Update button until the active provider is configured,
-  // otherwise the dispatcher would throw.
-  const ready = isLlmConfigured(llmConfig)
-
-  const handleUpdateIndex = () => {
-    if (!ready) return
-    indexing.run((onProgress, signal) => useJournalStore.getState().processEntries(llmConfig, 'unindexed', onProgress, signal))
-  }
-
   useEffect(() => {
     if (!loaded) loadEntries()
   }, [loaded, loadEntries])
 
   const selectedBook = year ? index.bookByYear.get(Number(year)) : undefined
   const filtered = useMemo(() => {
-    const q = search.toLowerCase()
     const y = year ? Number(year) : null
     const m = month ? Number(month) : null
     return index.sorted.filter((e) => {
@@ -113,45 +124,33 @@ export function IndexView() {
         if (ref.year !== y) return false
         if (m !== null && ref.month !== m) return false
       }
-      if (!q) return true
-      return (
-        e.title.toLowerCase().includes(q) ||
-        e.content.toLowerCase().includes(q) ||
-        e.tags.some((t) => t.toLowerCase().includes(q)) ||
-        (e.summary?.toLowerCase().includes(q) ?? false)
-      )
+      return matchesSearch(e, search, privateMode)
     })
-  }, [index, search, year, month])
+  }, [index, search, year, month, privateMode])
   const narrowed = !!search || !!year
-  // With one year chosen the year is implied; otherwise every row states it.
-  const dateFormat = year ? 'd MMM' : 'd MMM yyyy'
+
+  // Rows give the day and month. The year is in the Year box when one is
+  // chosen; otherwise a journal of several years says which one it is in, even
+  // when a search finds entries from only one of them.
+  const groups = useMemo(() => groupByYear(filtered), [filtered])
+  const showYears = !year && index.books.length > 1
+
+  const tableRef = useRef<HTMLDivElement>(null)
+  const room = useOptionalColumns(tableRef)
+  const columns = { tags: room.tags && !privateMode, summary: room.summary && !privateMode }
+  const columnCount = 3 + Number(columns.tags) + Number(columns.summary) + Number(!privateMode)
 
   return (
     <>
-      <MainHeader title="Index">
-        <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11.5, color: 'var(--sage)' }}>
+      <MainHeader width="wide" title="All entries">
+        <span role="status" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
           {narrowed ? `${filtered.length} of ${entries.length}` : entries.length} {entries.length === 1 ? 'entry' : 'entries'}
         </span>
-        {ready && (
-          <CancellableActionButton
-            state={indexing.state}
-            result={indexing.result}
-            error={indexing.error}
-            idleLabel="Update Index"
-            icon={<Sparkles size={13} strokeWidth={1.8} />}
-            onRun={handleUpdateIndex}
-            onAbort={indexing.abort}
-          />
-        )}
       </MainHeader>
-      <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto" style={{ padding: '36px 44px' }}>
-        <div>
+      <PageBody width="wide" scrollRef={scrollRef} onScroll={onScroll}>
+        <div ref={tableRef}>
           {loaded && entries.length === 0 ? (
-            <EmptyState
-              icon={<BookOpen size={48} strokeWidth={1.2} />}
-              title="No entries yet"
-              description="Your journal index will appear here as you write entries."
-            />
+            <EmptyState title="No entries yet" description="Every entry you write will be listed here." />
           ) : (
             <>
               {/* Search + period filters */}
@@ -164,13 +163,15 @@ export function IndexView() {
                 >
                   <Search size={15} strokeWidth={2} style={{ color: 'var(--sage)', flexShrink: 0 }} />
                   <input
+                    ref={searchRef}
                     type="text"
+                    aria-label="Search entries"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search entries by title, theme, or keyword..."
+                    placeholder={privateMode ? 'Search entries by title or words...' : 'Search entries by title, tag or words...'}
                     style={{
                       flex: 1, border: 'none', background: 'transparent',
-                      fontFamily: 'var(--font-ui)', fontSize: 13.5, color: 'var(--ink)', outline: 'none',
+                      fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)', outline: 'none',
                     }}
                   />
                 </div>
@@ -190,92 +191,52 @@ export function IndexView() {
                 )}
               </div>
 
-              {/* Table */}
-              <table className="w-full table-auto" style={{ borderCollapse: 'separate', borderSpacing: 0, fontFamily: 'var(--font-ui)', fontSize: 15.5 }}>
+              <table className="w-full" style={{ tableLayout: 'fixed', borderCollapse: 'separate', borderSpacing: 0, fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', lineHeight: 1.5 }}>
                 <thead>
                   <tr>
-                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 12.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Date</th>
-                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 12.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Title</th>
-                    <th className="text-left px-3 py-2 font-semibold" style={{ fontSize: 12.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Mood</th>
-                    <th className="hidden sm:table-cell text-left px-3 py-2 font-semibold" style={{ fontSize: 12.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Markers</th>
-                    <th className="hidden sm:table-cell text-left px-3 py-2 font-semibold" style={{ fontSize: 12.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Tags</th>
-                    <th className="hidden lg:table-cell text-left px-3 py-2 font-semibold w-full" style={{ fontSize: 12.5, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sage)', borderBottom: '2px solid var(--stone)' }}>Summary</th>
-                    <th style={{ borderBottom: '2px solid var(--stone)', width: 40 }} />
+                    <HeaderCell width={76}>Date</HeaderCell>
+                    <HeaderCell>Title</HeaderCell>
+                    <HeaderCell width={76}>Mood</HeaderCell>
+                    {columns.tags && <HeaderCell width={204}>Tags</HeaderCell>}
+                    {columns.summary && <HeaderCell width="29%">Summary</HeaderCell>}
+                    {!privateMode && <HeaderCell width={40}><span className="sr-only">Details</span></HeaderCell>}
                   </tr>
                 </thead>
-                {filtered.map((entry) => {
-                  const isExpanded = expandedId === entry.id
-                  return (
-                    <tbody key={entry.id}>
-                      <tr
-                        data-entry-id={entry.id}
-                        onClick={() => navigate(`/journal/${entry.id}`)}
-                        className={`cursor-pointer transition-colors hover:bg-[var(--warm-cream)]${highlightId === entry.id ? ' entry-card--returned' : ''}`}
-                      >
-                        <td className="px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)', color: 'var(--sage)', fontWeight: 500 }}>
-                          {format(new Date(entry.createdAt), dateFormat)}
-                        </td>
-                        <td className="px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)', fontWeight: 500, color: 'var(--ink)', minWidth: 300 }}>
-                          {entry.title || 'Untitled'}
-                        </td>
-                        <td className="px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)' }}>
-                          {entry.mood && (
-                            <span className="flex items-center gap-1">
-                              <MoodDot mood={entry.mood} />
-                              <span>{entry.mood.value}</span>
-                            </span>
-                          )}
-                        </td>
-                        <td className="hidden sm:table-cell px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)' }}>
-                          <InsightMarkers entry={entry} />
-                        </td>
-                        <td className="hidden sm:table-cell px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)' }}>
-                          <div className="flex flex-wrap gap-1">
-                            {entry.tags.map((tag) => (
-                              <span
-                                key={tag}
-                                style={{
-                                  fontSize: 11.5, padding: '1px 6px', background: 'var(--warm-cream)',
-                                  border: '1px solid rgba(212, 201, 184, 0.5)', borderRadius: 10,
-                                  color: 'var(--bark)', whiteSpace: 'nowrap',
-                                }}
-                              >
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                        <td className="hidden lg:table-cell px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)', color: 'var(--manuscript)', opacity: 0.7, fontSize: 14.5, lineHeight: 1.5 }}>
-                          {entry.summary || '\u2014'}
-                        </td>
-                        <td className="px-3 py-2.5 align-top" style={{ borderBottom: isExpanded ? 'none' : '1px solid rgba(212, 201, 184, 0.35)' }}>
-                          <button
-                            aria-label={isExpanded ? 'Collapse index details' : 'Expand index details'}
-                            aria-expanded={isExpanded}
-                            onClick={(e) => { e.stopPropagation(); setExpandedId(isExpanded ? null : entry.id) }}
-                            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--sage)', display: 'flex', alignItems: 'center' }}
-                          >
-                            <ChevronDown
-                              size={20}
-                              style={{ transition: 'transform 200ms ease-out', transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
-                            />
-                          </button>
-                        </td>
+                {groups.map((group) => (
+                  <tbody key={group.year}>
+                    {showYears && (
+                      <tr>
+                        <th
+                          scope="rowgroup"
+                          colSpan={columnCount}
+                          className="text-left"
+                          style={{
+                            padding: '16px 12px 6px', fontFamily: 'var(--font-title)', fontSize: 'var(--text-body)', fontWeight: 600,
+                            lineHeight: 1.2, color: 'var(--ink)', borderBottom: '1px solid var(--stone)',
+                          }}
+                        >
+                          {group.year}
+                        </th>
                       </tr>
-                      {isExpanded && (
-                        <tr>
-                          <td colSpan={7} style={{ padding: 0, borderBottom: '1px solid rgba(212, 201, 184, 0.35)' }}>
-                            <EntryInsightPanel entry={entry} />
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  )
-                })}
+                    )}
+                    {group.entries.map((entry) => (
+                      <EntryRow
+                        key={entry.id}
+                        entry={entry}
+                        columns={columns}
+                        columnCount={columnCount}
+                        privateMode={privateMode}
+                        expanded={expandedId === entry.id}
+                        onToggle={() => setExpandedId((id) => (id === entry.id ? null : entry.id))}
+                        highlighted={highlightId === entry.id}
+                      />
+                    ))}
+                  </tbody>
+                ))}
               </table>
 
               {filtered.length === 0 && narrowed && (
-                <div className="py-8 text-center" style={{ fontFamily: 'var(--font-ui)', fontSize: 14, color: 'var(--sage)' }}>
+                <div className="py-8 text-center" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--sage-text)' }}>
                   {search ? `No entries match "${search}"` : 'No entries'}
                   {year && ` in ${month ? `${monthLabel(Number(month))} ` : ''}${year}`}
                 </div>
@@ -283,7 +244,7 @@ export function IndexView() {
             </>
           )}
         </div>
-      </div>
+      </PageBody>
     </>
   )
 }

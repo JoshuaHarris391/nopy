@@ -13,8 +13,8 @@ export interface Notification {
 interface NotificationState {
   items: Notification[]
   /**
-   * Push a new notification onto the bottom-right stack rendered by
-   * `AppShell`. Returns the new id so callers can dismiss programmatically
+   * Push a new notification onto the stack `NoticeStack` renders
+   * under the page header. Returns the new id so callers can dismiss programmatically
    * if they want; otherwise the notification auto-dismisses after `ttlMs`.
    * Default TTL is `error` 8000 (long enough to read the catalog copy),
    * `success` 3000, `info` 4000.

@@ -1,52 +1,42 @@
-import { useEffect, useRef, useCallback } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useRef } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
-import { useChatStore } from '../../stores/chatStore'
+import { NEW_CONVERSATION, useChatStore } from '../../stores/chatStore'
+import { useNotificationStore } from '../../stores/notificationStore'
 import { useProfileStore } from '../../stores/profileStore'
 import { useContextStore } from '../../stores/contextStore'
 import { useModelCatalogStore } from '../../stores/modelCatalogStore'
 import { isLlmConfigured } from '../../services/llm'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { conversationPath } from '../../services/conversationLinks'
+import { useLocalModels } from '../../hooks/useLocalModels'
 import { MainHeader } from '../ui/MainHeader'
-import { formatUsage, usageBreakdown } from '../../utils/formatUsage'
-import { ChatInput } from './ChatInput'
-import { ChatSessionPanel } from './ChatSessionPanel'
-import { ChatMessageList } from './ChatMessageList'
+import { CompanionPage } from './CompanionPage'
+import { ConversationPage } from './ConversationPage'
+import { useArrival } from './useArrival'
 import { useChatScroll } from './useChatScroll'
 import { useChatSend } from './useChatSend'
+import { useOpenConversation } from './useOpenConversation'
 
+/**
+ * `/chat` is the companion's page and `/chat/:id` is one conversation. Both are
+ * this component, so sending and arriving carry on while the address changes.
+ */
 export function ChatView() {
+  const { conversationId } = useParams<{ conversationId?: string }>()
+  const navigate = useNavigate()
   const llmConfig = useSettingsStore(useShallow(selectLlmConfig))
   const ready = isLlmConfigured(llmConfig)
-  const maxOutputTokens = useSettingsStore((s) => s.maxOutputTokens)
-  const contextBudget = useSettingsStore((s) => s.contextBudget)
-  const therapyType = useSettingsStore((s) => s.therapyType)
-  const sessionPanelCollapsed = useSettingsStore((s) => s.sessionPanelCollapsed)
-  const toggleSessionPanel = useSettingsStore((s) => s.toggleSessionPanel)
-  const setSessionPanelCollapsed = useSettingsStore((s) => s.setSessionPanelCollapsed)
-  const showTokenUsage = useSettingsStore((s) => s.showTokenUsage)
-  const sessions = useChatStore((s) => s.sessions)
-  const activeSession = useChatStore((s) => s.activeSession)
-  const activeSessionId = useChatStore((s) => s.activeSessionId)
-  const loaded = useChatStore((s) => s.loaded)
-  const loadSessionList = useChatStore((s) => s.loadSessionList)
-  const createSession = useChatStore((s) => s.createSession)
-  const loadSession = useChatStore((s) => s.loadSession)
-  const updateSessionTitle = useChatStore((s) => s.updateSessionTitle)
-  const deleteSession = useChatStore((s) => s.deleteSession)
+  // Ask LM Studio how much its model can take only when it is the one in use.
+  const { models: localModels } = useLocalModels(llmConfig.provider === 'local' ? llmConfig.localBaseUrl : '')
+  // Everything below goes by this one, never by what the store has open.
+  const shown = useOpenConversation(conversationId)
+  const setVisibleSession = useChatStore((s) => s.setVisibleSession)
+  const startConversation = useChatStore((s) => s.startConversation)
   const profileLoaded = useProfileStore((s) => s.loaded)
   const loadProfile = useProfileStore((s) => s.loadProfile)
   const contextLoaded = useContextStore((s) => s.loaded)
   const loadContext = useContextStore((s) => s.loadContext)
-
-  const location = useLocation()
-  const navigate = useNavigate()
-  const entryContextHandled = useRef(false)
-
-  useEffect(() => {
-    if (!loaded) loadSessionList()
-  }, [loaded, loadSessionList])
 
   // Load the psychological profile from IDB on mount so the first send has
   // it available. Without this, a user opening the app and going straight
@@ -66,102 +56,89 @@ export function ChatView() {
   // to the model's real window.
   useEffect(() => { useModelCatalogStore.getState().ensure() }, [])
 
-  // Auto-collapse session panel below 1024px. One-way: never auto-expands.
-  const isNarrow = useMediaQuery('(max-width: 1023px)')
-  useEffect(() => {
-    if (isNarrow) setSessionPanelCollapsed(true)
-  }, [isNarrow, setSessionPanelCollapsed])
+  const scroll = useChatScroll(shown)
 
-  const { scrollContainerRef, messagesEndRef, handleScroll, snapToBottom } = useChatScroll(activeSession?.messages)
-
-  const { handleSend, generatingTitleId } = useChatSend({
+  const { handleSend, retry } = useChatSend({
     llmConfig,
     ready,
-    maxOutputTokens,
-    contextBudget,
-    therapyType,
-    snapToBottom,
+    localModels,
   })
 
-  const handleNewSession = useCallback(async () => {
-    await createSession()
-  }, [createSession])
-
-  const handleSelectSession = useCallback(async (id: string) => {
-    await loadSession(id)
-  }, [loadSession])
-
-  // Handle "Explore with nopy" entry context from router state
+  // Opening a conversation takes a moment, in which the writer can go somewhere
+  // else. They are not brought back from there.
+  const onCompanionPageRef = useRef(false)
   useEffect(() => {
-    const state = location.state as { entryTitle?: string; entryContent?: string; entryDate?: string } | null
-    if (!state?.entryContent || !ready || !loaded || entryContextHandled.current) return
-    entryContextHandled.current = true
-    navigate('/chat', { replace: true, state: null })
+    onCompanionPageRef.current = !conversationId
+    return () => { onCompanionPageRef.current = false }
+  }, [conversationId])
 
-    const entryTitle = state.entryTitle || 'Untitled'
-    const visibleMessage = `Let's talk about "${entryTitle}"`
-    const entryContext = { title: entryTitle, content: state.entryContent, date: state.entryDate }
+  const { arriving, entryWaits, backToEntry } = useArrival({ conversationId, onCompanionPageRef, ready, onSend: handleSend })
 
-    ;(async () => {
-      await createSession(entryContext)
-      // Let session state settle, then send
-      setTimeout(() => handleSend(visibleMessage), 100)
-    })()
-  }, [location.state, ready, loaded, navigate, createSession, handleSend])
+  // A failed reply is only announced when its conversation is not here to say so.
+  const shownId = shown?.id ?? null
+  useEffect(() => {
+    setVisibleSession(shownId)
+    return () => setVisibleSession(null)
+  }, [shownId, setVisibleSession])
 
-  const isStreaming = activeSession?.messages.some((m) => m.streaming) ?? false
+  const cameFromRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (conversationId) cameFromRef.current = conversationId
+  }, [conversationId])
+
+  // Enter can be pressed again before the conversation is there.
+  const starting = useRef(false)
+  const handleStart = useCallback(async (text: string) => {
+    if (starting.current) return
+    starting.current = true
+    try {
+      const id = await startConversation()
+      // Nothing is sent in private mode, so the words have to stay where they are.
+      if (useSettingsStore.getState().privateMode) return
+      const { drafts, setDraft } = useChatStore.getState()
+      if (drafts[NEW_CONVERSATION]?.trim() === text) setDraft(NEW_CONVERSATION, '')
+      // Someone who has gone elsewhere meanwhile still asked for this, and is not brought back.
+      if (onCompanionPageRef.current) {
+        // From here on, so that a reply that fails at once is not announced beside its own conversation.
+        setVisibleSession(id)
+        navigate(conversationPath(id))
+      }
+      void handleSend(id, text)
+    } catch (e) {
+      console.error('[ChatView] Could not start a conversation:', e)
+      useNotificationStore.getState().push({
+        kind: 'error', title: 'The conversation could not be started', message: 'Your words are still in the box, and nothing was sent.',
+      })
+    } finally {
+      starting.current = false
+    }
+  }, [startConversation, handleSend, setVisibleSession, navigate])
+
+  if (!conversationId) {
+    if (arriving) return <MainHeader width="reading" title="Conversations" />
+    return (
+      <CompanionPage
+        ready={ready}
+        onOpen={(id) => navigate(conversationPath(id))}
+        onStart={(text) => void handleStart(text)}
+        llmConfig={llmConfig}
+        localModels={localModels}
+        onBackToEntry={entryWaits ? backToEntry : undefined}
+        cameFromRef={cameFromRef}
+      />
+    )
+  }
 
   return (
-    <div className="flex flex-1 overflow-hidden relative">
-      <ChatSessionPanel
-        collapsed={sessionPanelCollapsed}
-        onToggle={toggleSessionPanel}
-        sessions={sessions}
-        activeSessionId={activeSessionId}
-        onSelect={handleSelectSession}
-        onCreate={handleNewSession}
-        onRename={(id, title) => updateSessionTitle(id, title)}
-        onDelete={(id) => deleteSession(id)}
-        generatingTitleId={generatingTitleId}
-      />
-
-      {/* Chat area with its own header */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <MainHeader title="Chat">
-          {activeSession && (
-            <span style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)' }}>
-              {activeSession.messages.length} messages
-            </span>
-          )}
-          {showTokenUsage && activeSession?.usage && (
-            <span
-              title={`Estimated tokens billed for this conversation, cache-adjusted (reads ~0.1×, writes ~1.25×). Raw: ${usageBreakdown(activeSession.usage)}`}
-              style={{ fontFamily: 'var(--font-ui)', fontSize: 13, color: 'var(--sage)' }}
-            >
-              {formatUsage(activeSession.usage)}
-            </span>
-          )}
-        </MainHeader>
-
-        <ChatMessageList
-          session={activeSession}
-          ready={ready}
-          provider={llmConfig.provider}
-          onNewSession={handleNewSession}
-          scrollContainerRef={scrollContainerRef}
-          onScroll={handleScroll}
-          messagesEndRef={messagesEndRef}
-        />
-
-        {/* Input pinned below scroll area */}
-        {activeSession && (
-          <div style={{ padding: '0 44px' }}>
-            <div style={{ maxWidth: 'var(--content-max)', margin: '0 auto' }}>
-              <ChatInput onSend={handleSend} disabled={!ready || isStreaming} />
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+    <ConversationPage
+      key={conversationId}
+      session={shown}
+      ready={ready}
+      llmConfig={llmConfig}
+      localModels={localModels}
+      scroll={scroll}
+      onSend={(text) => { if (shown) void handleSend(shown.id, text) }}
+      onRetry={() => { if (shown) void retry(shown.id) }}
+    />
   )
 }
