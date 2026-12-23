@@ -136,7 +136,7 @@ View components are page-level components rendered by the router. Each lives in 
 
 ### Sidebar
 
-`navItems.ts` holds the groups Write, Talk and Look back for the sidebar and the bottom bar, and `isCurrent()` decides which item a page belongs to: `/context` counts as Companion. Private mode leaves Write. Folding or unfolding the sidebar moves focus to the button that undoes it. All entries and What nopy reads are reached from the journal and the companion's page.
+`navItems.ts` holds the groups Write, Talk and Look back for the sidebar and the bottom bar, and `isCurrent()` decides which item a page belongs to: `/context` counts as Companion. Private mode leaves Write. Folding or unfolding the sidebar moves focus to the button that undoes it. All entries is reached from the journal. What nopy reads is reached from the line under the message box, on the companion's page and in a conversation, and from the header of the companion's page while there is no provider and so no box.
 
 **In a conversation the sidebar is away.** `AppShell` leaves out the bottom bar and passes `away` to `Sidebar`, which then renders only its notices. Its box leaves the row but keeps its width, so nothing slides when it comes back, and what the writer chose about folding is not touched. After leaving, focus goes to the page if the pressed button took it along.
 
@@ -160,7 +160,7 @@ Cards and untitled rows show the start of an entry through `plainText(markdown, 
 
 ### The companion
 
-`/chat` is the companion's page and `/chat/:conversationId` is one conversation. They are one route with an optional part, so `ChatView` stays mounted between them and sending carries on while the address changes.
+`/chat` is the companion's page, called Conversations on screen, and `/chat/:conversationId` is one conversation. They are one route with an optional part, so `ChatView` stays mounted between them and sending carries on while the address changes.
 
 **The address decides what is on the page.** The store holds one open conversation and changes separately from the address. `useOpenConversation(id)` loads the one in the address and returns null until the two agree, so one conversation's words never show at another's address. Everything on the page, "Try again" included, goes by the conversation it returns. An address with no conversation behind it is replaced by `/chat`, as a root page without an arrow.
 
@@ -168,7 +168,9 @@ Cards and untitled rows show the start of an entry through `plainText(markdown, 
 
 **The way back** (`WayBack`) stands in words in the conversation's bar: where the writer came from, or the companion's page when there was nothing before, which then takes the conversation's place in history.
 
-`CompanionPage` lists every conversation under Today, Yesterday and then its month, each with what the writer last said. The order, the groups and the times go by when the writer last wrote (`lastWrittenAt()` in `services/lastSaid.ts`), not by `updatedAt`, which also changes when a reply ends. Everything in a row comes from the saved list, so no conversation is read to show it. What the writer said is plain text rendered by React, never HTML. A conversation in which only nopy has written shows what it is about, with the words of its own page (`aboutEntry()`). Conversations nobody has written in are not listed. After the way back, focus is on the conversation the writer was in.
+`CompanionPage` begins with `ChatInput` and `ReadingLine`, the same ones as in a conversation. Sending there goes to `ChatView`, which gets a conversation from `startConversation()`, opens it and sends, once however often Enter is pressed. The words stay in the box if no conversation could be made. `ReadingLine` gets `session={null}`, because there is none yet: no entry, nothing left out, and nothing in its panel about a conversation. Arriving puts the cursor in the box without scrolling.
+
+Under it is every conversation, under Today, Yesterday and then its month, each with what the writer last said. The order, the groups and the times go by when the writer last wrote (`lastWrittenAt()` in `services/lastSaid.ts`), not by `updatedAt`, which also changes when a reply ends. Everything in a row comes from the saved list, so no conversation is read to show it. What the writer said is plain text rendered by React, never HTML. A conversation in which only nopy has written shows what it is about, with the words of its own page (`aboutEntry()`). Conversations nobody has written in are not listed. After the way back, focus is on the conversation the writer was in instead of the box.
 
 `ConversationMenu` is the "…" button with Rename and Delete, and asks before deleting. The page does the renaming with `RenameField` in the place of the name. `useShownRow` decides which one row shows its button and stands on paper: the one whose panel is open, else the one pointed at, else the one with keyboard focus. Do not use `:hover` for this, or two could show at once. Where nothing can hover, all of them show. The time of a message works the same way, and there a tap counts until the next one.
 

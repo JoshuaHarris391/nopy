@@ -3,7 +3,8 @@ import { ArrowUp } from 'lucide-react'
 
 interface ChatInputProps {
   inputRef: RefObject<HTMLTextAreaElement | null>
-  conversationId: string
+  /** Opening this conversation puts the cursor in the box. Without one, that is up to the page. */
+  conversationId?: string
   value: string
   onChange: (value: string) => void
   /** Called with the words to send. The caller clears `value`. */
@@ -11,6 +12,7 @@ interface ChatInputProps {
   disabled?: boolean
 }
 
+/** The box a message is written in: at the foot of a conversation, and first on the page of them. */
 export function ChatInput({ inputRef: textareaRef, conversationId, value, onChange, onSend, disabled }: ChatInputProps) {
   const handleSend = () => {
     const trimmed = value.trim()
@@ -40,9 +42,9 @@ export function ChatInput({ inputRef: textareaRef, conversationId, value, onChan
 
   // Opening a conversation puts the cursor here. So does the end of a reply,
   // unless the writer has gone to something else on the page meanwhile.
-  const focusedFor = useRef<string | null>(null)
+  const focusedFor = useRef<string | undefined>(undefined)
   useEffect(() => {
-    if (disabled) return
+    if (disabled || !conversationId) return
     const free = [document.body, textareaRef.current].includes(document.activeElement as HTMLElement)
     if (free || focusedFor.current !== conversationId) textareaRef.current?.focus()
     focusedFor.current = conversationId

@@ -12,7 +12,7 @@ export function WayBack() {
   const navigate = useNavigate()
   const canGoBack = useNavigationStore(selectCanGoBack)
   const previous = useNavigationStore(selectPrevious)
-  const label = canGoBack && previous ? labelForPath(previous.pathname) : 'Companion'
+  const label = canGoBack && previous ? labelForPath(previous.pathname) : 'Conversations'
 
   return (
     <button

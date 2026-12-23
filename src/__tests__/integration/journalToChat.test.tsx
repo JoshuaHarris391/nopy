@@ -258,8 +258,8 @@ describe('Journal entry → first chat message', () => {
      * profile in this session. The full profile is the more important branch
      * (lines 32-34 of contextAssembler) so we test that variant.
      *
-     * Input: profile.fullProfile set to PROFILE_MARKER, user clicks "New
-     * conversation" then types and sends a message in a chat with no journal
+     * Input: profile.fullProfile set to PROFILE_MARKER, user types and sends
+     * a message in the box on the page of conversations, so with no journal
      * entry context.
      * Expected output: streamChatResponse is called once and its system
      * prompt argument contains both the "## Psychological Profile" header
@@ -272,13 +272,7 @@ describe('Journal entry → first chat message', () => {
 
     renderChatOnly()
 
-    // Empty state — click the "New conversation" button to create a fresh
-    // session. The textarea only renders once activeSession exists.
-    const [newBtn] = await screen.findAllByRole('button', { name: 'New conversation' })
-    await act(async () => {
-      fireEvent.click(newBtn)
-    })
-
+    // The first message starts a conversation, from the box on the page itself.
     const textarea = await screen.findByPlaceholderText(/share what's on your mind/i)
 
     const FIRST_MESSAGE = 'I want to talk about how my week has been.'
@@ -329,8 +323,8 @@ describe('Journal entry → first chat message', () => {
      * before reading it.
      *
      * Input: a profile written to idbStore['nopy-profile'] before render;
-     * profileStore.profile is null; user clicks "New conversation", types,
-     * and sends.
+     * profileStore.profile is null; user types in
+     * the box on the page of conversations and sends.
      * Expected output: streamChatResponse system prompt contains
      * PROFILE_MARKER (the profile was loaded from IDB and injected).
      */
@@ -347,11 +341,6 @@ describe('Journal entry → first chat message', () => {
     idbStore.set('nopy-profile', makeProfile({ fullProfile: PROFILE_MARKER }))
 
     renderChatOnly()
-
-    const [newBtn] = await screen.findAllByRole('button', { name: 'New conversation' })
-    await act(async () => {
-      fireEvent.click(newBtn)
-    })
 
     const textarea = await screen.findByPlaceholderText(/share what's on your mind/i)
 

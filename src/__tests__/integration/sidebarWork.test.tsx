@@ -74,20 +74,24 @@ describe('The pages in the sidebar', () => {
 
   it('leads to What nopy reads when no conversation is open, with a provider and without', async () => {
     /**
-     * The line under the message box leads to What nopy reads. The companion's
-     * page has no message box, so the page itself has to offer the way.
+     * The line under the message box leads to What nopy reads. Without a
+     * provider there is no box and no line, so the page itself has to offer
+     * the way. Two ways at once would be one too many.
      *
      * Input: the companion's page without conversations; first with no
-     * provider set up, then with one. Follow the link.
-     * Expected: the link is there both times and opens the page.
+     * provider set up, then with one. Open the line and follow the link in it.
+     * Expected: the link is on the page the first time only, and the line
+     * opens the same page the second time.
      */
     useSettingsStore.setState({ apiKey: '' })
     openAt('/chat')
     expect(await screen.findByRole('link', { name: 'What nopy reads' })).toBeInTheDocument()
 
     act(() => useSettingsStore.setState({ apiKey: 'test' }))
-    expect(await screen.findByText('Start a conversation')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('link', { name: 'What nopy reads' }))
+    const line = within(await screen.findByRole('group', { name: 'What the companion reads' }))
+    fireEvent.click(await line.findByRole('button'))
+    expect(screen.queryByRole('link', { name: 'What nopy reads' })).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: 'Change what nopy reads' }))
     await pageTitle('What nopy reads')
   })
 })

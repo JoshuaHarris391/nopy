@@ -115,7 +115,6 @@ function renderApp(path = '/entries') {
   )
 }
 const press = async (name: string | RegExp) => {
-  // An empty page has two "New conversation" buttons, which do the same.
   await act(async () => { fireEvent.click(screen.getAllByRole('button', { name })[0]) })
 }
 const say = async (text: string) => {
@@ -448,27 +447,32 @@ describe('Keeping conversations when the journal changes', () => {
   })
 })
 
-describe('The "New conversation" button', () => {
-  it('makes one empty conversation however often it is pressed', async () => {
+describe('The box that starts a conversation', () => {
+  it('uses an empty conversation again, and never one about an entry', async () => {
     /**
-     * Each press used to save another empty conversation to the journal. An
-     * empty one that is already there is as good as a new one. A conversation
-     * about an entry is not, even before its first message.
+     * Each new conversation used to be saved before anything was said in it,
+     * so a journal can hold an empty one. Starting another beside it would
+     * only add to them. An empty conversation about an entry is a different
+     * thing: words about something else do not belong in it.
      *
-     * Input: an empty conversation about an entry, then the button three times.
-     * Expected: one more conversation, and it is the one showing.
+     * Input: an empty conversation about an entry and an empty one about
+     * nothing; write in the box and press Enter; go back and do it again.
+     * Expected: the first words are in the empty one about nothing. The second
+     * time there is none left, so there is one conversation more.
      */
     await openJournal(makeEntry('mon', 'Monday', 'x', 'monday.md'))
     const { id: aboutMonday } = await chat().openConversationForEntry(entry('mon'))
+    const empty = await chat().startConversation()
     renderApp('/chat')
-    for (let i = 0; i < 3; i++) {
-      await press('Companion')
-      await press('New conversation')
-      await screen.findByRole('heading', { name: 'New conversation' })
-    }
-
-    await waitFor(() => expect(chat().activeSessionId).not.toBe(aboutMonday))
+    await say('Something else.')
+    await screen.findByText('Something else.')
+    expect(chat().activeSessionId).toBe(empty)
     expect(chat().sessions).toHaveLength(2)
-    expect(chat().activeSession!.entryId).toBeNull()
+
+    await press('Companion')
+    await say('And another thing.')
+    await screen.findByText('And another thing.')
+    expect(chat().sessions).toHaveLength(3)
+    expect((await chat().getSession(aboutMonday))!.messages).toEqual([])
   })
 })

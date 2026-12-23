@@ -333,7 +333,7 @@ These are *things the user touches*. A held object has no sharp points. The gent
 - What the writer has sent
 - The paper behind a conversation in the list, while it is pointed at
 
-Most of a conversation is words with nothing around them, so whatever holds the writer's own has to be known at a glance. Cut like a card, these looked like one more panel. With round corners they are plainly something said, and the writer finds their own words in a long conversation without reading. The radius is for this and nothing else: not for cards, panels, dialogs or buttons. The button in the message box is a circle.
+Most of a conversation is words with nothing around them, so whatever holds the writer's own has to be known at a glance. Cut like a card, these looked like one more panel. With round corners they are plainly something said, and the writer finds their own words in a long conversation without reading. The radius is for this and nothing else: not for cards, panels, dialogs or buttons. The button in the message box is a circle. On the page of conversations the box has round ends (31px, half its height), so that it is a bubble while it holds one line: there it is the one thing on the page that asks to be written in.
 
 **Exception:** Avatars, mood dots, and other circular markers remain fully circular. Pills — tags, markers, switches — have round ends.
 
@@ -385,6 +385,8 @@ If the texture becomes noticeable, it has failed. It should only be missed when 
 Two widths, and no page invents a third. The reading width is load-bearing — it enforces a comfortable line length on every surface that holds prose (see 5.4). The wide one is for things that are scanned rather than read.
 
 Header and content share one centered column, so **the page's title and the content under it start on the same line down the left edge**. Moving between pages of the same width, that edge does not move. `MainHeader` and `PageBody` do this when given the same `width`; a page should not set its own margins. The back arrow hangs in the gutter, so a page that has one starts no further right than a page that has not.
+
+**Conversations**, the companion's page, begins with the box to write in, and has every conversation under it, the one last written in first. What holds words there, the box and the paper behind a row that is pointed at, reaches 24px past the column on both sides. So the words themselves start in line with the page's title, and the times end where the column ends.
 
 **A conversation is the exception.** It has the whole window: no sidebar, no header, no lines. There is a way back in words, a menu, and one column 720px wide. The title scrolls away with the words, like one in a notebook. The title and the companion's words are set in by 24px, in line with the writer's words inside their paper, and the message box is the same paper with a line round it. Words fade into the page at the top and bottom instead of being cut. A message's time shows only when it is pointed at. Before adding anything here, ask whether it takes something away from around the words.
 
@@ -505,7 +507,8 @@ Each thing in the app has one name, wherever it appears. Names are plain words f
 | All entries | Index, when it means the list |
 | Update insights (Insights page); Rebuild all insights (Settings) | Index, Re-index, Update Index |
 | Conversation | Chat, Session |
-| Companion (the area) | Chat |
+| Companion (the area, and its line in the sidebar) | Chat |
+| Conversations (its page, and every way back to it) | Companion, Chat history |
 | What nopy reads | Context, Shelf |
 | Talk it through | Start Session |
 | Entries to include | Scope |

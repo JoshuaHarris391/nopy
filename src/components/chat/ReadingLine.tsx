@@ -19,11 +19,13 @@ import type { PsychologicalProfile } from '../../types/profile'
 
 const TITLE = 'What goes with your words'
 
+const NO_ENTRY = { context: null, ref: null, readFile: false }
+
 /** The conversation's entry as the next message will carry it. Undefined while its file is being read. */
-function useEntryContext(session: ChatSession): ChatEntryContext | null | undefined {
+function useEntryContext(session: ChatSession | null): ChatEntryContext | null | undefined {
   const entries = useJournalStore((s) => s.entries)
   const journalPath = useSettingsStore((s) => s.journalPath)
-  const { context, ref, readFile } = currentEntryContext(session, entries)
+  const { context, ref, readFile } = session ? currentEntryContext(session, entries) : NO_ENTRY
   const file = readFile ? ref : null
   const [read, setRead] = useState<{ file: string; context: ChatEntryContext | null } | null>(null)
   useEffect(() => {
@@ -49,7 +51,8 @@ function useEntryContext(session: ChatSession): ChatEntryContext | null | undefi
  * It fills whatever column it is put in.
  */
 export function ReadingLine({ session, draft, llmConfig, localModels }: {
-  session: ChatSession
+  /** Null when these words will start one. */
+  session: ChatSession | null
   /** What is in the message box: a long message leaves less room for older ones. */
   draft: string
   llmConfig: LlmConfig
@@ -62,10 +65,10 @@ export function ReadingLine({ session, draft, llmConfig, localModels }: {
   const { entries, journalIndexLimit, profile } = sources
   const recent = useMemo(() => recentEntries(entries, journalIndexLimit).length, [entries, journalIndexLimit])
   // The opening message nopy writes is the first to go, and is not on the page to be counted.
-  const older = Math.max(0, messagesLeftOut(session, draft, tokens, sources) - (isOpeningByNopy(session) ? 1 : 0))
+  const older = session && Math.max(0, messagesLeftOut(session, draft, tokens, sources) - (isOpeningByNopy(session) ? 1 : 0))
   const loaded = [useProfileStore((s) => s.loaded), useContextStore((s) => s.loaded), useJournalStore((s) => s.loaded)].every(Boolean)
 
-  const reading: Reading = { entry: entryContext ? 'read' : session.entryId ? 'deleted' : null, parts, recent, older }
+  const reading: Reading = { entry: entryContext ? 'read' : session?.entryId ? 'deleted' : null, parts, recent, older }
   const { reads, noRoom } = readingSentence(reading)
   const destination = textDestination(llmConfig.provider, llmConfig.localBaseUrl, 'the address in Settings')
 
@@ -113,7 +116,7 @@ function keepWritersPlace() {
 
 /** Every name behind the sentence. */
 function ReadingPanel({ session, reading, entryContext, profile, destination, address }: {
-  session: ChatSession
+  session: ChatSession | null
   reading: Reading
   entryContext: ChatEntryContext | null
   profile: PsychologicalProfile | null
@@ -136,12 +139,12 @@ function ReadingPanel({ session, reading, entryContext, profile, destination, ad
       <dl>
         {entryContext && (
           <Row name="This entry">
-            {session.entryId
+            {session?.entryId
               ? <Name to={`/journal/${session.entryId}`}>{entryName(entryContext.title, entryContext.date)}</Name>
               : <span>{entryName(entryContext.title, entryContext.date)}</span>}
           </Row>
         )}
-        {entry === 'deleted' && <DeletedEntry title={deletedTitle(titleFromFirstMessage(session))} />}
+        {session && entry === 'deleted' && <DeletedEntry title={deletedTitle(titleFromFirstMessage(session))} />}
         {written && read.some((p) => p.kind === 'profile') && (
           <Row name="Your profile">
             <Name to="/profile">{format(written, isThisYear(written) ? 'd MMMM' : 'd MMMM yyyy')}</Name>
@@ -156,7 +159,7 @@ function ReadingPanel({ session, reading, entryContext, profile, destination, ad
             <span className="reading-panel-aside">{recentWords.what}</span>
           </Row>
         )}
-        <Row name="This conversation"><span>{conversationInWords(older)}</span></Row>
+        {older !== null && <Row name="This conversation"><span>{conversationInWords(older)}</span></Row>}
         {tooLong.length > 0 && (
           <Row name="No room for" className="reading-panel-no-room">{tooLong.map((part) => <TooLong key={part.id} part={part} />)}</Row>
         )}

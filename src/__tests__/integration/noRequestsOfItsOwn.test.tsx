@@ -113,7 +113,7 @@ describe('What nopy asks other computers for by itself', () => {
     await visit('/journal/books/2025/3', 'Monday walk')
     await visit('/journal/list', 'All entries')
     await visit('/journal/walk', 'Talk it through')
-    await visit('/chat', 'Companion')
+    await visit('/chat', 'Conversations')
     const conversation = await useChatStore.getState().createSession()
     await visit(`/chat/${conversation}`, 'New conversation')
     await visit('/context', 'What nopy reads')
@@ -139,19 +139,19 @@ describe('What nopy asks other computers for by itself', () => {
      * size from the list is in use.
      */
     await startNopy()
-    await visit('/chat', 'Companion')
+    await visit('/chat', 'Conversations')
     expect(askedForTheList()).toBe(0)
 
     await visit('/settings', 'Private mode')
     act(() => useSettingsStore.setState({ apiKey: 'demo-key' }))
     expect(askedForTheList()).toBe(0)
 
-    await visit('/chat', 'Companion')
+    await visit('/chat', 'Conversations')
     expect(askedForTheList()).toBe(1)
     expect(useModelCatalogStore.getState().contextWindowFor('demo-model')).toBe(123_000)
 
     await visit('/context', 'What nopy reads')
-    await visit('/chat', 'Companion')
+    await visit('/chat', 'Conversations')
     expect(askedForTheList()).toBe(1)
   })
 })

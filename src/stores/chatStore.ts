@@ -35,6 +35,9 @@ export function needsReply(session: ChatSession): boolean {
   return last.role === 'user' || !!last.unfinished || !last.content.trim()
 }
 
+/** Stands for a conversation that does not exist yet in `drafts`: the words in the box that starts one. */
+export const NEW_CONVERSATION = 'new'
+
 /**
  * How often a reply is saved while it arrives, in case nopy ends before it
  * does. Longer than the wait before a disk save, which would otherwise be put
@@ -51,15 +54,15 @@ interface ChatState {
   visibleSessionId: string | null
   setVisibleSession: (id: string | null) => void
   /**
-   * Words written but not sent, by conversation, so they are never sent in
-   * another one. Kept until nopy closes, and not saved.
+   * Words written but not sent, by conversation or under NEW_CONVERSATION, so
+   * they are never sent in another one. Kept until nopy closes, and not saved.
    */
   drafts: Record<string, string>
   setDraft: (sessionId: string, text: string) => void
 
   loadSessionList: () => Promise<void>
   createSession: (entryContext?: ChatEntryContext) => Promise<string>
-  /** "New conversation": reopen an empty conversation if there is one, otherwise create one. */
+  /** For words that start a conversation: open an empty one if there is one, otherwise create one. */
   startConversation: () => Promise<string>
   /**
    * Open the conversation about an entry, creating it if there is none. Safe to

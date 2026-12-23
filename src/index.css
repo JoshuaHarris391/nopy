@@ -763,8 +763,13 @@ li.ink-frame { animation-name: ink-marker; }
 /* What holds words here reaches out past the column by as much as the words are
    set in, so the words start in line with the page's title. */
 .conversations { --reach: min(24px, var(--page-gutter) - 4px); }
+/* The same box as in a conversation, with round ends: a bubble while it holds one line. */
+.conversation-start { margin: 0 calc(-1 * var(--reach)) 38px; }
+.conversation-start .message-box { border-radius: 31px; }
+.conversation-start .message-box textarea { padding-left: var(--reach); }
+.conversation-start .reading-line { padding: 0 var(--reach); }
 .conversation-stretch { margin-top: 30px; }
-.conversation-stretch:first-child { margin-top: 0; }
+.conversation-start + .conversation-stretch { margin-top: 0; }
 .conversation-stretch h3 {
   margin-bottom: 4px;
   font-family: var(--font-ui);

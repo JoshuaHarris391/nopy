@@ -129,7 +129,7 @@ describe('A conversation has the window to itself', () => {
     expect(screen.queryByRole('button', { name: toggle })).toBeNull()
     expect(screen.getAllByRole('button', { name: /^Back to/ })).toHaveLength(1)
 
-    await press('Back to Companion')
+    await press('Back to Conversations')
     expect(await screen.findByRole('button', { name: toggle })).toBeInTheDocument()
     expect(useSettingsStore.getState().sidebarCollapsed).toBe(folded)
   })
@@ -160,8 +160,8 @@ describe('A conversation has the window to itself', () => {
     await screen.findByRole('textbox', { name: 'Your message' })
     expect(document.documentElement.style.getPropertyValue('--notice-space')).not.toBe('')
     await fail('Second error')
-    await press('Back to Companion')
-    await screen.findByRole('heading', { name: 'Companion' })
+    await press('Back to Conversations')
+    await screen.findByRole('heading', { name: 'Conversations' })
     observer.disconnect()
 
     expect(screen.getByRole('alert')).toBe(region)
@@ -330,7 +330,7 @@ describe('The menu of a conversation, on its own page', () => {
 
     await choose('Tired', 'Delete')
     await act(async () => { fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' })) })
-    await screen.findByRole('heading', { name: 'Companion' })
+    await screen.findByRole('heading', { name: 'Conversations' })
     expect(window.location.pathname).toBe('/chat')
     expect(screen.queryByText('Tired')).toBeNull()
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()

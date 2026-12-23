@@ -79,7 +79,7 @@ The `ChatSession` vs `ChatSessionMeta` split is intentional — it keeps the com
 **Conversations and entries.** `entryId`, on both the session and its meta, is the entry a conversation is about. The pure half lives in `src/services/conversationLinks.ts`: `conversationForEntry(sessions, entryId)` returns the most recently updated active conversation for an entry, or null, and is what a page calls to choose between starting and continuing. The store actions are:
 
 - **`openConversationForEntry(entry)`** — opens that conversation and refreshes its copy of the entry, or creates one. Returns `{ id, created }`. Calls run one at a time, so two at once make one conversation and only one caller sees `created: true`; that caller sends the first message.
-- **`startConversation()`** — the "+" button. Reopens an empty conversation that has no entry, if there is one.
+- **`startConversation()`** — for the words in the box on the companion's page. Opens an empty conversation that has no entry, if there is one, and otherwise creates one.
 - **`refreshEntryContext(id)`** — brings the copy of the entry up to date. `useChatSend` calls it before every request.
 
 **Replies.** The store owns every reply that is arriving, so a reply goes to the conversation it was asked in, open or not, and leaving the page does not stop it. `useChatSend` prepares and sends the request, and identifies the reply by the `Reply` it was given, never by what is open:
@@ -96,7 +96,7 @@ Deleting a conversation, `clear()`, and private mode abort those signals. After 
 
 Changes to a stored conversation (`changeSession` inside the store) run one at a time, together with `loadSession`, because a reply can finish in a conversation while it is being opened.
 
-**Names and unsent words.** `updateSessionTitle` is the writer naming a conversation, and `suggestSessionTitle` is a generated name, which is ignored once there is one. `drafts` holds the words in the message box by conversation, so they are never sent in another. They last until nopy closes and are not saved. `generatedName()` (`src/utils/conversationTitle.ts`) takes the tags, quotes and headings that models put around a name off before it is saved. When nothing is left, `nameFromConversation()` (`src/services/conversationNames.ts`) uses the writer's own first words, or the entry's name.
+**Names and unsent words.** `updateSessionTitle` is the writer naming a conversation, and `suggestSessionTitle` is a generated name, which is ignored once there is one. `drafts` holds the words in the message box by conversation, so they are never sent in another. Those in the box that starts a conversation are under `NEW_CONVERSATION`. They last until nopy closes and are not saved. `generatedName()` (`src/utils/conversationTitle.ts`) takes the tags, quotes and headings that models put around a name off before it is saved. When nothing is left, `nameFromConversation()` (`src/services/conversationNames.ts`) uses the writer's own first words, or the entry's name.
 
 Names saved by older versions can start with a date or hold a tag. `conversationTitle()` hides both on screen, and the saved name keeps them. The one exception is a name that is nothing but a tag: `readSessionList` replaces it once, by the same rule and without a request, and leaves the dates and the order of the list alone. It checks `stale()` as it goes, so it never writes into another journal. `namedByWriter` on a conversation marks a name the writer typed, which is never replaced.
 

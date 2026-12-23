@@ -173,20 +173,18 @@ function renderApp(path = '/chat') {
 /** Private mode can be switched from anywhere, so the tests do not go through a page. */
 const setPrivateMode = (on: boolean) => useSettingsStore.getState().setPrivateMode(on)
 const press = async (name: string | RegExp) => {
-  // An empty page has two "New conversation" buttons, which do the same.
-  const [button] = await screen.findAllByRole('button', { name })
+  const button = await screen.findByRole('button', { name })
   await act(async () => { fireEvent.click(button) })
 }
 /** Go to the companion's page and open a conversation from the list there. */
 const open = async (id: string, title: string) => {
-  if (!screen.queryByRole('heading', { name: 'Companion' })) await press('Come back')
+  if (!screen.queryByRole('heading', { name: 'Conversations' })) await press('Come back')
   await press(new RegExp(`^${title} .`))
   await waitFor(() => expect(chat().visibleSessionId).toBe(id))
 }
-/** Start a conversation from the companion's page. */
+/** Go to the box that starts a conversation. The next `ask` does it. */
 const startNew = async () => {
-  if (!screen.queryByRole('heading', { name: 'Companion' })) await press('Come back')
-  await press('New conversation')
+  if (!screen.queryByRole('heading', { name: 'Conversations' })) await press('Come back')
   await input()
 }
 /** Type a message, send it, and return the request it caused. */
@@ -324,7 +322,6 @@ describe('Without a provider', () => {
 
     await press('Talk about Monday')
     await screen.findByText(/Your entry is saved/)
-    expect(screen.queryByRole('button', { name: 'New conversation' })).toBeNull()
     expect(screen.queryByRole('textbox')).toBeNull()
     await press('Back to the entry')
     await screen.findByText('The entry')
@@ -748,6 +745,7 @@ describe('Coming to the companion', () => {
     expect(await input()).toHaveFocus()
 
     await startNew()
+    await ask('Something else.')
     expect(chat().activeSessionId).toBe('d')
   })
 
@@ -839,6 +837,98 @@ describe('Coming to the companion', () => {
     vi.mocked(get).mockImplementation(real)
   })
 
+  it('starts one conversation with the words in the box, however often Enter is pressed', async () => {
+    /**
+     * The page begins with a box, so that the first thing someone can do is
+     * write. The conversation is made when they press Enter, which takes a
+     * moment, and a finger can press twice. Two conversations with the same
+     * words, or one message sent twice, would both be wrong.
+     *
+     * Input: open the page, write, press Enter twice; the reply arrives; go back.
+     * Expected: the cursor was in the box from the start. One conversation,
+     * one message, and the reply in it. Afterwards it is first in the list,
+     * under Today, and the box is empty.
+     */
+    await openJournal(at('work', 'About work', 23, 15))
+    renderApp()
+    const box = await input()
+    expect(box).toHaveFocus()
+    fireEvent.change(box, { target: { value: 'I nearly didn’t go.' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(await screen.findByText('I nearly didn’t go.')).toBeInTheDocument()
+    expect(await input()).toHaveValue('')
+    await then(() => { requests[0].say('What changed your mind?'); requests[0].finish() })
+    await screen.findByText('What changed your mind?')
+    await settle()
+    expect(requests.map((r) => r.kind)).toEqual(['reply', 'title'])
+    expect(requests[0].messages).toHaveLength(1)
+    expect(chat().sessions).toHaveLength(2)
+
+    await press('Back to Conversations')
+    await screen.findByRole('heading', { name: 'Conversations' })
+    expect(listed()).toEqual([['Today', 'New conversation 8:30 pm You: I nearly didn’t go.', 'About work 3:00 pm You: An earlier question.']])
+    expect(await input()).toHaveValue('')
+  })
+
+  it('keeps words that were not sent in the box, apart from every conversation', async () => {
+    /**
+     * Someone can stop half-way, look something up in another conversation or
+     * on another page, and come back. The words wait where they were written.
+     * In a conversation about something else they could be sent by mistake.
+     * They also stay when a conversation cannot be made, because nothing is
+     * worse than losing what was hard to write.
+     *
+     * Input: half a message in the box; open a conversation, write half a
+     * message there; visit another page; come back. Then press Enter while
+     * nothing can be saved.
+     * Expected: each box has its own words. Nothing is sent, and the words are
+     * still in the box.
+     */
+    await openJournal(at('work', 'About work', 3))
+    renderApp()
+    fireEvent.change(await input(), { target: { value: 'I have been thinking' } })
+    await open('work', 'About work')
+    expect(await input()).toHaveValue('')
+    fireEvent.change(await input(), { target: { value: 'About the review' } })
+    await press('Leave')
+    await press('Come back')
+    expect(await input()).toHaveValue('I have been thinking')
+    await open('work', 'About work')
+    expect(await input()).toHaveValue('About the review')
+
+    await press('Come back')
+    await settle()
+    const { set } = await import('idb-keyval')
+    vi.mocked(set).mockRejectedValueOnce(new Error('The disk is full.'))
+    await act(async () => { fireEvent.keyDown(await input(), { key: 'Enter' }) })
+    await settle()
+    expect(chat().sessions).toHaveLength(1)
+    expect(await input()).toHaveValue('I have been thinking')
+    expect(requests).toEqual([])
+  })
+
+  it('says what goes with the words before there is a conversation', async () => {
+    /**
+     * The line under the box is a promise about the next message, and here
+     * the next message starts a conversation. There is no entry and nothing
+     * said before, so neither the line nor its panel may speak of them.
+     *
+     * Input: the page with nothing chosen for the companion to read. Open the
+     * line's panel.
+     * Expected: only the writer's words are read. The panel names who receives
+     * them, and nothing about a conversation or an entry.
+     */
+    await openJournal(at('work', 'About work', 3))
+    renderApp()
+    await press('Reads only what you write')
+    const panel = within(screen.getByRole('dialog', { name: 'What goes with your words' }))
+    expect(panel.getByText('Sent to').nextElementSibling).toHaveTextContent('Anthropic')
+    expect(panel.queryByText('This conversation')).toBeNull()
+    expect(panel.queryByText('This entry')).toBeNull()
+  })
+
   it('says what a conversation is about while the writer has said nothing in it', async () => {
     /**
      * "Talk it through" opens a conversation with a message that nopy writes.
@@ -899,15 +989,15 @@ describe('Coming to the companion', () => {
     await openJournal(at('work', 'About work', 3), at('dad', 'About Dad', 9))
     renderApp()
     await open('work', 'About work')
-    await press('Back to Companion')
-    await screen.findByRole('heading', { name: 'Companion' })
+    await press('Back to Conversations')
+    await screen.findByRole('heading', { name: 'Conversations' })
     await waitFor(() => expect(screen.getByRole('button', { name: /^About work/ })).toHaveFocus())
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
 
     cleanup()
     renderApp('/chat/dad')
     await screen.findByRole('heading', { name: 'About Dad' })
-    await press('Back to Companion')
+    await press('Back to Conversations')
     await waitFor(() => expect(screen.getByRole('button', { name: /^About Dad/ })).toHaveFocus())
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
   })
@@ -952,7 +1042,7 @@ describe('Coming to the companion', () => {
      * arrow back to them.
      */
     const onCompanionPage = async () => {
-      await screen.findByRole('heading', { name: 'Companion' })
+      await screen.findByRole('heading', { name: 'Conversations' })
       expect(screen.queryByText('An earlier answer.')).toBeNull()
       expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
     }
@@ -969,7 +1059,7 @@ describe('Coming to the companion', () => {
     await screen.findByText('An earlier answer.')
     await act(async () => { await switchJournal('/journals/travel') })
     await onCompanionPage()
-    await screen.findByText('Start a conversation')
+    await screen.findByText(/Your conversations will be listed here/)
   })
 
   it('goes from an entry to its conversation, and back to the entry', async () => {
