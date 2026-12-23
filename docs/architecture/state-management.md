@@ -14,7 +14,7 @@ How Zustand stores are structured, what they own, and the boundary rules that ke
 
 ## Store inventory
 
-Nopy has five Zustand stores. Each owns a specific slice of application state. No store should read or write another store's internal fields directly — see [Boundary rules](#boundary-rules).
+Nopy has twelve Zustand stores, all in `src/stores/`. Each owns a specific slice of application state. No store should read or write another store's internal fields directly — see [Boundary rules](#boundary-rules).
 
 ### `journalStore`
 
@@ -23,21 +23,21 @@ The central store for journal entries. Owns the `entries` array and all mutation
 | Field | Type | Description |
 |---|---|---|
 | `entries` | `JournalEntry[]` | All loaded entries, sorted by `createdAt` descending |
-| `loaded` | `boolean` | Whether the initial IndexedDB load has completed |
+| `loaded` | `boolean` | Whether the entries have been read from IndexedDB |
 | `syncing` | `boolean` | Whether a disk sync is in progress |
 | `lastError` | `string \| null` | Human-readable error message from the last failed operation (see [Error handling](#error-handling)) |
 
 Key actions:
 
-- **`loadEntries()`** — reads the `nopy-entries` key from IndexedDB on app mount. No disk I/O.
+- **`loadEntries()`** — reads the `nopy-entries` key from IndexedDB. No disk I/O.
 - **`addEntry(entry)`** — prepends a new entry. Updates memory at once, then writes IndexedDB and queues the file.
 - **`updateEntry(id, updates)`** — merges updates into an existing entry. Same write sequence.
 - **`deleteEntry(id)`** — removes an entry from all three layers.
 - **`syncFromDisk()`** — reconciles in-memory state against the journal directory. See `docs/architecture/data-pipeline.md` for the merge algorithm.
 - **`processEntries(config, mode, onProgress, signal)`** — indexes the entries `mode` selects with the lightweight model. See `docs/architecture/data-pipeline.md`.
-- **`applyProcessedMetadata(results)`** — merges AI-generated metadata back into entries. The single entry point for this mutation — `profileStore` delegates to this rather than writing directly.
-- **`clear()`** — empties entries and deletes the IndexedDB cache. Used by the "Delete All Data" flow.
-- **`clearLastError()`** — dismisses the error banner.
+- **`applyProcessedMetadata(results)`** — merges AI-generated metadata back into entries. The single entry point for this mutation. An update of insights calls it once per entry, as each record comes back.
+- **`clear()`** — empties entries and deletes the IndexedDB cache. Part of every change of journal (`switchJournal`). The files stay.
+- **`clearLastError()`** — dismisses the error.
 
 ### `profileStore`
 
@@ -45,29 +45,33 @@ Holds the user's psychological profile and runs the multi-step profile generatio
 
 | Field | Type | Description |
 |---|---|---|
-| `profile` | `PsychologicalProfile \| null` | The current profile (narrative + local stats + full doc) |
-| `loaded` | `boolean` | Whether the initial IndexedDB load has completed |
+| `profile` | `PsychologicalProfile \| null` | The selected version (summary, local stats and full text) |
+| `versions` | `ProfileVersionMeta[]` | Every version kept, newest first |
+| `loaded` | `boolean` | Whether the profile has been read from IndexedDB or disk |
 | `generating` | `boolean` | Whether profile generation is in progress, and for two seconds after |
 | `ending` | `boolean` | True for those two seconds: the run is over and there is nothing to stop |
 | `phase` | `string` | Current phase label for the progress UI |
-| `progress` | `{ current, total, title }` | Entry-level progress within the current phase |
+| `progress` | `{ current, total, title }` | How much of the text has arrived in the current phase |
 | `lastError` | `string \| null` | Error message from the last failed operation |
 
 Key actions:
 
-- **`loadProfile()`** — reads from IndexedDB on app mount.
-- **`setProfile(profile)`** — writes to IndexedDB and disk.
+- **`loadProfile()`** — reads from IndexedDB. Each page that needs the profile calls it when `loaded` is false.
+- **`loadProfileFromDisk()`** — reads the selected version and the history from `profiles/`, as part of opening a journal.
+- **`addVersion(profile)`** — keeps a new version and selects it.
+- **`selectVersion(id)`, `deleteVersion(id)`** — change which one is in use, or remove one. The one in use can only be removed when it is the last.
+- **`setProfile(profile)`** — writes the selected version to IndexedDB and disk.
 - **`generateProfile(entries, config)`** — runs the pipeline, one run at a time. See `docs/architecture/llm-pipeline.md`.
 - **`stopGenerating()`** — ends the run in progress from any page. Nothing half-written is saved.
-- **`clear()`** — empties the profile and deletes the IndexedDB cache.
+- **`clear()`** — empties the profile, stops a run in progress, and deletes the IndexedDB cache.
 
 ### `chatStore`
 
-Chat sessions and message history, stored one session per IndexedDB key.
+Chat sessions and message history, stored one session per IndexedDB key and together in `chat.ndjson`.
 
 | Field | Type | Description |
 |---|---|---|
-| `sessions` | `ChatSessionMeta[]` | Lightweight index of all sessions (id, title, createdAt, `entryId`) |
+| `sessions` | `ChatSessionMeta[]` | Lightweight index of all sessions (id, title, dates, `entryId`, number of messages, the start of the last one) |
 | `activeSession` | `ChatSession \| null` | The currently open session with full message history |
 
 The `ChatSession` vs `ChatSessionMeta` split is intentional — it keeps the sidebar's session list small (metadata only) while lazy-loading message history when a session is opened.
@@ -90,9 +94,9 @@ The `ChatSession` vs `ChatSessionMeta` split is intentional — it keeps the sid
 
 Deleting a conversation, `clear()`, and private mode abort those signals. After that the store ignores anything more for the reply. Whoever holds a signal checks it after every `await` before sending anything.
 
-Changes to a stored conversation (`changeSession` inside the store) run one at a time, together with `loadSession`, because a reply can now finish in a conversation while it is being opened.
+Changes to a stored conversation (`changeSession` inside the store) run one at a time, together with `loadSession`, because a reply can finish in a conversation while it is being opened.
 
-**Names and unsent words.** `updateSessionTitle` is the writer naming a conversation, and `suggestSessionTitle` is a generated name, which is ignored once there is one. `drafts` holds the words in the message box by conversation, so they are never sent in another. They last until nopy closes and are not saved. A generated name used to start with a date. `conversationTitle()` (`src/utils/`) hides it on screen; saved titles are not rewritten.
+**Names and unsent words.** `updateSessionTitle` is the writer naming a conversation, and `suggestSessionTitle` is a generated name, which is ignored once there is one. `drafts` holds the words in the message box by conversation, so they are never sent in another. They last until nopy closes and are not saved. Some generated names start with a date. `conversationTitle()` (`src/utils/conversationTitle.ts`) hides it on screen; saved titles are not rewritten.
 
 **What is on the page.** `openMostRecent()` opens the conversation last written in when the writer comes to the companion and none is open. It changes nothing about it. `visibleSessionId` is the conversation in front of the writer, which `ChatView` keeps: a reply that fails there says so in the conversation, and one that fails anywhere else gets a notice.
 
@@ -106,9 +110,43 @@ Holds one field, `pendingEntryId`: the entry the writer asked to talk about, unt
 
 ### `settingsStore`
 
-Simple settings (API key, preferred model, journal path, theme, entry text size, sidebar collapse) persisted via Zustand's `persist` middleware to IndexedDB under the `nopy-settings` key.
+Provider, keys and models, the journal path and recent journals, theme, entry text size, private mode, and what the writer last chose on a page, such as the profile's scope. Zustand's `persist` middleware keeps it in **local storage** under `nopy-settings`.
 
-This store is minimal and correct — don't overbuild it.
+The saved shape has a version number (13). A new field needs a default, and anything that changes what is already saved needs a step in `migrate`. `src/stores/recentJournals.ts` holds the pure half of the recent journals list.
+
+Only simple values belong here. `selectLlmConfig` picks the part the AI calls need; it returns a new object each time, so components wrap it in `useShallow`.
+
+### `indexingStore`
+
+The update of insights that is running, for the whole journal or for one entry. It belongs to the app, so leaving the page does not lose sight of it. Not persisted.
+
+| Field | Type | Description |
+|---|---|---|
+| `state` | `'idle' \| 'running' \| 'done' \| 'error'` | The latest run. `done` and `error` go back to `idle` after three seconds |
+| `job` | `string \| null` | Which button started it, so that only that one reports the outcome |
+| `progress` | `{ current, total, title, indexed, failed }` | The entry being read, and the tallies so far |
+| `failures` | `Record<string, string>` | Entries the latest run could not read, and why |
+| `entryRun` | `{ id, error } \| null` | The entry being updated on its own |
+
+`run(task, job)` and `abort()` are for the journal, `runEntry(id, task)` and `stopEntry()` for one entry. The task is passed in, usually `journalStore.processEntries` or `reindexEntry`.
+
+### `contextStore`
+
+What the companion reads: the writer's `notes`, and `injection`, a map from item id to whether it is chosen and in what place. The items nopy supplies have fixed ids (`SYSTEM_PROFILE_ID`, `SYSTEM_INDEX_ID`). Without a saved choice, the profile and the recent entries are on, in that order.
+
+- **`loadContext()`** — from IndexedDB, or from `context/` in the journal folder when IndexedDB holds nothing.
+- **`addNote`, `updateNote`, `deleteNote`** — change the notes and their files.
+- **`applyShelf(orderedIds)`** — the whole choice in one step: these items, in this order. Everything else is off.
+
+The id says what a note is; its title and file can change. Notes use `saveToDiskAndReconcileFilename()` in `src/stores/diskSync.ts`, as entries do, to save a file and take over the name it was given.
+
+### `modelCatalogStore`
+
+How much text each hosted model can take. `ensure()` reads a saved copy of the public LiteLLM list and fetches it again when it is a week old or missing. `recordLiveWindows()` keeps what a provider reports about its own models, which comes first. `contextWindowFor(id)` answers from both. If neither knows, `getModelContextWindow()` in `src/services/models.ts` has a table and a safe default.
+
+### `notificationStore`
+
+The notices on show. `push({ kind, title, message })` adds one, which goes by itself after 8 seconds for an error, 3 for a success and 4 for information, unless `ttlMs` says otherwise. `dismiss(id)` removes one. Not persisted.
 
 ### `journalNavStore`
 
@@ -137,7 +175,7 @@ Session-only memory of what a page looked like when the reader left it, keyed by
 
 These rules keep stores decoupled and mutations auditable:
 
-1. **Stores only cross-talk via action methods.** If `profileStore` needs to update entries, it calls `useJournalStore.getState().applyProcessedMetadata(results)` — it does not call `useJournalStore.setState(...)` or write to IndexedDB directly.
+1. **Stores only cross-talk via action methods.** If `profileStore` needs to update entries, it calls an action such as `useJournalStore.getState().applyProcessedMetadata(results)` — it does not call `useJournalStore.setState(...)` or write to IndexedDB directly.
 
 2. **Components never call `setState` on a store.** Components call store actions. If the action doesn't exist, add it to the store.
 
@@ -153,14 +191,18 @@ These rules keep stores decoupled and mutations auditable:
 |---|---|---|
 | `journalStore` | `idb-keyval` (manual `get`/`set` in actions) + Tauri `writeTextFile` | `nopy-entries` + `.md` files on disk |
 | `profileStore` | `idb-keyval` (manual) + Tauri `writeTextFile` | Selected version: `nopy-profile` + `profiles/profile.json` + `profiles/psychological-profile.md`. History: `nopy-profile-history` (meta list) + `nopy-profile-version:<id>` per version, mirrored as `profiles/history/<id>.json` (+ `.md`) |
-| `chatStore` | `idb-keyval` (manual) | `chat:meta` + `chat:session:{id}` per session |
-| `settingsStore` | Zustand `persist` middleware | `nopy-settings` |
+| `chatStore` | `idb-keyval` (manual) + `chatPersistence.ts` | `chat:meta` + `chat:session:{id}` per session, and `chat.ndjson` up to two seconds later |
+| `contextStore` | `idb-keyval` (manual) + `contextPersistence.ts` | `nopy-context-notes` + `context/*.md`, `nopy-context-injection` + `context/manifest.json` |
+| `modelCatalogStore` | `idb-keyval` (manual) | `nopy-litellm-windows`, `nopy-provider-windows` |
+| `settingsStore` | Zustand `persist` middleware, in local storage | `nopy-settings` |
+| `indexingStore` | None (session only) | — |
+| `notificationStore` | None (session only) | — |
 | `pendingEntryStore` | None (session only) | — |
 | `journalNavStore` | None (session only) | — |
 | `navigationStore` | None (session only) | — |
 | `pageMemoryStore` | None (session only) | — |
 
-Every mutation writes the full value back. There is no partial update, batching, or lazy flush.
+Every mutation writes the full value back. There is no partial update. Files are written at once, except `chat.ndjson`, which waits for two quiet seconds.
 
 See `docs/architecture/data-pipeline.md` for the detailed three-layer write path and `docs/architecture/filesystem-layer.md` for the disk I/O specifics.
 
@@ -170,12 +212,12 @@ See `docs/architecture/data-pipeline.md` for the detailed three-layer write path
 
 Disk and network operations can fail. The `lastError` pattern surfaces these failures to the UI:
 
-1. Every store that performs I/O exposes a `lastError: string | null` field and a `clearLastError()` action.
-2. When an action's underlying I/O throws, the action catches the error, sets `lastError` to a human-readable message, and re-throws so callers can react (e.g. `EntryEditor` avoids flashing "Saved").
-3. The UI reads `lastError` from the store and renders an inline banner. The user dismisses it via `clearLastError()`.
-4. The next successful operation automatically clears `lastError`.
+1. `journalStore`, `profileStore` and `contextStore` have a `lastError: string | null` field and a `clearLastError()` action.
+2. When saving a file fails, the action keeps the text in memory and IndexedDB, sets `lastError` to a message for the writer, and throws the error again so that callers can react (`EntryEditor` then does not say "Saved").
+3. `EntryEditor` and `ProfileView` show their store's `lastError` where the writer is working. A save that fails after the writer has left the entry gets a notice instead (`src/services/pendingSaves.ts`).
+4. The next change to an entry, a note or the profile clears `lastError`.
 
-See `docs/tasks/refactor/01-surface-fs-errors.md` for the implementation plan.
+`chatStore` has no `lastError`. A reply that failed says so on the reply itself, and conversations that could not be saved are tried again with the next change and when the window closes. Failed updates of insights are in `indexingStore`.
 
 ---
 
@@ -189,6 +231,12 @@ See `docs/tasks/refactor/01-surface-fs-errors.md` for the implementation plan.
 | Links between conversations and entries | `src/services/conversationLinks.ts` |
 | Entry waiting for the companion | `src/stores/pendingEntryStore.ts` |
 | Settings store | `src/stores/settingsStore.ts` |
+| Updates of insights | `src/stores/indexingStore.ts` |
+| What the companion reads | `src/stores/contextStore.ts` |
+| Model context windows | `src/stores/modelCatalogStore.ts` |
+| Notices | `src/stores/notificationStore.ts` |
+| Saving a file and keeping its name | `src/stores/diskSync.ts` |
+| Opening and changing journal | `src/services/journalSwitch.ts` |
 | Journal navigation memory | `src/stores/journalNavStore.ts` |
 | History mirror (back arrow) | `src/stores/navigationStore.ts`, `src/app/HistoryMirror.tsx` |
 | Per-page memory (filters, scroll) | `src/stores/pageMemoryStore.ts`, `src/hooks/usePageMemory.ts` |
