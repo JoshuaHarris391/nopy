@@ -52,10 +52,10 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 3 | [08 Journal list and cards](08-journal-list.md) | `feat/journal-list` | 2, 3 | Merged |
 | 3 | [09 Quiet editor](09-quiet-editor.md) | `feat/quiet-editor` | 3 | Merged; owner to look at it in the real app |
 | 3 | [16 Replies](16-replies.md) | `feat/replies` | 1, 3 | Merged |
-| 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 | Building |
+| 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 | Merged |
 | 3 | [11 What nopy reads, and Settings](11-context-and-settings.md) | `feat/context-and-settings` | 2, 3 | Merged |
 | 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 | Merged |
-| 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch` | 3 | After 08, 10 and 11 |
+| 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch` | 3 | Building |
 | 3 | How AI text is shown, and what the window may contact. No spec here; see "Showing AI text" in `docs/architecture/components.md` | `fix/render-ai-text`, cut from v0.11.2 so it can also be released alone | 1 | Merged; owner to try a packaged build |
 | 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs` | all | Last |
 
@@ -63,6 +63,9 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, director:** words typed to the companion and not sent stay with their conversation until nopy closes. They are not saved to disk (spec 10).
+- **23 December, director:** a failed reply raises a notice only when its conversation is not on the page (spec 10).
+- **23 December, director:** opening the companion shows the conversation last written in, and passes over empty ones (spec 10).
 - **23 December, director:** nopy opens a journal by itself only when the one it remembers is also the one last used. Changing journal in Settings was never remembered, so opening "the only recent journal" could have opened the wrong one (spec 13).
 - **23 December, director:** running work is told once: on the page that owns it, and in the sidebar everywhere else (spec 13).
 - **23 December, director:** "Getting full" shows from 80% of the room the companion has for reading (spec 11).
@@ -95,14 +98,12 @@ Found and not fixed yet, each with where it will be dealt with.
 | Item | Where |
 |---|---|
 | Month cards show tags in private mode, though the AI wrote them. The list of all entries hides them | Question for the owner |
-| A generated title that arrives after the writer has renamed the conversation replaces their title | Spec 10 |
-| The header says "1 messages" | Spec 10 |
-| Links in replies and profiles look like plain text, lists in replies have no bullets, and tables have no lines | Spec 10, for every place that shows AI text |
+| Headings and quotes in replies have no style of their own. `toggleSessionPanel` in the settings store has no users left | Spec 14 |
 | "Open Link" in the Mac's own right-click menu has not been tried. It might open a page inside nopy's window | Owner to try, before release |
+| `backNavigation` and `journalRoutes` look at the page as soon as its address changes, as `journalList` did when it failed now and then. The page itself was never wrong | Spec 14 |
 | Dragging a card has no automatic test. One drag by touch missed once and then worked 12 times out of 12, and the reason was not found | Owner to try dragging, before release |
 | A local AI on another computer in the house can be typed into Settings, but the packaged Mac app only contacts this computer | Not planned; the text in Settings should say so (spec 14) |
 | `docs/features/context-workspace.md` describes the page as first proposed, and a comment in `ProfileBuildControl` names an old section of Settings | Spec 14 |
-| A test that opens an entry timed out once with the whole suite running, and passed alone. Tests now wait up to four seconds for a page instead of one. It has not come back in one full run, so this is likely and not proven | Watch |
 | Switching journal while the companion's page is open leaves copies of the old journal's conversations in the app's own storage. They are not shown or saved in the new journal | Not planned |
 | If nopy crashes during a reply, up to about 7 seconds of the reply can be lost | Not planned |
 | The notices for running work repeat what Insights and Profile already show, and its steps are named in technical words | Spec 13 |
@@ -143,7 +144,8 @@ Packages rely on these across branches. Changing one means updating this table a
 | `renderMarkdown(text)` in `src/utils/renderMarkdown.ts`: the only way text becomes HTML. A new outside address must be added to `connect-src` in `tauri.conf.json` | `fix/render-ai-text` | everything after |
 | `Popover` in `components/ui/`: a small panel from a button that stays in the window, takes Escape, and gives focus back | 09 | 10, 11, 13 |
 | `entryRun`, `runEntry` and `stopEntry` on the indexing store: updating one entry | 09 | 13 |
-| `fitPrompt()` in `components/context/promptFit.ts`: which chosen items the next message leaves out, found by building the real prompt | 11 | 10 |
+| `buildSystemPrompt()` in `services/contextAssembler.ts`: the prompt, and which chosen items had room. The strip on the companion's page and What nopy reads both ask it, so neither can disagree with what is sent | 10, 11 | everything after |
+| `conversationTitle(title)` in `src/utils/conversationTitle.ts`: a conversation's name as shown, without a leading date | 10 | 13 |
 | `textDestination(provider, address)` in `settings/sections/api/`: who receives the text, or null for this computer | 11 | 10, 13 |
 | `RunButton` (start, then Stop while it runs) and `SteadyLabel` (a button that keeps its width) in `components/ui/` | 12 | 09, 11, 13 |
 | `ending` on the profile store: the run is over and only its last words are on screen | 12 | 13 |

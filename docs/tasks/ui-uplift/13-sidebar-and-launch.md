@@ -23,6 +23,7 @@
 - `components/launcher/JournalLauncher.tsx`: the order it opens a journal in. Permission for the folder comes first, then whether it exists, then the switch, then remembering it.
 - `services/journalSwitch.ts`: it clears everything from the old journal before it loads the new one.
 - `stores/indexingStore.ts`: `run` with `job`, and `entryRun` for one entry.
+- `visibleSessionId` in `stores/chatStore.ts`: a failed reply raises a notice only when its conversation is not on the page. That does not change here.
 
 ## Problem
 
@@ -54,7 +55,7 @@ There is also a trap for the launch. "Change folder…" and "Create…" in Setti
 | Look back | Insights, Profile |
 
 - Companion opens `/chat` and is also active on `/context`. Journal is active on every `/journal` page.
-- The All entries page is reached from Journal, and What nopy reads from the companion's page. Neither is in the sidebar. Check that both links exist before removing these.
+- The All entries page is reached from Journal, and What nopy reads from the companion's page. Neither is in the sidebar. The journal's Search button already leads to All entries. The companion's page links to What nopy reads only from the strip above an open conversation ("Change"), so add a quiet link, "What nopy reads", where no conversation is open and where no provider is set up. Without it, taking Context out of the sidebar would leave that page out of reach.
 - Private mode leaves Write and the status line.
 - With the sidebar folded, each icon has a tooltip and a name. Today the pages have neither.
 - `labelForPath` gives the new names, so "Back to…" reads correctly.
@@ -98,7 +99,7 @@ What the launcher looks like, a switcher for journals in the sidebar, a badge fo
 
 ## Files
 
-Owns `app/*`, `components/sidebar/*`, `components/launcher/*`, `components/ui/NotificationCard.tsx`, `services/routeLabels.ts`, `services/journalSwitch.ts`, `sections/DataPrivacySection.tsx`, and the notice rules in `index.css`. For words only: `stores/indexingStore.ts`, `stores/profileStore.ts`, `index/InsightMarkers.tsx`, and the model descriptions in Settings.
+Owns `app/*`, `components/sidebar/*`, `components/launcher/*`, `components/ui/NotificationCard.tsx`, `services/routeLabels.ts`, `services/journalSwitch.ts`, `sections/DataPrivacySection.tsx`, and the notice rules in `index.css`. In `components/chat/`, only the empty state and `CompanionSetup.tsx`, for the link. For words only: `stores/indexingStore.ts`, `stores/profileStore.ts`, `index/InsightMarkers.tsx`, and the model descriptions in Settings.
 
 `App.tsx` is not in the list. If the launch needs it, say why in the hand-over.
 
@@ -114,7 +115,9 @@ Docs: `docs/architecture/components.md`, and wherever `docs/` describes the laun
 - Start an update on Insights and move to the journal: the sidebar shows it running, and Stop stops it. Back on Insights, only the page shows it.
 - An error raised while the sidebar is open shows there once, in an alert, and is still there once after folding.
 
-Existing tests of names may change the name they look for and nothing else. List each in the hand-over.
+Existing tests of names may change the name they look for and nothing else. List each in the hand-over. `privateMode.test.tsx` is a safety test: it checks that names are gone in private mode, so an old name there would always pass. Its list becomes Companion, Insights and Profile, and it must go on checking first that each one shows with private mode off.
+
+After going somewhere, wait for the page and not for its address. The address changes a moment earlier, and a test that looks in between fails now and then.
 
 ## Done when
 
