@@ -46,16 +46,18 @@ DESIGN.MD and the app disagree in several places. Where the app is the one that 
 ## Words left on screen
 
 - Search for every word in the right-hand column of "One name for each thing", and for "index", "indexed" and "indexing".
-- The mood chart's key says "Inferred by the index". It becomes "Read from your words".
 - "Show in Finder" is right on a Mac. Elsewhere it says "Show in folder".
+- The full view of Recent entries on What nopy reads keeps its heading "Journal Entry Index", because it is word for word what is sent. The raw details of an entry keep their field names. Nothing else may say "index".
 - Under the address of a local model, Settings says that the desktop app can only reach a model on this computer.
 
-## Code nothing uses
+## Code nothing uses, and small things left
 
 Only what this uplift left behind: `unindexedCount` and `staleCount` in `insightSeries.ts`, the `unindexed` way of updating, `CancellableActionButton`, `useCancellableTask`, the `.btn-cancellable` styles, `toggleSessionPanel`, tokens with no users, and a comment in `ProfileBuildControl.tsx` that names an old section of Settings. Search for others.
 
 - Tests in `indexRun.test.ts` use the `unindexed` way to check failures, stopping and what is saved. Those checks matter: move them to `needed` and keep every expectation.
 - `settingsStore`: removing an action must not change what is saved or its version.
+- At 800 × 600 with the sidebar open, the month in the header is cut off ("Decemb"). Let the trail give way before the month does.
+- Pressing the button that folds or unfolds the sidebar loses keyboard focus. It moves to the button that undoes it.
 - Headings and quotes in replies get plain styles beside the ones for lists and tables, as they already have in profiles.
 - `backNavigation.test.tsx` and `journalRoutes.test.tsx` look at the page as soon as its address changes. Make them wait for the page, as `listShown` does in `journalList.test.tsx`.
 

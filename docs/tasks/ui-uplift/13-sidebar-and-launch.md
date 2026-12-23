@@ -1,6 +1,6 @@
 # 13 Sidebar and launch
 
-**Status:** planned. **Wave 3**, branch `feat/sidebar-and-launch`. Built after specs 10 and 11, which settle the pages it names.
+**Status:** built, merged into `ui-uplift` on 23 December 2026, with `fix/journal-change` right after it. **Wave 3**, branch `feat/sidebar-and-launch`. Built after specs 10 and 11, which settle the pages it names.
 
 ## Progress
 
@@ -167,5 +167,5 @@ The desktop app, a screen reader, a real slow or disconnected disk, and Windows.
 ### Found and not fixed
 
 - "Journal Entry Index" can still be read on What nopy reads, in the full view of Recent entries. It is the text sent to the model, word for word. The raw details of an entry show field names such as `indexVersion`.
-- An update of insights that is running when the journal is changed is not stopped, although a profile is.
+- An update of insights that is running when the journal is changed is not stopped, although a profile is. Fixed since, in `fix/journal-change`, which also puts the journal in use back on the list for people who had changed it in Settings.
 - Pressing the button that folds the sidebar loses keyboard focus, as it did before.

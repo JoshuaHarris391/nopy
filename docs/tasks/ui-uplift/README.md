@@ -55,14 +55,18 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 3 | [10 Companion](10-companion.md) | `feat/companion` | 3 | Merged |
 | 3 | [11 What nopy reads, and Settings](11-context-and-settings.md) | `feat/context-and-settings` | 2, 3 | Merged |
 | 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 | Merged |
-| 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch` | 3 | Building |
+| 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch`, then `fix/journal-change` | 1, 3 | Merged; owner to try the launch in the real app |
 | 3 | How AI text is shown, and what the window may contact. No spec here; see "Showing AI text" in `docs/architecture/components.md` | `fix/render-ai-text`, cut from v0.11.2 so it can also be released alone | 1 | Merged; owner to try a packaged build |
-| 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs` | all | Last |
+| 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs` | all | Building |
 
 ## Plan log
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, director:** changing journal stops an update of insights. It used to go on sending entries of the journal that was left (`fix/journal-change`).
+- **23 December, director:** no page is shown until a journal is open, and a folder that cannot be read is refused before anything is cleared (spec 13).
+- **23 December, director:** a finished profile raises a notice. It takes minutes, and there was none before (spec 13).
+- **23 December, director:** the welcome text says everything a hosted provider is sent: what is told to the companion, what the companion reads, and the entries insights are updated from (spec 13).
 - **23 December, director:** words typed to the companion and not sent stay with their conversation until nopy closes. They are not saved to disk (spec 10).
 - **23 December, director:** a failed reply raises a notice only when its conversation is not on the page (spec 10).
 - **23 December, director:** opening the companion shows the conversation last written in, and passes over empty ones (spec 10).
@@ -98,6 +102,8 @@ Found and not fixed yet, each with where it will be dealt with.
 | Item | Where |
 |---|---|
 | Month cards show tags in private mode, though the AI wrote them. The list of all entries hides them | Question for the owner |
+| In a small window with the sidebar open, the month in the header is cut off. Folding the sidebar with the keyboard loses the focus | Spec 14 |
+| That a notice is read out once rests on how the page is built. Nobody has listened to it | Owner, with a screen reader, before release |
 | Headings and quotes in replies have no style of their own. `toggleSessionPanel` in the settings store has no users left | Spec 14 |
 | "Open Link" in the Mac's own right-click menu has not been tried. It might open a page inside nopy's window | Owner to try, before release |
 | `backNavigation` and `journalRoutes` look at the page as soon as its address changes, as `journalList` did when it failed now and then. The page itself was never wrong | Spec 14 |
@@ -106,8 +112,7 @@ Found and not fixed yet, each with where it will be dealt with.
 | `docs/features/context-workspace.md` describes the page as first proposed, and a comment in `ProfileBuildControl` names an old section of Settings | Spec 14 |
 | Switching journal while the companion's page is open leaves copies of the old journal's conversations in the app's own storage. They are not shown or saved in the new journal | Not planned |
 | If nopy crashes during a reply, up to about 7 seconds of the reply can be lost | Not planned |
-| The notices for running work repeat what Insights and Profile already show, and its steps are named in technical words | Spec 13 |
-| The mood chart's key says "Inferred by the index". Left unused: `unindexedCount` and `staleCount` in `insightSeries.ts`, the `unindexed` way of updating, the `.btn-cancellable` styles | Spec 14 |
+| Left unused: `unindexedCount` and `staleCount` in `insightSeries.ts`, the `unindexed` way of updating, the `.btn-cancellable` styles | Spec 14 |
 | Nothing records that an update was stopped, so a later visit to Insights can only say it "ended early". The count on the button is right | Not planned |
 | "Show in Finder" is the Mac's name. nopy also runs on Windows and Linux | Spec 14 |
 | A very long title shows only its first line in the editor | Not planned |
