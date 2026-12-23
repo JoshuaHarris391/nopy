@@ -28,7 +28,7 @@ The review ran in a browser with a simulated file system. It did not cover the p
 | Who builds? | Opus 5.6 subagents at medium effort, each in its own worktree. High effort for spec 24. Owner, 23 December. |
 | How many at once? | Two, so each one can be checked properly. |
 | Where does it land? | `ui-uplift`, by merge commit, after the director has read the diff and re-run every check. Owner, 23 December. |
-| What needs the owner's word? | `main`, releases, and any paid AI request. None has been given. |
+| What needs the owner's word? | `main`, releases, and any paid AI request. Given on 23 December for version 0.12.0. |
 | Is anything pushed? | No. The repository is public, so pieces are checked and merged on this computer until the owner says otherwise. Owner, 23 December. |
 | Who opens the real app? | The owner. Builders use a browser with a simulated disk and invented entries, never the real journal. |
 
@@ -76,6 +76,7 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, owner:** release everything on this branch as version 0.12.0. The rows below that wait for the owner to try something stay open.
 - **23 December, director:** spec 25 is merged. Two things were added while checking it. A notice says so when a conversation cannot be started, and the words stay in the box. An empty conversation that is used again begins with its first words: it showed the day it was made, which can be weeks ago.
 - **23 December, owner:** what the writer has sent is dimmer and stays in a rounded box: it "looks best and easiest to read, and more relaxing on the eyes". Turned down: italics with quotation marks, "exhausting to read", and words set in without a box. The companion's text in a conversation goes from 18 to 19px (spec 25).
 - **23 December, director:** past conversations are in the order in which the writer last wrote in them. The date used until now also changes when a reply ends, so a conversation left while its reply was arriving could jump above a newer one (spec 25).
@@ -150,32 +151,32 @@ Found and not fixed yet, each with where it will be dealt with.
 
 | Item | Where |
 |---|---|
-| That a notice is read out once rests on how the page is built. Nobody has listened to it | Owner, with a screen reader, before release |
-| "Open Link" in the Mac's own right-click menu has not been tried. It might open a page inside nopy's window | Owner to try, before release |
+| That a notice is read out once rests on how the page is built. Nobody has listened to it | Owner, with a screen reader |
+| "Open Link" in the Mac's own right-click menu has not been tried. It might open a page inside nopy's window | Owner to try |
 | A local AI on another computer cannot be reached by the packaged app. Settings says so | Not planned |
 | Dark shadows are pure black and most icon lines are 1.8 or 2 wide, against DESIGN.MD. The card for setting up a local AI says "Model name field" for the field called "Main model" | Small, for a later tidy |
 | Unused since before the uplift: `Tag.tsx`, `getResolvedModelLabel`, `--sunlight`, `archiveSession`, `updateSessionSummary`, `setModelContextWindowOverride`, `MODEL_NAME_MISMATCH` | Small, for a later tidy |
 | Words typed within a few hundredths of a second after pressing New Entry are missed, because the page is not there yet. From 0.06 seconds on every word is kept | Not planned |
-| Dragging a card has no automatic test. One drag by touch missed once and then worked 12 times out of 12, and the reason was not found | Owner to try dragging, before release |
+| Dragging a card has no automatic test. One drag by touch missed once and then worked 12 times out of 12, and the reason was not found | Owner to try dragging |
 | Switching journal while the companion's page is open leaves copies of the old journal's conversations in the app's own storage. They are not shown or saved in the new journal | Not planned |
 | If nopy crashes during a reply, up to about 7 seconds of the reply can be lost | Not planned |
 | Nothing records that an update was stopped, so a later visit to Insights can only say it "ended early". The count on the button is right | Not planned |
 | A very long title shows only its first line in the editor | Not planned |
-| The icons that stayed on four rows at once were seen only in the real Mac app, and their cause was not found. The new menu cannot show on two rows | Owner to look, before release |
+| The icons that stayed on four rows at once were seen only in the real Mac app, and their cause was not found. The new menu cannot show on two rows | Owner to look |
 | Entry cards and the launcher's rows show the browser's blue focus ring, not nopy's amber one | Small, for a later tidy |
 | If a local model writes its reasoning into its answer, the first line of that becomes the conversation's name | Small, for a later tidy |
 | A file called `2026-12-23-0930.md` without a title inside is called "0930" | Small, for a later tidy |
 | A conversation without a name yet is called "New conversation" on the companion's page, also when it is not new | Small, for a later tidy |
 | The message box measures its height when its words change, not when the window gets narrower | Small, for a later tidy |
 | If deleting an entry's file fails, the entry is gone from the list while its page stays open | Not planned |
-| In the real Mac app: the cursor returns to the text after a small panel closes, and the time field fits the calendar | Owner to try, before release |
+| In the real Mac app: the cursor returns to the text after a small panel closes, and the time field fits the calendar | Owner to try |
 | Quit from the Dock's menu, logging out and shutting down skip the last save. At most about 3 seconds of typing | Not planned |
 | A save that fails while nopy is quitting is not announced, and a later sync may bring back the older text | Not planned |
 | A `chat.ndjson` that cannot be read at all loads as empty, and the next save replaces it | Not planned |
 | A v0.11 conversation that matched no entry keeps the copy it had in the app's own storage, though not in the journal folder | Not planned |
 | Saving an entry in an older nopy drops its fingerprint and the mark that a mood was cleared | Not planned |
 | In a reply, a line of dashes directly under a line of text turns that text into a heading after it is on the page. Models hardly ever write this | Not planned |
-| The packaged Mac app, real AI replies and a screen reader have not been tried | Owner, before release |
+| The packaged Mac app, real AI replies and a screen reader have not been tried | Owner |
 
 ## Shared contracts
 
