@@ -69,14 +69,17 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 7 | [21 Month cards in private mode](21-private-month-cards.md) | `feat/private-month-cards` | 3 | Merged |
 | 7 | [22 No requests of its own](22-no-requests-of-its-own.md) | `feat/no-requests-of-its-own` | 1 | Merged; owner to try a packaged build |
 | 8 | [23 Words that appear like ink](23-words-like-ink.md) | `feat/words-like-ink` | 4 | Merged; owner to try, the pace is a matter of taste |
-| 9 | [24 One scroll for a reply](24-one-scroll.md) | `feat/one-scroll` | 4 | Building |
-| 9 | 25 A clearer page of conversations. No spec yet | | 4 | Waiting for the owner's answers |
+| 9 | [24 One scroll for a reply](24-one-scroll.md) | `feat/one-scroll` | 4 | Merged; owner to try |
+| 9 | 25 A clearer page of conversations, and the writer's words like a quote. No spec yet | | 4 | Waiting for one answer: how sent words look |
 
 ## Plan log
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
-- **23 December, owner:** the companion's page is called "Conversations" and starts with a text box, with past conversations under it. The box is a bubble there and a more rounded rectangle in a conversation, with its words in the middle: today there are 18px above them and 23px below. Open: the shape of sent messages, and whether rows show the writer's last words (spec 25).
+- **23 December, owner:** what the writer has sent is dimmer than the companion's words, "like how you might see a quote formatted in a book, so the whole thing feels like you are reading a conversation from a book". Shown three ways: set in from both sides without a box (recommended), in italics with quotation marks, or dimmer in a rounded box. Open: which of the three (spec 25).
+- **23 December, owner:** rows on the page of conversations show the writer's last words (spec 25).
+- **23 December, director:** spec 24 is merged. In a longer conversation the one scroll comes at the reply's second line, because sending a message still goes to the end of the page. The first line lands 48px from the top, clear of the fade.
+- **23 December, owner:** the companion's page is called "Conversations" and starts with a text box, with past conversations under it. The box is a bubble there and a more rounded rectangle in a conversation, with its words in the middle: today there are 18px above them and 23px below. (Spec 25.)
 - **23 December, owner:** agrees that the page lies still after the one scroll (spec 24).
 - **23 December, owner:** the companion's page "does not look like an obvious chat history", and the card at the top "does not even look like my most recent chat". Its order is right; its look is not: the card puts the companion's words on the paper that holds the writer's words in a conversation. Three versions and three questions are with the owner (spec 25, not written yet).
 - **23 December, owner:** the page no longer moves with every new line of a reply. When the words reach the bottom it makes one large, smooth scroll that puts the beginning of the reply at the top (spec 24). Built by a subagent at high effort, at the owner's word.

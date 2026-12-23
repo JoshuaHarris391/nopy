@@ -1,6 +1,6 @@
 # 24 One scroll for a reply
 
-**Status:** built, not merged. **Wave 9**, branch `feat/one-scroll`.
+**Status:** merged. **Wave 9**, branch `feat/one-scroll`.
 
 ## Progress
 
