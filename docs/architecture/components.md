@@ -33,7 +33,6 @@ All shared presentational components live in `src/components/ui/`. These are sma
 | `SettingsSection` | `SettingsSection.tsx` | `id`, `title`, `children` | Section wrapper with heading for settings. `/settings#id` lands on it, and a line in the margin marks it while the heading has focus |
 | `NopyMark` | `NopyMark.tsx` | `size: number`, `style?` | The nopy mark, in the version that suits the theme |
 | `RunButton` | `RunButton.tsx` | `running`, `idleLabel`, `icon`, `sizes?`, `variant?`, `disabled?`, `onRun`, `onStop` | Button for work that takes a while. It reads "Stop" for as long as the work runs |
-| `CancellableActionButton` | `CancellableActionButton.tsx` | `state`, `result`, `error`, `idleLabel`, `icon`, `onRun`, `onAbort` | `RunButton` with its outcome beside it |
 | `SteadyLabel` | `SteadyLabel.tsx` | `children: string`, `sizes: string[]`, `icon?` | The changing words on a button, laid out so that the button keeps one width |
 
 When adding a new UI element that will appear in more than one view, create it here rather than inlining it.
@@ -92,7 +91,6 @@ All custom hooks live in `src/hooks/`. Each hook encapsulates a single reusable 
 | `useAutosave` | `useAutosave.ts` | `save: ({ leaving }) => Promise<void>`, `{ delay?, maxWait? }` | `{ markDirty, markClean, saveNow, flush }` | Saves after a pause, at least every 3 seconds while typing, and when the page is hidden, closed or left |
 | `useAutoResizeTextarea` | `useAutoResizeTextarea.ts` | `ref: RefObject<HTMLTextAreaElement>`, `content: string`, `fontSize: number` | `{ resize: () => void }` | Auto-resize a textarea to fit its content |
 | `useAnthropicModels` | `useAnthropicModels.ts` | `apiKey: string` | `{ models, loading }` | Fetch available Claude models for the settings model picker |
-| `useCancellableTask` | `useCancellableTask.ts` | `resultTimeout?: number` | `{ state, progress, result, error, run, abort }` | State machine for async tasks with AbortSignal support |
 | `useFold` | `useFold.ts` | `remembered: boolean`, `remember: (folded: boolean) => void` | `{ folded, setFolded, narrow }` | Fold a side panel: the writer's remembered choice in a wide window; folded at first below 1024px, where opening it is not remembered |
 | `useRememberedState` | `usePageMemory.ts` | `name: string`, `initial: T` | `[value, setValue]` | `useState` remembered per history entry, so history Back finds it and a fresh visit starts from `initial` |
 | `useRememberedScroll` | `usePageMemory.ts` | `ref: RefObject<HTMLElement>`, `ready?: boolean` | `{ onScroll }` | Restore a page's scroll container on Back (before paint, once `ready`); save on scroll and unmount |

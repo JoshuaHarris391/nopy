@@ -59,7 +59,7 @@ Indexing is the only place an entry's body is handed to a model. `processEntry()
 ```
 journalStore.processEntries(config, mode, onProgress, signal)
   └─ processAllEntries(entries, config, mode, onProgress, signal, { onRecord })
-       ├─ mode selects the batch: 'needed' | 'unindexed' | 'all'
+       ├─ mode selects the batch: 'needed' | 'all'
        └─ for each entry, oldest first:
             hints = buildIndexHints(entries so far, entry)     ← roster, recurring phrases, stated mood
             processEntry(entry, config, signal, hints)

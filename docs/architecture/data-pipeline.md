@@ -281,7 +281,7 @@ When the user clicks "Update insights" on Insights, "Rebuild all insights" in Se
 ```
 journalStore.processEntries(config, mode, onProgress, signal)
   └─ processAllEntries(entries, config, mode, onProgress, signal, { onRecord })
-       ├─ mode: 'needed' | 'unindexed' | 'all'
+       ├─ mode: 'needed' | 'all'
        └─ for each entry sequentially:
             hints = buildIndexHints(...)                 ← stated mood, people roster, recurring phrases
             processEntry(entry, config, signal, hints)
@@ -309,7 +309,6 @@ Updating is always something the writer asks for. The mode decides which entries
 | Mode | Entries | Used by |
 |---|---|---|
 | `needed` | Every entry for which `needsInsight(entry)` is true | "Update insights" on Insights |
-| `unindexed` | Entries that were never indexed | Nothing at present |
 | `all` | Everything | "Rebuild all insights" in Settings |
 
 `needsInsight()` (`src/services/entryRecords.ts`) is true for an entry that has text and was never indexed, has a stale record (`isStaleIndex()`), or was rewritten since (`isInsightOutdated()`). Until such an entry is read again, its old record stays visible and in use.

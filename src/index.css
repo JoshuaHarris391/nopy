@@ -52,16 +52,16 @@
   --concern-fill: rgba(196, 72, 60, 0.16);
   --concern-line: rgba(196, 72, 60, 0.5);
 
-  --font-display: 'p22-mackinac-pro', 'Lora', Georgia, serif;
-  --font-heading: 'p22-mackinac-pro', 'Lora', Georgia, serif;
+  --font-display: 'Lora', Georgia, serif;
+  --font-heading: 'Lora', Georgia, serif;
   --font-body: 'Source Serif 4', Charter, Georgia, serif;
   --font-ui: 'Source Sans 3', 'Nunito Sans', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-  --font-agent: 'p22-mackinac-pro', 'Lora', Georgia, serif;
+  --font-agent: 'Lora', Georgia, serif;
 
   --sidebar-width: 221px;
   --bottom-bar: 56px;
-  --font-title: 'freight-text-pro', 'Lora', Georgia, serif;
+  --font-title: 'Lora', Georgia, serif;
 
   /* The page frame (MainHeader and PageBody): reading and wide columns. */
   --content-max: 720px;
@@ -84,8 +84,6 @@
   /* Cards, panels and dialogs are cut; things a person presses are rounded. */
   --radius-surface: 0px;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
   --transition-gentle: 280ms ease-out;
   --transition-fast: 150ms ease-out;
   --transition-slow: 450ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -186,12 +184,6 @@ body::before {
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='5' stitchTiles='stitch'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2' intercept='-0.5'/%3E%3CfeFuncG type='linear' slope='2' intercept='-0.5'/%3E%3CfeFuncB type='linear' slope='2' intercept='-0.5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='512' height='512' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 256px;
-}
-
-/* OpenType features for Mackinac Pro */
-[data-mackinac] {
-  font-feature-settings: "liga" 1, "kern" 1, "onum" 1;
-  text-rendering: optimizeLegibility;
 }
 
 /* ── Animations ── */
@@ -385,20 +377,6 @@ body::before {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--sage);
-}
-
-/* ── Cancellable Button ── */
-.btn-cancellable {
-  display: inline-grid !important;
-}
-.btn-cancellable > * {
-  grid-area: 1 / 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.btn-cancellable:active {
-  transform: scale(0.95);
 }
 
 /* ── Text from markdown: replies, profiles and context cards ── */

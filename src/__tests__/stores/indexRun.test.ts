@@ -170,7 +170,7 @@ describe('An indexing run saves what the model returned', () => {
     ))
 
     const config = selectLlmConfig(useSettingsStore.getState())
-    const run = await useJournalStore.getState().processEntries(config, 'unindexed', noProgress)
+    const run = await useJournalStore.getState().processEntries(config, 'needed', noProgress)
 
     expect(run).toMatchObject({ attempted: 2, indexed: 2, failed: [] })
     expect(entryById('a').indexed).toBe(true)
@@ -203,7 +203,7 @@ describe('An indexing run saves what the model returned', () => {
     ))
 
     const config = selectLlmConfig(useSettingsStore.getState())
-    const run = await useJournalStore.getState().processEntries(config, 'unindexed', noProgress)
+    const run = await useJournalStore.getState().processEntries(config, 'needed', noProgress)
 
     expect(run.attempted).toBe(3)
     expect(run.indexed).toBe(2)
@@ -232,7 +232,7 @@ describe('An indexing run saves what the model returned', () => {
     createMock.mockRejectedValue(Object.assign(new Error('invalid x-api-key'), { status: 401 }))
 
     const config = selectLlmConfig(useSettingsStore.getState())
-    await expect(useJournalStore.getState().processEntries(config, 'unindexed', noProgress))
+    await expect(useJournalStore.getState().processEntries(config, 'needed', noProgress))
       .rejects.toThrow(/API key/)
 
     expect(createMock).toHaveBeenCalledTimes(1)
@@ -263,7 +263,7 @@ describe('An indexing run saves what the model returned', () => {
       })
 
     const config = selectLlmConfig(useSettingsStore.getState())
-    const run = await useJournalStore.getState().processEntries(config, 'unindexed', noProgress, controller.signal)
+    const run = await useJournalStore.getState().processEntries(config, 'needed', noProgress, controller.signal)
 
     expect(mondayFileDuringSecondRequest).toContain('summary: Monday was spent catching up on the quarterly report.')
     expect(run.indexed).toBe(1)
@@ -288,7 +288,7 @@ describe('An indexing run saves what the model returned', () => {
 
     await useJournalStore.getState().syncFromDisk()
     const config = selectLlmConfig(useSettingsStore.getState())
-    const run = await useJournalStore.getState().processEntries(config, 'unindexed', noProgress)
+    const run = await useJournalStore.getState().processEntries(config, 'needed', noProgress)
 
     expect(run).toMatchObject({ indexed: 1, failed: [] })
     expect(useJournalStore.getState().entries[0].sourceFilename).toBe('my-day.md')
@@ -319,7 +319,7 @@ describe('A lightweight model with a small output limit', () => {
     })
 
     const config = selectLlmConfig(useSettingsStore.getState())
-    const run = await useJournalStore.getState().processEntries(config, 'unindexed', noProgress)
+    const run = await useJournalStore.getState().processEntries(config, 'needed', noProgress)
 
     expect(run).toMatchObject({ attempted: 3, indexed: 3, failed: [] })
     const caps = createMock.mock.calls.map(([request]) => askedFor(request))
@@ -347,7 +347,7 @@ describe('A lightweight model with a small output limit', () => {
     })
 
     const config = selectLlmConfig(useSettingsStore.getState())
-    const failure = await useJournalStore.getState().processEntries(config, 'unindexed', noProgress).catch((e: Error) => e)
+    const failure = await useJournalStore.getState().processEntries(config, 'needed', noProgress).catch((e: Error) => e)
 
     expect(failure).toBeInstanceOf(Error)
     const message = (failure as Error).message
@@ -377,7 +377,7 @@ describe('A lightweight model with a small output limit', () => {
     })
 
     const config = selectLlmConfig(useSettingsStore.getState())
-    const run = await useJournalStore.getState().processEntries(config, 'unindexed', noProgress)
+    const run = await useJournalStore.getState().processEntries(config, 'needed', noProgress)
 
     expect(run.indexed).toBe(0)
     expect(run.failed).toHaveLength(2)

@@ -95,12 +95,8 @@ interface JournalState {
   syncFromDisk: () => Promise<{ added: number; updated: number; removed: number }>
   /** Resolves with the entries whose markdown file could not be written (id → reason). */
   applyProcessedMetadata: (results: Map<string, ProcessedEntry>) => Promise<Record<string, string>>
-  /**
-   * Index the entries `mode` selects, saving each record as it comes back.
-   * `within` limits the run to a subset (profile generation indexes only the
-   * entries in its scope); by default it runs over the whole journal.
-   */
-  processEntries: (config: LlmConfig, mode: IndexRunMode, onProgress: IndexProgress, signal?: AbortSignal, within?: JournalEntry[]) => Promise<IndexRunSummary>
+  /** Index the entries `mode` selects, saving each record as it comes back. */
+  processEntries: (config: LlmConfig, mode: IndexRunMode, onProgress: IndexProgress, signal?: AbortSignal) => Promise<IndexRunSummary>
   /** Index one entry. Rejects with an AbortError when it is stopped, by `signal` or by private mode going on. */
   reindexEntry: (id: string, config: LlmConfig, signal?: AbortSignal) => Promise<void>
   clear: () => Promise<void>
@@ -308,14 +304,13 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
     return writeErrors
   },
 
-  processEntries: async (config, mode, onProgress, signal, within) => {
+  processEntries: async (config, mode, onProgress, signal) => {
     // Private mode: never touch the LLM, even if a UI path slipped through.
     if (useSettingsStore.getState().privateMode) return { attempted: 0, indexed: 0, failed: [] }
     console.log('[process] processEntries called with journalPath:', getJournalPath(), 'entries:', getState().entries.length)
-    const entries = within ?? getState().entries
     // Each record is saved (state, IndexedDB, markdown) the moment it comes
     // back, so stopping the run or quitting the app keeps what was done.
-    const { attempted, indexed, failed } = await processAllEntries(entries, config, mode, onProgress, signal, {
+    const { attempted, indexed, failed } = await processAllEntries(getState().entries, config, mode, onProgress, signal, {
       onRecord: async (id, record) => {
         const writeErrors = await getState().applyProcessedMetadata(new Map([[id, record]]))
         if (writeErrors[id]) throw new Error(`Read, but its file could not be written: ${writeErrors[id]}`)

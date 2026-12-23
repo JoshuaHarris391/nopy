@@ -37,11 +37,6 @@ function toMap(arr: ContextInjection[]): InjectionMap {
   return Object.fromEntries(arr.map((i) => [i.id, i]))
 }
 
-function nextOrder(injection: InjectionMap): number {
-  const orders = Object.values(injection).filter((i) => i.injected).map((i) => i.order)
-  return orders.length > 0 ? Math.max(...orders) + 1 : 0
-}
-
 function getJournalPath(): string {
   return useSettingsStore.getState().journalPath
 }
@@ -57,7 +52,6 @@ interface ContextState {
   addNote: (note: ContextNote) => Promise<void>
   updateNote: (id: string, updates: Partial<ContextNote>) => Promise<void>
   deleteNote: (id: string) => Promise<void>
-  setInjected: (id: string, injected: boolean) => Promise<void>
   applyShelf: (orderedIds: string[]) => Promise<void>
   clear: () => Promise<void>
 }
@@ -166,15 +160,6 @@ export const useContextStore = create<ContextState>()((setState, getState) => {
       setState({ lastError: `Failed to delete note from disk: ${msg}` })
       throw e
     }
-  },
-
-  setInjected: async (id, injected) => {
-    const current = getState().injection
-    const existing = current[id]
-    const next: ContextInjection = injected
-      ? { id, injected: true, order: existing?.injected ? existing.order : nextOrder(current) }
-      : { id, injected: false, order: existing?.order ?? Number.MAX_SAFE_INTEGER }
-    await commitInjection({ ...current, [id]: next })
   },
 
   applyShelf: async (orderedIds) => {
