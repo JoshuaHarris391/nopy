@@ -77,7 +77,9 @@ function toLlmError(error: unknown): LlmError {
       return new LlmError('CONTEXT_TOO_LARGE', LLM_ERROR_MESSAGES.CONTEXT_TOO_LARGE, error)
     }
   }
-  return new LlmError('UNKNOWN', message, error)
+  // The SDK's message is the whole response as JSON. What Anthropic said is inside it.
+  const said = (error as { error?: { error?: { message?: unknown } } } | null)?.error?.error?.message
+  return new LlmError('UNKNOWN', typeof said === 'string' && said ? said : message, error)
 }
 
 export async function streamChatResponse(
