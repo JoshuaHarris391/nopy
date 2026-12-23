@@ -213,7 +213,13 @@ New work is refused in the stores: `startReply`, `reindexEntry`, `processEntries
 
 The function has explicit **token budgeting** — it estimates token usage and drops the oldest messages first when the history exceeds the budget. The token estimator is at `src/utils/tokenEstimator.ts`.
 
-This function is well-tested (`src/__tests__/services/contextAssembler.test.ts`). Don't split it up — it is a single logical operation.
+It is made of two parts: `buildSystemPrompt()` (1 to 4), which also reports which of the chosen items had room, and `fitMessages()` (5 and 6), which also reports how many of the oldest messages did not. Both are pure.
+
+The strip under the companion's header, `ReadingStrip`, says what the next message will carry by calling the same two. `components/chat/companionPrompt.ts` gathers what they need: `currentSources()` when a message is sent, `useSources()` to follow every change on the page. To change what goes into a prompt, change it there or in `contextAssembler.ts`, never in one of the two callers. The copy of the entry comes from `currentEntryContext()` in `conversationLinks.ts` for both.
+
+Anthropic and Venice reuse a prompt they have just seen and charge less for it, so any change to the text or its order costs the writer money.
+
+Tests: `src/__tests__/services/contextAssembler.test.ts` for the prompt, and `src/__tests__/integration/companion.test.tsx`, which compares the strip with the request that is sent.
 
 ---
 

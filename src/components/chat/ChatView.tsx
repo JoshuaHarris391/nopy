@@ -6,6 +6,7 @@ import { useProfileStore } from '../../stores/profileStore'
 import { useContextStore } from '../../stores/contextStore'
 import { useModelCatalogStore } from '../../stores/modelCatalogStore'
 import { isLlmConfigured } from '../../services/llm'
+import { useLocalModels } from '../../hooks/useLocalModels'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
@@ -15,6 +16,7 @@ import { ChatInput } from './ChatInput'
 import { ChatSessionPanel } from './ChatSessionPanel'
 import { ChatMessageList } from './ChatMessageList'
 import { CompanionSetup, SetupLine } from './CompanionSetup'
+import { ReadingStrip } from './ReadingStrip'
 import { useArrival } from './useArrival'
 import { useChatScroll } from './useChatScroll'
 import { useChatSend } from './useChatSend'
@@ -22,9 +24,8 @@ import { useChatSend } from './useChatSend'
 export function ChatView() {
   const llmConfig = useSettingsStore(useShallow(selectLlmConfig))
   const ready = isLlmConfigured(llmConfig)
-  const maxOutputTokens = useSettingsStore((s) => s.maxOutputTokens)
-  const contextBudget = useSettingsStore((s) => s.contextBudget)
-  const therapyType = useSettingsStore((s) => s.therapyType)
+  // Ask LM Studio how much its model can take only when it is the one in use.
+  const { models: localModels } = useLocalModels(llmConfig.provider === 'local' ? llmConfig.localBaseUrl : '')
   const sessionPanelCollapsed = useSettingsStore((s) => s.sessionPanelCollapsed)
   const toggleSessionPanel = useSettingsStore((s) => s.toggleSessionPanel)
   const setSessionPanelCollapsed = useSettingsStore((s) => s.setSessionPanelCollapsed)
@@ -73,9 +74,7 @@ export function ChatView() {
   const { handleSend, retry, generatingTitleId } = useChatSend({
     llmConfig,
     ready,
-    maxOutputTokens,
-    contextBudget,
-    therapyType,
+    localModels,
     snapToBottom,
   })
 
@@ -125,6 +124,8 @@ export function ChatView() {
             </span>
           )}
         </MainHeader>
+
+        {shown && ready && <ReadingStrip session={shown} draft={draft} llmConfig={llmConfig} localModels={localModels} />}
 
         <ChatMessageList
           session={shown}

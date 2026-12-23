@@ -2,16 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useChatStore, UNNAMED } from '../../stores/chatStore'
 import { useProfileStore } from '../../stores/profileStore'
-import { useJournalStore } from '../../stores/journalStore'
 import { useContextStore } from '../../stores/contextStore'
-import { useModelCatalogStore } from '../../stores/modelCatalogStore'
 import { useNotificationStore } from '../../stores/notificationStore'
 import { streamChatResponse, sendMessage, LlmError, LLM_ERROR_MESSAGES, type LlmConfig } from '../../services/llm'
-import { TOKEN_LIMITS, getModelContextWindow, resolveHostedModelId } from '../../services/models'
-import { assembleContext } from '../../services/contextAssembler'
-import { resolveContextItems, toInjectedItems } from '../../services/contextResolver'
-import { useLocalModels } from '../../hooks/useLocalModels'
-import { getTherapyPrompt, type TherapyType } from '../../services/prompts/therapists'
+import { TOKEN_LIMITS } from '../../services/models'
+import { currentSources, promptFor } from './companionPrompt'
+import type { LocalModel } from '../../hooks/useLocalModels'
 import type { ChatMessage, ChatUsage } from '../../types/chat'
 
 /**
@@ -51,23 +47,15 @@ function joinTurns(messages: Turn[]): Turn[] {
 export function useChatSend({
   llmConfig,
   ready,
-  maxOutputTokens,
-  contextBudget,
-  therapyType,
+  localModels,
   snapToBottom,
 }: {
   llmConfig: LlmConfig
   ready: boolean
-  maxOutputTokens: number
-  contextBudget: number
-  therapyType: TherapyType
+  localModels: LocalModel[]
   /** Called after the user/placeholder messages are appended so the view can scroll. */
   snapToBottom: () => void
 }) {
-  const localBaseUrl = useSettingsStore((s) => s.localBaseUrl)
-  // Probe LM Studio only in local mode so we can size the budget to the loaded
-  // window; in hosted modes we pass no models and fall back to the static map.
-  const { models: localModels } = useLocalModels(llmConfig.provider === 'local' ? localBaseUrl : '')
   const localModelsRef = useRef(localModels)
   useEffect(() => { localModelsRef.current = localModels }, [localModels])
 
@@ -138,30 +126,7 @@ export function useChatSend({
       if (signal.aborted) return
       if (!session) throw new Error('This conversation could not be opened.')
 
-      const profile = useProfileStore.getState().profile
-      const entries = useJournalStore.getState().entries
-      const ctx = useContextStore.getState()
-      const journalIndexLimit = useSettingsStore.getState().journalIndexLimit
-      const resolved = resolveContextItems(ctx.notes, ctx.injection, profile, entries, journalIndexLimit)
-      const injectedItems = toInjectedItems(resolved)
-      const hostedId = resolveHostedModelId(llmConfig)
-      const catalogWindow = llmConfig.provider === 'local' ? undefined : useModelCatalogStore.getState().contextWindowFor(hostedId)
-      const { tokens: window } = getModelContextWindow(
-        llmConfig,
-        localModelsRef.current,
-        useSettingsStore.getState().modelContextWindowOverride,
-        catalogWindow,
-      )
-
-      const { system, messages } = assembleContext(
-        session,
-        profile,
-        entries,
-        getTherapyPrompt(therapyType),
-        contextBudget,
-        session.entryContext ?? undefined,
-        { injectedItems, window, maxOutputTokens, journalIndexLimit },
-      )
+      const { system, messages } = promptFor(session, currentSources(llmConfig, localModelsRef.current))
 
       const usage = await new Promise<ChatUsage | undefined>((resolve, reject) => {
         // A stopped reply reports nothing more, so stop waiting for it here.
@@ -171,7 +136,7 @@ export function useChatSend({
           'main',
           system,
           joinTurns(messages),
-          maxOutputTokens,
+          useSettingsStore.getState().maxOutputTokens,
           (fullText) => useChatStore.getState().updateStreamingMessage(reply, fullText),
           (_fullText, billed) => resolve(billed),
           reject,
@@ -202,7 +167,7 @@ export function useChatSend({
     }
 
     await nameConversation(sessionId)
-  }, [llmConfig, maxOutputTokens, contextBudget, therapyType, snapToBottom, nameConversation])
+  }, [llmConfig, snapToBottom, nameConversation])
 
   const handleSend = useCallback(async (sessionId: string, content: string) => {
     if (!ready) return

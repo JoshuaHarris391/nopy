@@ -17,8 +17,31 @@ export function talkAboutMessage(title: string): string {
   return `Let's talk about "${title}"`
 }
 
+/**
+ * The copy of its entry that a conversation's next message carries. The journal
+ * has the last word. A conversation that was never matched to an entry keeps
+ * the copy it has, or needs its file read (`readFile`).
+ */
+export function currentEntryContext(session: ChatSession, entries: JournalEntry[]): {
+  context: ChatEntryContext | null
+  ref: string | null
+  readFile?: boolean
+} {
+  const context = session.entryContext ?? null
+  const ref = session.entryContextRef ?? null
+  if (session.entryId) {
+    const entry = entries.find((e) => e.id === session.entryId)
+    // Deleting an entry takes its words out of its conversations.
+    if (!entry) return { context: null, ref: null }
+    const now = contextFromEntry(entry)
+    const same = !!context && context.id === now.id && context.title === now.title && context.content === now.content && context.date === now.date
+    return { context: same ? context : now, ref: entry.sourceFilename ?? ref }
+  }
+  return { context, ref, readFile: !context && !!ref }
+}
+
 /** The title in a first message written by talkAboutMessage, or null. */
-function titleFromFirstMessage(session: ChatSession): string | null {
+export function titleFromFirstMessage(session: ChatSession): string | null {
   const first = session.messages[0]
   if (first?.role !== 'user') return null
   return first.content.match(/^Let's talk about "([\s\S]*)"$/)?.[1] ?? null

@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, act, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 
 /**
@@ -96,8 +96,10 @@ import { useModelCatalogStore } from '../../stores/modelCatalogStore'
 import { useNotificationStore } from '../../stores/notificationStore'
 import { useProfileStore } from '../../stores/profileStore'
 import { useSettingsStore } from '../../stores/settingsStore'
+import { SYSTEM_INDEX_ID, SYSTEM_PROFILE_ID } from '../../types/context'
 import type { ChatSession } from '../../types/chat'
 import type { JournalEntry } from '../../types/journal'
+import type { PsychologicalProfile } from '../../types/profile'
 
 const JOURNAL = '/journals/everyday'
 const chat = () => useChatStore.getState()
@@ -385,5 +387,141 @@ describe('Without a provider', () => {
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.getByRole('link', { name: 'Set up the companion' })).toHaveAttribute('href', '/settings#provider')
     expect(await saved('work')).toEqual(['An earlier question.', 'An earlier answer.'])
+  })
+})
+
+describe('What the companion is reading', () => {
+  const note = (id: string, title: string, content: string) => ({
+    id, title, content, tags: [], createdAt: '2026-12-01T09:00:00.000Z', updatedAt: '2026-12-01T09:00:00.000Z',
+  })
+  const profile = {
+    summary: 'Notices things late.', fullProfile: 'PROFILE TEXT', themes: [], createdAt: '2026-12-15T09:00:00.000Z',
+    updatedAt: '2026-12-15T09:00:00.000Z', entriesAnalyzed: 3,
+  } as unknown as PsychologicalProfile
+  const strip = () => screen.getByRole('group', { name: 'What the companion reads' })
+  /** The names on the line of the strip that starts with these words. */
+  const names = (start: string) => {
+    const line = [...strip().children].find((l) => l.textContent!.startsWith(start))
+    return line ? [...line.querySelectorAll('.reading-strip-name')].map((n) => n.textContent) : []
+  }
+  /** Where each of these stands in a request. -1 when it is not there. */
+  const places = (request: SentRequest, words: string[]) => words.map((w) => request.system.indexOf(w))
+  const ascending = (list: number[]) => list.every((at, i) => at >= 0 && (i === 0 || at > list[i - 1]))
+
+  beforeEach(async () => {
+    // The companion's own instructions take about 14,500 tokens. This leaves
+    // about 5,000 for the cards, and 10,000 if there are none and no older messages.
+    useSettingsStore.setState({ modelContextWindowOverride: 26000, maxOutputTokens: 1000, contextBudget: 500000, journalIndexLimit: 30 })
+    await openJournal(conversation('work', 'About work'), { ...conversation('mon', 'About Monday'), entryId: 'mon' })
+    act(() => {
+      useJournalStore.setState((s) => ({
+        entries: [...s.entries, { ...monday, id: 'tue', title: 'Tuesday', summary: 'INDEX SUMMARY', indexed: true }],
+      }))
+      useProfileStore.setState({ profile, loaded: true })
+      useContextStore.setState({
+        loaded: true,
+        notes: [note('dad', 'Dad', 'NOTE ON DAD'), note('long', 'Everything', 'LONG NOTE '.repeat(4000))],
+        injection: {
+          dad: { id: 'dad', injected: true, order: 0 },
+          long: { id: 'long', injected: true, order: 1 },
+          [SYSTEM_INDEX_ID]: { id: SYSTEM_INDEX_ID, injected: true, order: 2 },
+          [SYSTEM_PROFILE_ID]: { id: SYSTEM_PROFILE_ID, injected: true, order: 3 },
+        },
+      })
+    })
+  })
+  afterEach(() => useSettingsStore.setState({ modelContextWindowOverride: null, maxOutputTokens: 4096 }))
+
+  it('is exactly what the next message carries, and what there was no room for', async () => {
+    /**
+     * The companion reads whatever the writer chose, in their order, until the
+     * model's memory is full. An item that does not fit is skipped. The strip
+     * under the header has to say precisely that: a writer who sees "Dad" there
+     * must be able to rely on the companion knowing about Dad.
+     *
+     * Input: a conversation about an entry, with four chosen items of which the
+     * second is far too long. Read the strip, then send a message.
+     * Expected: the strip names the entry and three items in the chosen order,
+     * and the long one as left out. The request holds those three in that
+     * order, then the entry, and not the long one. Each name leads to its page.
+     */
+    renderApp()
+    await open('mon', 'About Monday')
+    expect(names('Reading')).toEqual(['Monday', 'Dad', '1 recent entry', 'Profile, 15 Dec'])
+    expect(names('No room')).toEqual(['Everything'])
+    const link = (name: string) => within(strip()).getByRole('link', { name }).getAttribute('href')
+    expect(['Monday', 'Dad', '1 recent entry', 'Profile, 15 Dec', 'Change what the companion reads'].map(link))
+      .toEqual(['/journal/mon', '/context', '/journal/list', '/profile', '/context'])
+
+    const request = await ask('Hello.')
+    expect(ascending(places(request, ['NOTE ON DAD', 'INDEX SUMMARY', 'PROFILE TEXT', 'The review went badly.']))).toBe(true)
+    expect(request.system).not.toContain('LONG NOTE')
+  })
+
+  it('follows every change at once', async () => {
+    /**
+     * The strip is about the next message, so it is wrong as soon as anything
+     * that message carries has changed, wherever the change was made.
+     *
+     * Input: with the conversation open, in turn: rename the entry; put
+     * the profile in, before the note; replace the profile; delete the entry;
+     * take everything out.
+     * Expected: the strip changes with each one, and the requests sent after
+     * the second and the last step agree with it. A deleted entry keeps its name
+     * and is not a link.
+     */
+    const inConversation = conversation('mon', 'About Monday')
+    inConversation.messages[0].content = 'Let\'s talk about "Monday"'
+    await openJournal({ ...inConversation, entryId: 'mon' })
+    act(() => useContextStore.setState({
+      loaded: true, notes: [note('dad', 'Dad', 'NOTE ON DAD')], injection: { dad: { id: 'dad', injected: true, order: 0 } },
+    }))
+    act(() => useProfileStore.setState({ profile, loaded: true }))
+    renderApp()
+    await open('mon', 'About Monday')
+    expect(names('Reading')).toEqual(['Monday', 'Dad'])
+
+    await act(async () => { await useJournalStore.getState().updateEntry('mon', { title: 'The review' }) })
+    expect(names('Reading')).toEqual(['The review', 'Dad'])
+    await act(async () => { await useContextStore.getState().applyShelf([SYSTEM_PROFILE_ID, 'dad']) })
+    expect(names('Reading')).toEqual(['The review', 'Profile, 15 Dec', 'Dad'])
+    const first = await ask('Hello.')
+    expect(ascending(places(first, ['PROFILE TEXT', 'NOTE ON DAD', '**The review**']))).toBe(true)
+    await then(() => { first.say('Yes?'); first.finish() })
+
+    act(() => useProfileStore.setState({ profile: { ...profile, createdAt: '2026-12-20T09:00:00.000Z' } }))
+    expect(names('Reading')).toEqual(['The review', 'Profile, 20 Dec', 'Dad'])
+    await act(async () => { await useJournalStore.getState().deleteEntry('mon') })
+    expect(names('Reading')).toEqual(['Profile, 20 Dec', 'Dad'])
+    expect(names('Deleted')).toEqual(['Monday'])
+    expect(within(strip()).queryByRole('link', { name: 'Monday' })).toBeNull()
+
+    await act(async () => { await useContextStore.getState().applyShelf([]) })
+    expect(strip()).toHaveTextContent('Reading only this conversation')
+    const last = await ask('And now?')
+    expect(last.system).not.toMatch(/PROFILE TEXT|NOTE ON DAD|went badly/)
+  })
+
+  it('says when the start of a long conversation no longer fits', async () => {
+    /**
+     * A conversation can outgrow what the model can hold. The oldest messages
+     * are then not sent, and without a word about it the companion would seem
+     * to have forgotten them for no reason. A long message being written takes
+     * room as well, so it counts before it is sent.
+     *
+     * Input: a short conversation; type a message of about 11,000 tokens; send.
+     * Expected: nothing is left out at first. With the long message in the box
+     * the strip says that the first two messages have no room, and the request
+     * does not hold them.
+     */
+    act(() => useContextStore.setState({ notes: [], injection: {}, loaded: true }))
+    renderApp()
+    await open('work', 'About work')
+    expect(names('No room')).toEqual([])
+    const long = 'so '.repeat(15000)
+    fireEvent.change(await input(), { target: { value: long } })
+    expect(names('No room')).toEqual(['the first 2 messages here'])
+    const request = await ask(long)
+    expect(JSON.stringify(request.messages)).not.toContain('An earlier')
   })
 })

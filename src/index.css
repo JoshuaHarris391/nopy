@@ -360,6 +360,49 @@ body::before {
   margin-bottom: 0;
 }
 
+/* ── What the companion reads (ReadingStrip) ── */
+.reading-strip {
+  flex-shrink: 0;
+  /* Many cards wrap onto more lines. Past about four they scroll, so the conversation keeps its room. */
+  max-height: 116px;
+  overflow-y: auto;
+  padding: 8px 44px;
+  border-bottom: 1px solid var(--stone);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  line-height: 22px;
+  color: var(--sage-text);
+}
+.reading-strip-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  max-width: var(--content-max);
+  min-height: 22px;
+  margin: 0 auto;
+}
+.reading-strip-line + .reading-strip-line { margin-top: 4px; }
+.reading-strip-name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--manuscript);
+}
+.reading-strip-link {
+  padding: 0 7px;
+  border-radius: var(--radius-sm);
+  /* Drawn inside, so the focus ring and the border are not cut off by the strip. */
+  box-shadow: inset 0 0 0 1px var(--stone);
+  outline-offset: -2px !important;
+  text-decoration: none;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+.reading-strip-link:hover {
+  color: var(--forest-text);
+  background: var(--warm-cream);
+}
+
 /* ── Date Picker (DateTimePicker) ── */
 /* Map react-day-picker's tokens onto our design system so it inherits both
    light and dark themes (the underlying tokens swap under [data-theme="dark"]). */

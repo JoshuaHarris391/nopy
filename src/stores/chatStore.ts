@@ -4,7 +4,7 @@ import type { ChatSession, ChatSessionMeta, ChatMessage, ChatEntryContext, ChatU
 import type { JournalEntry } from '../types/journal'
 import { scheduleChatSave, flushChatSave, loadChatFromDisk, hydrateEntryContext } from '../services/chatPersistence'
 import { registerSaver, saveBeforeWindowCloses } from '../services/pendingSaves'
-import { contextFromEntry, conversationForEntry, matchEntry } from '../services/conversationLinks'
+import { contextFromEntry, conversationForEntry, currentEntryContext, matchEntry } from '../services/conversationLinks'
 import { useSettingsStore } from './settingsStore'
 import { useJournalStore } from './journalStore'
 import { usePendingEntryStore } from './pendingEntryStore'
@@ -645,28 +645,15 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     const session = active?.id === id ? active : await get<ChatSession>(`chat:session:${id}`)
     if (!session) return
 
-    const { entryId, entryContext, entryContextRef } = session
-    const entry = entryId ? useJournalStore.getState().entries.find((e) => e.id === entryId) : undefined
-    if (entry) {
-      const next = contextFromEntry(entry)
-      const ref = entry.sourceFilename ?? entryContextRef ?? null
-      const same = !!entryContext && entryContext.id === next.id && entryContext.title === next.title
-        && entryContext.content === next.content && entryContext.date === next.date
-      if (same && ref === entryContextRef) return
-      await patchSession(id, { entryContext: next, entryContextRef: ref })
+    const { context, ref, readFile } = currentEntryContext(session, useJournalStore.getState().entries)
+    if (!readFile) {
+      if (context === (session.entryContext ?? null) && ref === (session.entryContextRef ?? null)) return
+      await patchSession(id, { entryContext: context, entryContextRef: ref })
       return
     }
-
-    // It was about an entry the journal no longer has.
-    if (entryId) {
-      if (entryContext || entryContextRef) await patchSession(id, { entryContext: null, entryContextRef: null })
-      return
-    }
-
-    // It was never matched to an entry. Keep the copy; without one, read the file.
     const journalPath = useSettingsStore.getState().journalPath
-    if (entryContext || !entryContextRef || !journalPath) return
-    const fromFile = await hydrateEntryContext(entryContextRef, journalPath)
+    if (!ref || !journalPath) return
+    const fromFile = await hydrateEntryContext(ref, journalPath)
     if (fromFile) await patchSession(id, { entryContext: fromFile })
   },
 
