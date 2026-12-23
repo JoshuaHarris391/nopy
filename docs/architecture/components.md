@@ -80,8 +80,8 @@ const { onScroll } = useRememberedScroll(scrollRef, loaded)
 **Notices** (`app/NoticeStack.tsx`) are results and errors. `Sidebar` renders the stack in one place at every width, and only its styles change:
 
 - With the sidebar open they are in it, above running work and the status line. `--notice-space` is not set, so nothing on the page moves.
-- With the sidebar folded, or under 768px, they are at the top right under the header. The stack then writes its height to `--notice-space`, and `MainHeader` leaves that much room beneath itself, so notices push the page down and never cover it. Every page needs a `MainHeader` for this to work.
-- Errors are announced at once (`role="alert"`), everything else when the screen reader is free (`role="status"`). The regions are never taken off the page, because putting one back announces everything in it again. This is why the sidebar keeps an empty box under 768px. Do not render the stack twice or move it when the layout changes.
+- With the sidebar folded or away, or under 768px, they are at the top right under the header. The stack then writes its height to `--notice-space`, and `MainHeader` leaves that much room beneath itself, so notices push the page down and never cover it. A conversation has no `MainHeader` and leaves the same room under its own bar, with a `.notice-space` element. Every page needs one or the other.
+- Errors are announced at once (`role="alert"`), everything else when the screen reader is free (`role="status"`). The regions are never taken off the page, because putting one back announces everything in it again. This is why the sidebar keeps an empty box under 768px and in a conversation. Do not render the stack twice or move it when the layout changes.
 
 **Colours and sizes** are tokens in `src/index.css`. For text use `--forest-text`, `--sage-text`, `--bark-text`, `--coral-text` and `--green-text`; the plain Forest, Sage, Bark, Coral and Gentle Green are for lines and icons. `--on-accent` is text on Forest and on `--bark-fill`, and `--on-danger` is text on `--danger-fill`. `__tests__/design/contrast.test.ts` holds them all to 4.5:1, and `__tests__/design/styleScan.test.ts` fails on a font size typed as a number. [DESIGN.MD](../design/DESIGN.MD) says what each is for.
 
@@ -125,7 +125,7 @@ View components are page-level components rendered by the router. Each lives in 
 | View | Directory | Key files |
 |---|---|---|
 | Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryPage.tsx`, `PagePreview.tsx`, `EntryNav.tsx`, `EntryMenu.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx`, `PageCarousel.tsx` (turning a page) |
-| Companion | `components/chat/` | `ChatView.tsx` (both addresses), `CompanionPage.tsx` (where the writer left off, and past conversations), `whereLeftOff.ts` (the words on its card), `ConversationMenu.tsx`, `RenameField.tsx`, `useShownRow.ts`, `useOpenConversation.ts` (the conversation at the address), `useArrival.ts` (from an entry to its conversation), `useChatSend.ts`, `ReadingStrip.tsx` and `companionPrompt.ts` (what the next message carries), `CompanionSetup.tsx` (without a provider), `ChatMessage.tsx`, `ChatInput.tsx` |
+| Companion | `components/chat/` | `ChatView.tsx` (both addresses), `CompanionPage.tsx` (where the writer left off, and past conversations), `ConversationPage.tsx` (one conversation), `ConversationHead.tsx` (its name and what it is about), `WayBack.tsx`, `ChatMessageList.tsx`, `whereLeftOff.ts` (the words on its card), `ConversationMenu.tsx`, `RenameField.tsx`, `useShownRow.ts`, `useOpenConversation.ts` (the conversation at the address), `useArrival.ts` (from an entry to its conversation), `useChatSend.ts`, `ReadingStrip.tsx` and `companionPrompt.ts` (what the next message carries), `CompanionSetup.tsx` (without a provider), `ChatMessage.tsx`, `ChatInput.tsx` |
 | Profile | `components/profile/` | `ProfileView.tsx`, `ProfileOverview.tsx` (the profile in short), `EmptyProfile.tsx` (what the page says before there is one), `NextProfile.tsx` (what the next one is written from), `ProfileProgress.tsx`, `ProfileHistoryPanel.tsx`, `LeafCatcherGame.tsx` (while one is written) |
 | Insights | `components/insights/` | `InsightsView.tsx`, `InsightsSections.tsx`, `InsightsUpdate.tsx` (the update button, its progress and what it left), `useInsightsUpdate.ts`, `charts/` |
 | What nopy reads (`/context`) | `components/context/` | `ContextView.tsx`, `ContextShelf.tsx` ("Reads"), `ContextGrid.tsx` ("Not read"), `ContextCard.tsx`, `ContextBudgetBar.tsx` (the meter), `promptFit.ts`, `ContextNoteEditor.tsx`, `ContextItemViewer.tsx` |
@@ -137,6 +137,8 @@ View components are page-level components rendered by the router. Each lives in 
 ### Sidebar
 
 `navItems.ts` holds the groups Write, Talk and Look back for the sidebar and the bottom bar, and `isCurrent()` decides which item a page belongs to: `/context` counts as Companion. Private mode leaves Write. Folding or unfolding the sidebar moves focus to the button that undoes it. All entries and What nopy reads are reached from the journal and the companion's page.
+
+**In a conversation the sidebar is away.** `AppShell` leaves out the bottom bar and passes `away` to `Sidebar`, which then renders only its notices. Its box leaves the row but keeps its width, so nothing slides when it comes back, and what the writer chose about folding is not touched. After leaving, focus goes to the page if the pressed button took it along.
 
 **Running work is told once.** Insights, Profile and an entry's page each show their own work with Stop. `useRunningWork()` returns the work that the page being shown says nothing about. The open sidebar shows it as rows, the folded one as rings that lead to its page, and under 768px it is a card among the notices. It is not in a live region, because the writer started it. If one entry fails after its page was left, the hook raises a notice.
 
@@ -164,15 +166,19 @@ Cards and untitled rows show the start of an entry through `plainText(markdown, 
 
 **From an entry**, `useArrival` replaces `/chat` with the conversation's address, so history holds the entry and then the conversation. Nothing but the header shows on the way. It does so only while the writer is still on the companion's page.
 
-**The way back** is the header's usual arrow. A conversation with nothing before it gets one to the companion's page, which takes its place in history.
+**The way back** (`WayBack`) stands in words in the conversation's bar: where the writer came from, or the companion's page when there was nothing before, which then takes the conversation's place in history.
 
 `CompanionPage` shows the conversation last written in on a card, with the last question the companion asked, and the others by month. It reads that conversation with `getSession()`, which does not open it. The question comes from an AI, so it is plain text (`plainText()`, then React), never HTML. Conversations nobody has written in are not listed. After the way back, focus is on the conversation the writer was in.
 
-`ConversationMenu` is the "…" button with Rename and Delete, and asks before deleting. The page does the renaming with `RenameField` in the place of the name. `useShownRow` decides which one row shows its button: the one whose panel is open, else the one pointed at, else the one with keyboard focus. Do not use `:hover` for this, or two could show at once. Where nothing can hover, all of them show.
+`ConversationMenu` is the "…" button with Rename and Delete, and asks before deleting. The page does the renaming with `RenameField` in the place of the name. `useShownRow` decides which one row shows its button: the one whose panel is open, else the one pointed at, else the one with keyboard focus. Do not use `:hover` for this, or two could show at once. Where nothing can hover, all of them show. The time of a message works the same way, and there a tap counts until the next one.
 
-In a conversation the header, strip, messages and input share the `reading` frame. What stands between the header and the body uses `.chat-frame` and `pageColumn('reading')` to land on the same edges.
+**A conversation's page** uses neither `MainHeader` nor `PageBody`. Its title, messages and message box share `.conversation-column`, measured from the window, so a scrollbar does not move it. `.writer-words` sets the writer's messages and the message box alike, so lines break where they will once sent. The fades at both ends of the words are `::before` and `::after` of `.conversation-words`, over the column only.
 
-`useChatScroll` opens a conversation at its end and follows new text until the writer scrolls up. Only scrolling up stops it.
+**The opening message nopy writes** ("Let's talk about ...") is not shown, because the line under the title says the same. `isOpeningByNopy()` decides this for the page and for the card. It is still saved, counted and sent, so read `session.messages` for anything but the screen.
+
+`ChatMessage` is memoised: pointing at a message or typing must not read every message's Markdown again.
+
+`useChatScroll` opens a conversation at its end and follows new text until the writer scrolls up. Only scrolling up stops it. It also keeps the place when the message box grows or a long name arrives above, because WebKit does not.
 
 ### An open entry
 

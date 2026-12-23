@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useLayoutEffect, type RefObject } from 'react'
+import { useRef, useEffect, useLayoutEffect, type RefObject } from 'react'
 import { ArrowUp } from 'lucide-react'
 
 interface ChatInputProps {
@@ -12,8 +12,6 @@ interface ChatInputProps {
 }
 
 export function ChatInput({ inputRef: textareaRef, conversationId, value, onChange, onSend, disabled }: ChatInputProps) {
-  const [focused, setFocused] = useState(false)
-
   const handleSend = () => {
     const trimmed = value.trim()
     if (trimmed && !disabled) onSend(trimmed)
@@ -26,16 +24,18 @@ export function ChatInput({ inputRef: textareaRef, conversationId, value, onChan
     }
   }
 
-  // As tall as its words, whether they were typed or were waiting here.
+  const paperRef = useRef<HTMLDivElement>(null)
+  // As tall as its words, whether they were typed or were waiting here. The
+  // paper keeps its height while the words are measured: if it shrank, the
+  // conversation above would grow for a moment and lose its place.
   useLayoutEffect(() => {
     const el = textareaRef.current
-    if (!el) return
-    // Measure desired height without visible reflow:
-    // overflow hidden prevents the container from shifting during measurement
-    el.style.overflow = 'hidden'
+    const paper = paperRef.current
+    if (!el || !paper) return
+    paper.style.height = `${paper.offsetHeight}px`
     el.style.height = '0'
-    el.style.height = `${Math.max(el.scrollHeight, 60)}px`
-    el.style.overflow = ''
+    el.style.height = `${el.scrollHeight}px`
+    paper.style.height = ''
   }, [value, textareaRef])
 
   // Opening a conversation puts the cursor here. So does the end of a reply,
@@ -51,65 +51,41 @@ export function ChatInput({ inputRef: textareaRef, conversationId, value, onChan
   const hasText = value.trim().length > 0
 
   return (
-    <div
-      style={{
-        marginTop: 0,
-        paddingBottom: 16,
-        position: 'relative',
-        borderTop: focused ? '2px solid var(--forest)' : '2px solid var(--stone)',
-        transition: 'border-color 200ms ease-out',
-        paddingTop: 16,
-      }}
-    >
+    <div ref={paperRef} className="message-box">
       <textarea
         ref={textareaRef}
         aria-label="Your message"
+        className="writer-words"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
         placeholder="Share what's on your mind..."
         disabled={disabled}
         rows={1}
-        style={{
-          width: '100%',
-          border: 'none',
-          background: 'transparent',
-          fontFamily: 'var(--font-body)',
-          fontSize: 'var(--text-body)',
-          lineHeight: 1.8,
-          color: 'var(--ink)',
-          outline: 'none',
-          resize: 'none',
-          minHeight: 60,
-          // A long message scrolls, so the conversation stays in view above it.
-          maxHeight: '30vh',
-          paddingRight: 40,
-          caretColor: 'var(--forest)',
-        }}
       />
+      {/* In the paper's margin, so the words end where they will once they are sent. */}
       <button
         onClick={handleSend}
         aria-label="Send"
         disabled={disabled || !hasText}
-        className="flex items-center justify-center cursor-pointer"
+        className="nopy-focus flex items-center justify-center cursor-pointer"
         style={{
           position: 'absolute',
           bottom: 20,
-          right: 0,
-          width: 30,
-          height: 30,
-          borderRadius: '50%',
+          right: 3, // clear of the scrollbar of a long message
+          width: 24,
+          height: 32,
+          padding: 0,
+          borderRadius: 'var(--radius-sm)',
+          outlineOffset: -2,
           background: 'transparent',
           border: 'none',
           color: 'var(--forest)',
           opacity: hasText && !disabled ? 1 : 0,
-          transition: 'opacity 200ms ease-out',
           pointerEvents: hasText && !disabled ? 'auto' : 'none',
         }}
       >
-        <ArrowUp size={18} strokeWidth={2} />
+        <ArrowUp size={16} strokeWidth={2} />
       </button>
     </div>
   )

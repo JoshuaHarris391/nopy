@@ -10,7 +10,8 @@ import type { ChatSession } from '../../types/chat'
 export function useChatScroll(session: ChatSession | null) {
   const messages = session?.messages
   const sessionId = session?.id
-  const messagesEndRef = useRef<HTMLDivElement>(null)
+  /** What scrolls with the messages above the first of them. */
+  const headRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const isNearBottomRef = useRef(true)
   const rafRef = useRef<number | null>(null)
@@ -82,13 +83,23 @@ export function useChatScroll(session: ChatSession | null) {
     }
   }, [])
 
-  // The message box and the strip above grow and take room from the messages.
-  // Someone reading the end should still see the end.
+  // The message box and the strip grow and take room from the messages, and a
+  // name that arrives can be longer than the line kept for it. Someone reading
+  // the end should still see the end, and someone reading further up the same
+  // words. (WebKit does not see to that itself, so `overflow-anchor` is off.)
   useEffect(() => {
     const el = scrollContainerRef.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => { if (isNearBottomRef.current) el.scrollTop = el.scrollHeight })
+    const head = headRef.current
+    let headHeight = head?.offsetHeight ?? 0
+    const observer = new ResizeObserver(() => {
+      const grown = (head?.offsetHeight ?? 0) - headHeight
+      headHeight += grown
+      if (isNearBottomRef.current) el.scrollTop = el.scrollHeight
+      else if (el.scrollTop > 0) el.scrollTop += grown
+    })
     observer.observe(el)
+    if (head) observer.observe(head)
     return () => observer.disconnect()
   }, [sessionId]) // the messages are only on the page while a conversation is
 
@@ -107,5 +118,5 @@ export function useChatScroll(session: ChatSession | null) {
     })
   }, [])
 
-  return { scrollContainerRef, messagesEndRef, handleScroll, snapToBottom }
+  return { scrollContainerRef, headRef, handleScroll, snapToBottom }
 }

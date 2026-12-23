@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { memo, type CSSProperties } from 'react'
 import { renderMarkdown } from '../../utils/renderMarkdown'
 import type { ChatMessage as ChatMessageType } from '../../types/chat'
 
@@ -6,55 +6,40 @@ interface ChatMessageProps {
   message: ChatMessageType
 }
 
-export function ChatMessage({ message }: ChatMessageProps) {
-  const isAgent = message.role === 'assistant'
+const remark: CSSProperties = { fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', lineHeight: 1.5, color: 'var(--sage-text)' }
+
+/** Said where a reply should have been. It must make sense on a page with nothing else on it. */
+export function NoAnswer() {
+  return <p style={remark}>The companion didn’t answer.</p>
+}
+
+/** The words of one message. Memoised, because reading the Markdown of a long conversation again is slow. */
+export const ChatMessage = memo(function ChatMessage({ message }: ChatMessageProps) {
+  const noWords = !message.content.trim()
 
   return (
-    <div style={{ animation: 'msgIn 350ms ease-out' }}>
-      <div
-        className="chat-message-content"
-        style={
-          isAgent
-            ? {
-                fontFamily: 'var(--font-agent)',
-                fontSize: 'var(--text-body)',
-                lineHeight: 1.7,
-                color: 'var(--manuscript)',
-                fontWeight: 400,
-              }
-            : {
-                background: 'var(--warm-cream)',
-                borderRadius: 'var(--radius-surface)',
-                padding: '20px 24px',
-                fontFamily: 'var(--font-body)',
-                fontSize: 'var(--text-body)',
-                lineHeight: 1.7,
-                color: 'var(--ink)',
-              }
-        }
-      >
-        {message.streaming && message.content === ''
-          ? <TypingDots />
-          : <span dangerouslySetInnerHTML={{ __html: renderMarkdown(message.content) }} />}
-      </div>
-      {message.unfinished && (
-        <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', lineHeight: 1.5, marginTop: message.content ? 10 : 0, color: message.error ? 'var(--coral-text)' : 'var(--sage-text)' }}>
-          {message.error ?? 'This reply was cut short.'}
-        </p>
+    <div className={message.role === 'assistant' ? 'companion-words' : 'writer-words'}>
+      {!(message.unfinished && noWords) && (
+        <div className="chat-message-content">
+          {message.streaming && noWords
+            ? <TypingDots />
+            : <span dangerouslySetInnerHTML={{ __html: renderMarkdown(message.content) }} />}
+        </div>
       )}
-      <div
-        style={{
-          fontFamily: 'var(--font-ui)',
-          fontSize: 'var(--text-meta)',
-          color: 'var(--sage-text)',
-          marginTop: 6,
-        }}
-      >
-        {format(new Date(message.timestamp), 'h:mm a')}
-      </div>
+      {message.unfinished && (
+        <div style={{ marginTop: noWords ? 0 : 10 }}>
+          {noWords && <NoAnswer />}
+          <p style={{ ...remark, color: message.error ? 'var(--coral-text)' : 'var(--sage-text)' }}>
+            {message.error
+              // Already said by the line above.
+              ? noWords ? message.error.replace(/^The reply didn’t arrive\. /, '') : message.error
+              : !noWords && 'This reply was cut short.'}
+          </p>
+        </div>
+      )}
     </div>
   )
-}
+})
 
 function TypingDots() {
   return (

@@ -1,53 +1,49 @@
+import { memo } from 'react'
 import { Button } from '../ui/Button'
-import { PageBody } from '../ui/PageBody'
-import { ChatMessage } from './ChatMessage'
+import { NoAnswer, ChatMessage } from './ChatMessage'
+import { useShownRow } from './useShownRow'
 import { needsReply } from '../../stores/chatStore'
+import { isOpeningByNopy } from '../../services/conversationLinks'
+import { timeInWords } from '../../utils/dayInWords'
 import type { ChatSession } from '../../types/chat'
 
 /**
- * Scrollable chat body: the messages of the open conversation, and nothing
- * until it has opened.
- * Scroll refs/handlers are owned by the parent's useChatScroll so send
- * actions can snap the same container.
+ * What has been said. The opening message nopy writes about an entry is left
+ * out, because the line under the title says the same. It is only not shown:
+ * it is saved, counted and sent like any other.
  */
-export function ChatMessageList({
-  session,
-  ready,
-  onRetry,
-  scrollContainerRef,
-  onScroll,
-  messagesEndRef,
-}: {
-  session: ChatSession | null
+export function ChatMessageList({ session, ready, onRetry }: {
+  session: ChatSession
   ready: boolean
   onRetry: () => void
-  scrollContainerRef: React.RefObject<HTMLDivElement | null>
-  onScroll: () => void
-  messagesEndRef: React.RefObject<HTMLDivElement | null>
 }) {
+  const messages = isOpeningByNopy(session) ? session.messages.slice(1) : session.messages
+  const { shownRow, rowProps } = useShownRow()
+
   return (
-    <PageBody width="reading" scrollRef={scrollContainerRef} onScroll={onScroll}>
-      {session && (
-        <>
-          {/* Messages */}
-          <div className="flex flex-col" style={{ gap: 32 }}>
-            {session.messages.map((msg) => (
-              <ChatMessage key={msg.id} message={msg} />
-            ))}
-          </div>
-          {ready && needsReply(session) && (
-            <div style={{ marginTop: 12 }}>
-              {!session.messages.at(-1)?.unfinished && (
-                <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--sage-text)', marginBottom: 10 }}>
-                  This message got no reply.
-                </p>
-              )}
-              <Button variant="secondary" className="nopy-focus" onClick={onRetry}>Try again</Button>
-            </div>
-          )}
-          <div ref={messagesEndRef} />
-        </>
+    <>
+      {/* Pointing at a message redraws this list, but no message: ChatMessage is memoised. */}
+      {messages.map((message) => (
+        <div key={message.id} className="message" {...rowProps(message.id)}>
+          <ChatMessage message={message} />
+          <MessageTime timestamp={message.timestamp} shown={shownRow === message.id} />
+        </div>
+      ))}
+      {ready && needsReply(session) && (
+        <div className="message" style={{ padding: '0 24px' }}>
+          {!session.messages.at(-1)?.unfinished && <div style={{ marginBottom: 12 }}><NoAnswer /></div>}
+          <Button variant="secondary" className="nopy-focus" onClick={onRetry}>Try again</Button>
+        </div>
       )}
-    </PageBody>
+    </>
   )
 }
+
+/** Seen only while its message is pointed at. Screen readers can always read it. */
+const MessageTime = memo(function MessageTime({ timestamp, shown }: { timestamp: string; shown: boolean }) {
+  return (
+    <time dateTime={timestamp} className="message-time" style={{ opacity: shown ? 1 : 0 }}>
+      {timeInWords(timestamp)}
+    </time>
+  )
+})

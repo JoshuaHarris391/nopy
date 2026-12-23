@@ -1,4 +1,5 @@
 import type { ChatSession, ChatSessionMeta } from '../../types/chat'
+import { isOpeningByNopy } from '../../services/conversationLinks'
 import { plainText } from '../../utils/plainText'
 
 const MAX_LENGTH = 160
@@ -40,11 +41,12 @@ export function lastQuestion(reply: string): string {
 /**
  * The words a conversation stopped at: what the companion last asked, or the
  * start of what the writer said when no reply came. A reply that is still
- * arriving does not count yet.
+ * arriving does not count yet, and neither does the opening message that nopy
+ * writes about an entry: the writer did not say it.
  */
 export function lastWords(session: ChatSession): { from: 'writer' | 'companion'; text: string } | null {
   const last = session.messages.findLast((m) => !m.streaming && m.content.trim() !== '')
-  if (!last) return null
+  if (!last || (last === session.messages[0] && isOpeningByNopy(session))) return null
   return last.role === 'assistant'
     ? { from: 'companion', text: lastQuestion(last.content) }
     : { from: 'writer', text: short(plainText(last.content, last.content.length)) }

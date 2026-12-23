@@ -316,6 +316,14 @@ body::before {
   .app-main { padding-bottom: var(--bottom-bar); }
 }
 
+/* In a conversation it gives up its place but not its width, so nothing slides
+   when it comes back. What is in it is not rendered, apart from the notices. */
+.sidebar--away {
+  position: absolute;
+  height: 0;
+  border: none;
+}
+
 /* ── Notices (NoticeStack) ── */
 /* At the top right, when the sidebar is folded or there is none. */
 .notice-stack {
@@ -345,11 +353,6 @@ body::before {
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
-}
-
-@keyframes msgIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes typing {
@@ -440,12 +443,170 @@ body::before {
 }
 :is(.chat-message-content, .profile-markdown, .context-markdown) table::-webkit-scrollbar { height: 6px; }
 
-/* ── The companion's page ── */
-/* The same column as a framed header and body, for what stands between and below them. */
+/* ── The reading strip's frame ── */
+/* The same column as a framed header and body, for what stands between them. */
 .chat-frame {
   flex-shrink: 0;
   padding: 0 calc(var(--page-gutter) + var(--scrollbar-room)) 0 var(--page-gutter);
 }
+
+/* ── A conversation ── */
+/* Nothing but the words. They, their title and the message box share one column,
+   and the title and the companion's words are set in as far as the writer's
+   words are inside their paper, so every line starts at the same edge. The page
+   is as wide as the window, and a column measured from the window stands still
+   whatever a scrollbar takes. */
+.conversation {
+  --column: min(var(--content-max), 100vw - 40px);
+  --column-left: calc((100vw - var(--column)) / 2);
+  --words-inset: 24px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+.conversation-column {
+  width: var(--column);
+  margin-left: var(--column-left);
+}
+.conversation-bar {
+  flex-shrink: 0;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* The menu's dots stand in the middle of a wider button. */
+  padding: 0 20px 0 28px;
+}
+@media (max-width: 639px) {
+  .conversation-bar { padding: 0 12px 0 20px; }
+}
+.conversation-words {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.conversation-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: scroll;
+  overflow-anchor: none; /* useChatScroll keeps the place, in every browser alike */
+}
+/* Words fade into the page instead of being cut off. Only over the column, so
+   the scrollbar stays clear, and a little wider, to cover its edge. */
+.conversation-words::before,
+.conversation-words::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--column-left) - 4px);
+  width: calc(var(--column) + 8px);
+  pointer-events: none;
+}
+/* Comes in with the first pixels of scrolling: at the top the title is whole. */
+.conversation-words::before {
+  top: 0;
+  height: 44px;
+  background: linear-gradient(to bottom, var(--parchment), transparent);
+  opacity: var(--scrolled, 0);
+}
+.conversation-words::after {
+  bottom: 0;
+  height: 56px;
+  background: linear-gradient(to top, var(--parchment), transparent);
+}
+/* The end of the last message and its time stand clear of the fade. */
+.conversation-scroll > .conversation-column { padding: 20px 0 80px; }
+.conversation-head {
+  padding: 0 var(--words-inset);
+  overflow-wrap: anywhere;
+}
+.conversation-head h1 {
+  min-height: 1.3em;
+  font-family: var(--font-display);
+  font-size: var(--text-h2);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.conversation-head p {
+  min-height: 1.7em;
+  margin-top: 6px;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  line-height: 1.7;
+  color: var(--sage-text);
+}
+.conversation-entry {
+  text-decoration: underline;
+  text-decoration-color: var(--stone);
+  text-underline-offset: 3px;
+}
+.conversation-entry:hover { text-decoration-color: currentColor; }
+
+.message {
+  position: relative;
+  margin-top: 30px;
+}
+/* In the space under its message, so nothing moves when it shows. */
+.message-time {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: var(--words-inset);
+  font-family: var(--font-ui);
+  font-size: var(--text-meta);
+  line-height: 18px;
+  color: var(--sage-text);
+}
+.companion-words {
+  padding: 0 var(--words-inset);
+  font-family: var(--font-agent);
+  font-size: var(--text-body);
+  line-height: 1.7;
+  color: var(--manuscript);
+}
+/* The writer's words on their paper, being written or already sent. */
+.writer-words {
+  padding: 16px var(--words-inset);
+  background: var(--warm-cream);
+  border-radius: var(--radius-surface);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 1.7;
+  color: var(--ink);
+}
+
+.conversation-foot {
+  flex-shrink: 0;
+  padding-bottom: 22px;
+}
+.message-box { position: relative; }
+.message-box textarea {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  /* A long message scrolls, so the conversation stays in view above it. */
+  max-height: 30vh;
+  overflow-y: scroll;
+  /* The scrollbar's room is part of the margin, so that lines end where they will once sent. */
+  padding: 18px calc(var(--words-inset) - 6px) 18px var(--words-inset);
+  border: none;
+  outline: none;
+  resize: none;
+  caret-color: var(--forest);
+}
+.message-box textarea:disabled { opacity: 1; }
+.message-box textarea::placeholder {
+  color: color-mix(in srgb, var(--ink) 74%, var(--warm-cream));
+  opacity: 1;
+}
+/* As quiet on dark paper, where less ink is enough to read by. */
+[data-theme="dark"] .message-box textarea::placeholder { color: color-mix(in srgb, var(--ink) 54%, var(--warm-cream)); }
+
+/* ── The companion's page ── */
 /* A past conversation: the name, and the day it was last written in. */
 .conversation-row { position: relative; }
 .conversation-row-open {

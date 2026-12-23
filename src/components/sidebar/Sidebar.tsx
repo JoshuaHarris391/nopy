@@ -19,9 +19,13 @@ const NO_SIDEBAR = '(max-width: 767px)'
 
 /**
  * The pages, what nopy has to say, what it is doing, and what the companion
- * runs on. It is rendered at every width: under 768px only its notices show.
+ * runs on. It is rendered at every width and on every page: under 768px, and
+ * while it is away, only its notices show.
  */
-export function Sidebar() {
+export function Sidebar({ away = false }: {
+  /** The page has the window to itself. Folding, and what is remembered of it, stay as they are. */
+  away?: boolean
+}) {
   const rememberedCollapsed = useSettingsStore((s) => s.sidebarCollapsed)
   const setSidebarCollapsed = useSettingsStore((s) => s.setSidebarCollapsed)
   const { folded: collapsed, setFolded } = useFold(rememberedCollapsed, setSidebarCollapsed)
@@ -46,7 +50,7 @@ export function Sidebar() {
 
   return (
     <aside
-      className="sidebar"
+      className={away ? 'sidebar sidebar--away' : 'sidebar'}
       tabIndex={-1}
       style={{
         width: collapsed ? 64 : 'var(--sidebar-width)',
@@ -55,7 +59,7 @@ export function Sidebar() {
       }}
     >
       {/* Brand */}
-      <div
+      {!away && <div
         className="flex items-center flex-shrink-0 border-b"
         style={{
           padding: collapsed ? '0 16px' : '0 16px',
@@ -84,10 +88,10 @@ export function Sidebar() {
             </h1>
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Nav */}
-      <nav className="sidebar-pages">
+      {!away && <nav className="sidebar-pages">
         {navGroups(privateMode).map((group, i) => (
           <div key={group.name}>
             {i > 0 && <div className="sidebar-divider" />}
@@ -113,15 +117,15 @@ export function Sidebar() {
             </div>
           </div>
         ))}
-      </nav>
+      </nav>}
 
-      <NoticeStack inSidebar={!collapsed && !noSidebar}>
-        {noSidebar && <RunningWorkCards work={work} />}
+      <NoticeStack inSidebar={!collapsed && !noSidebar && !away}>
+        {noSidebar && !away && <RunningWorkCards work={work} />}
       </NoticeStack>
-      {!noSidebar && (collapsed ? <RunningWorkRings work={work} /> : <RunningWorkRows work={work} />)}
+      {!noSidebar && !away && (collapsed ? <RunningWorkRings work={work} /> : <RunningWorkRows work={work} />)}
 
       {/* Footer */}
-      <div
+      {!away && <div
         className="border-t flex"
         style={{
           flexShrink: 0,
@@ -195,7 +199,7 @@ export function Sidebar() {
             </button>
           </>
         )}
-      </div>
+      </div>}
     </aside>
   )
 }

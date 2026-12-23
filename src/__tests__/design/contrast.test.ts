@@ -92,6 +92,28 @@ describe('Text contrast', () => {
     }
   })
 
+  it.each(['light', 'dark'] as const)('the words in an empty message box can be read in the %s theme', (theme) => {
+    /**
+     * An empty message box says "Share what's on your mind...". The words must
+     * be quieter than what the writer types, and still be readable. They are
+     * ink thinned with the colour of the paper, by an amount for each theme.
+     *
+     * Input: the share of ink in the box's placeholder rule in index.css.
+     * Expected: at least 4.5 to 1 on the paper, and less than plain ink.
+     */
+    const start = theme === 'dark' ? '\\n\\[data-theme="dark"\\] ' : '\\n'
+    const rule = new RegExp(`${start}\\.message-box textarea::placeholder \\{[^}]*color-mix\\(in srgb, var\\(--ink\\) (\\d+)%, var\\(--warm-cream\\)\\)`)
+    const share = Number(rule.exec(css)?.[1]) / 100
+    const paper = hexOf(themes[theme], 'warm-cream')
+    const ink = hexOf(themes[theme], 'ink')
+    const mixed = '#' + [1, 3, 5].map((i) => {
+      const [a, b] = [ink, paper].map((hex) => parseInt(hex.slice(i, i + 2), 16))
+      return Math.round(a * share + b * (1 - share)).toString(16).padStart(2, '0')
+    }).join('')
+    expect(contrast(mixed, paper)).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(mixed, paper)).toBeLessThan(contrast(ink, paper))
+  })
+
   it.each(['light', 'dark'] as const)('the chosen day in the date picker can be read in the %s theme', (theme) => {
     /**
      * The date picker comes from a library, so its colours are set by a rule
