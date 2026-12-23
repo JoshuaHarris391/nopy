@@ -6,6 +6,7 @@
   --warm-cream: #F5F0E8;
   --ink: #2C3E2C;
   --manuscript: #3A3A3A;
+  --fresh-ink: #214325; /* Manuscript as green as Forest: a word on its way to the page */
   --forest: #5B7F5E;
   --sage: #6B8C6B;
   --amber: #D4A574;
@@ -107,6 +108,7 @@
   --warm-cream: #171D2E;
   --ink: #E8E4DF;
   --manuscript: #C8C4BF;
+  --fresh-ink: #A3D49B;
   --forest: #6B9F6E;
   --sage: #7BA07B;
   --amber: #E0B584;
@@ -567,21 +569,23 @@ body::before {
   line-height: 1.7;
   color: var(--manuscript);
 }
-/* A reply while it arrives (ArrivingWords). A word floats up out of the paper: it
-   starts a little below its place and to one side, out of focus and nearly
-   invisible, and comes to rest. inkPage.ts says when and how long, on each word.
-   A word that can be read at once looks typed, with a fade on top. To one side
-   only a little: more than half a space, and it runs into the word beside it. */
-:is(.ink, .ink-emoji) {
-  --from-side: calc(var(--lean) * 0.12em);
-  --from-below: calc(0.7em + var(--lean) * 0.2em);
-}
+/* A reply while it arrives (ArrivingWords). A word comes in from the right, a
+   little past its place and back. Meanwhile it goes from bare paper to full ink,
+   through green. All its numbers are in wordAnimation.ts, and inkMotion.ts turns
+   them into the custom properties used here. inkPage.ts says when it begins. */
 @keyframes ink-rise {
   from { opacity: 0; }
 }
+@keyframes ink-green {
+  50% { color: color-mix(in oklab, var(--fresh-ink) var(--greenness), var(--manuscript)); }
+}
 @keyframes ink-float {
-  from { transform: translate(var(--from-side), var(--from-below)) rotate(calc(var(--lean) * 2.5deg)); filter: blur(3px); }
-  to { transform: none; filter: blur(0); }
+  from { transform: translate(var(--from-x), var(--from-y)) rotate(var(--tilt)); }
+}
+/* Aside from the straight way. --bending goes out and comes back, so it ends where it began. */
+@keyframes ink-bend {
+  from { translate: 0 0; }
+  to { translate: var(--bend-x) var(--bend-y); }
 }
 /* The word itself keeps its place unseen, and a copy floats on a layer of its
    own. Moving the word would go in steps of whole pixels, and making it a block
@@ -596,20 +600,24 @@ body::before {
   white-space: pre;
   pointer-events: none;
   -webkit-text-fill-color: currentcolor;
-  animation: ink-rise ease-in-out both, ink-float cubic-bezier(0.39, 0.575, 0.565, 1) both;
+  animation:
+    ink-rise var(--ink-comes) ease-in-out both,
+    ink-green var(--ink-greens) ease-in-out both,
+    ink-float var(--travel) var(--landing) both,
+    ink-bend var(--travel) var(--bending) both;
 }
-.ink-afloat > span, .ink-afloat > span::after { animation-duration: inherit; animation-delay: inherit; }
+.ink-afloat > span, .ink-afloat > span::after { animation-delay: inherit; }
 /* The few words that a copy would not fit: with a dash inside, in a link, an emoji. */
 @keyframes ink {
   from { color: transparent; }
 }
 @keyframes ink-drift {
-  from { left: var(--from-side); top: var(--from-below); }
+  from { left: var(--from-x); top: var(--from-y); }
   to { left: 0; top: 0; }
 }
 .ink:not(.ink-afloat), .ink-emoji {
   position: relative;
-  animation: ink ease-in-out backwards, ink-drift cubic-bezier(0.39, 0.575, 0.565, 1) backwards;
+  animation: ink var(--ink-comes) ease-in-out backwards, ink-drift var(--travel) var(--landing) backwards;
 }
 .ink-emoji { animation-name: ink-rise, ink-drift; } /* WebKit draws an emoji whatever its colour */
 /* The line under a link belongs to the link, so it would be there before the
@@ -623,8 +631,8 @@ body::before {
 @keyframes ink-marker {
   from { color: transparent; }
 }
-.ink-frame, .ink-frame > :is(td, th) { animation: ink-frame ease-in-out backwards; }
-.ink-frame > :is(td, th) { animation-duration: inherit; animation-delay: inherit; }
+.ink-frame, .ink-frame > :is(td, th) { animation: ink-frame var(--ink-comes) ease-in-out backwards; }
+.ink-frame > :is(td, th) { animation-delay: inherit; }
 li.ink-frame { animation-name: ink-marker; }
 /* A table is as wide from its first word as it will be. Rows still to come take no height. */
 .ink-later { visibility: hidden; }

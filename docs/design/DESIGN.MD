@@ -406,13 +406,14 @@ A single permitted ambient motion: a soft, slow blink on the text cursor when th
 
 A reply from the companion comes up out of the page, one word after another, as if the page were writing it. Nothing types and nothing blinks.
 
-- A word floats up into its place, once. It starts half a line lower, a little to one side, slightly tilted, out of focus and nearly invisible, and comes to rest without a bounce. After that it is ordinary text and never moves. No other word moves with it.
-- About 11 words a second, 2 seconds for each, so that nearly two lines are coming up at once. Words beside each other begin a little unevenly, up to 0.45 seconds late, and each comes its own way. No edge may run along the line: an edge looks like typing with a fade on top. A bullet, a quotation's bar and the lines of a table come up with their first word.
+- A word drifts into its place, once. It starts up to half an em to the right, slightly tilted, drifts a little past its place and comes back to rest. Each word comes its own way, at random. After that it is ordinary text and never moves. No other word moves with it.
+- Its ink goes from bare paper to full strength, and turns Forest green on the way. There is no blur. `--fresh-ink` is Manuscript with the green of Forest.
+- About 12 words a second. The ink of each takes a little over a second and its way 2 seconds. A bullet, a quotation's bar and the lines of a table come up with their first word.
 - The pace belongs to the page and never follows the provider. A long reply goes a little faster, up to 18 words a second. The writer can answer while words are still coming up.
 - When a new line begins the page glides along: it gathers speed and slows down.
 - Only a reply that is being written does this. Everything else that is opened is simply there. With "Reduce motion" on, whole words appear as they arrive.
 
-The times are in `src/components/chat/inkPace.ts`, and how far a word floats is in `src/index.css`, at `.ink`.
+The owner chose the numbers. They are in `src/config/wordAnimation.ts`, and only there.
 
 ---
 

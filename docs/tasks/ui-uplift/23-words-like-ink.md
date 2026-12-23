@@ -38,6 +38,16 @@ Then the owner said: "better, can you make it a bit more magical, like a bit of 
 - A word floats up from about 0.7em below its place, up to 0.12em to one side, tilted up to 2.5 degrees and blurred by 3px. Each word comes its own way.
 - When it lands, no pixel of any other word may change. This was compared in the Mac's own engine with a finished reply: three letters of 600 were one device pixel to the side, by rounding.
 
+Then the owner asked for no blur or fade but "increasing saturation from 0 to full", and a random direction for each word, and set every number in a simulator. These hold now, and replace the ones above. They are in `src/config/wordAnimation.ts`, under the names the simulator exports:
+
+- 12.5 words a second. Each begins exactly at its turn.
+- A word comes from the right, up to 52 degrees higher or lower, from 0.45 to 0.5em away, on a slightly bent way and tilted up to 3 degrees. It drifts past its place and back, and rests after 2 seconds.
+- Bare paper to full ink in 1.15 seconds, through green in the first 0.85. Reply text is plain grey and has no saturation of its own, so the green of Forest is added on the way. At the end it is the grey it was.
+- The blur, the uneven starts and the way from below are gone from the code.
+- The few words that have no copy (with a dash inside, or in a link) come without the green and the bend.
+
+What nopy draws was compared with the simulator's own formula at 41 moments of a word, in WebKit and Chromium: the same place, and the strength of the ink within 3%.
+
 ## Read first
 
 - `ChatMessage.tsx` and `ChatMessageList.tsx`: how a message is drawn. `message.streaming` says that a reply is arriving, and `unfinished` and `error` how it ended.

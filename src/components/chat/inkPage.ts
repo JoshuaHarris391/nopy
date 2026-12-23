@@ -1,5 +1,6 @@
 import { findWords, type Words } from './arrivedWords'
-import { FADE_MS, InkPace } from './inkPace'
+import { inkMotion, newInkPath, SETTLE_MS } from './inkMotion'
+import { InkPace } from './inkPace'
 
 /** What stands beside words and comes up with the first of them: a bullet, a quotation's bar, the lines of a table, a rule. */
 const FRAMES = new Set(['LI', 'BLOCKQUOTE', 'TR', 'HR'])
@@ -14,8 +15,9 @@ const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}\ufe0f/u
  * from right to left.
  */
 const FLOATS = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{M}\p{N}.,:;!?…'’"“”()*]+$/u
-/** From -1 to 1, and different from the words beside it: which way a word drifts. */
-const lean = (word: number) => ((word * 0.382) % 1) * 2 - 1
+const setProperties = (el: HTMLElement, properties: Record<string, string>) => {
+  for (const [name, value] of Object.entries(properties)) el.style.setProperty(name, value)
+}
 const isWord = (node: Node) => !!madeFor.get(node)?.startsWith('word')
 
 function span(className: string, text: string): HTMLSpanElement {
@@ -31,13 +33,12 @@ function span(className: string, text: string): HTMLSpanElement {
  * element of its own. `whole` keeps what follows the last word too, and once
  * every word has settled the result is an exact copy.
  */
-function copyShown(source: Node, { pieces, spans }: Words, { births, shown }: InkPace, whole: boolean, now: number): DocumentFragment {
-  const settles = (word: number) => births[word] + FADE_MS
+function copyShown(source: Node, { pieces, spans }: Words, { births, shown }: InkPace, pathOf: (word: number) => Record<string, string>, whole: boolean, now: number): DocumentFragment {
+  const settles = (word: number) => births[word] + SETTLE_MS
   const isFading = (word: number) => word < shown && settles(word) > now
 
   const fade = <T extends HTMLElement>(el: T, className: string, word: number, key: string): T => {
     el.className = className
-    el.style.animationDuration = `${FADE_MS}ms`
     // Counted from when the word begins, whenever this is drawn.
     el.style.animationDelay = `${Math.round(births[word] - now)}ms`
     madeFor.set(el, `${key} ${word}`)
@@ -66,7 +67,7 @@ function copyShown(source: Node, { pieces, spans }: Words, { births, shown }: In
         el.className = 'ink ink-afloat'
         el.replaceChildren(space, own)
       }
-      el.style.setProperty('--lean', lean(word).toFixed(2))
+      setProperties(el, pathOf(word))
       out.push(el)
       from = end
     }
@@ -168,6 +169,8 @@ function copyAttributes(live: Element, want: Element) {
  */
 export class InkPage {
   private pace = new InkPace()
+  /** By word: each keeps its way, also when its element is made again. */
+  private paths: Record<string, string>[] = []
   private source: Node = document.createDocumentFragment()
   private words: Words | null = null
   private ended = false
@@ -178,6 +181,7 @@ export class InkPage {
 
   constructor(target: HTMLElement, onDone: () => void) {
     this.target = target
+    setProperties(target, inkMotion)
     this.onDone = onDone
   }
 
@@ -231,6 +235,7 @@ export class InkPage {
   private draw(now: number) {
     if (!this.words) return
     const whole = this.ended && this.pace.waiting === 0
-    patch(this.target, copyShown(this.source, this.words, this.pace, whole, now))
+    const pathOf = (word: number) => this.paths[word] ??= newInkPath()
+    patch(this.target, copyShown(this.source, this.words, this.pace, pathOf, whole, now))
   }
 }

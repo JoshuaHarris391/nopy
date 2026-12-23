@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
 import { ChatMessage } from '../../components/chat/ChatMessage'
-import { FADE_MS, MOST_WORDS_PER_SECOND, UNEVEN_MS, WORDS_PER_SECOND } from '../../components/chat/inkPace'
+import { SETTLE_MS } from '../../components/chat/inkMotion'
+import { MOST_WORDS_PER_SECOND } from '../../components/chat/inkPace'
+import { wordAnimation } from '../../config/wordAnimation'
 import type { ChatMessage as Message } from '../../types/chat'
 import { renderMarkdown } from '../../utils/renderMarkdown'
 
@@ -39,6 +41,7 @@ const finished = (text: string) => {
   el.innerHTML = renderMarkdown(text)
   return el
 }
+const WORDS_PER_SECOND = wordAnimation.pace.words_per_second
 const numbered = (count: number) => Array.from({ length: count }, (_, i) => `word${i}`).join(' ')
 
 const realMatchMedia = window.matchMedia
@@ -207,20 +210,32 @@ describe('When the words of a reply appear', () => {
     }
   })
 
-  it('words beside each other do not come up in a row', () => {
+  it('each word comes in from the right, its own way', () => {
     /**
-     * Words that begin strictly one after another have an edge that runs along
-     * the line, and that edge is what makes text look typed. Ink comes through
-     * a little unevenly.
-     * Input: ten words at once. How long each still waits is in its style.
-     * Expected: they do not all begin in the order in which they are read.
+     * Words that all move alike look like one block sliding in. Each gets a
+     * direction, a distance and a tilt at random, within what wordAnimation.ts
+     * says, and index.css moves it from there to its place. The next word draws the reply again, and that must
+     * not send a word that is on its way somewhere else.
+     * Input: ten words at once, looked at while they come in, and again after
+     * an eleventh.
+     * Expected: every word starts to the right of its place, by at most the
+     * distance chosen there. No two come the same way, and each keeps its way.
      */
     const { arrive } = openReply()
+    const ways = () => [...words().querySelectorAll<HTMLElement>('.ink')].map(({ style }) =>
+      ['--from-x', '--from-y', '--tilt'].map((name) => style.getPropertyValue(name)).join(' '))
     arrive(`${numbered(10)} `)
     pass(1000)
-    const begins = [...words().querySelectorAll<HTMLElement>('.ink')].map((el) => parseInt(el.style.animationDelay))
-    expect(begins).toHaveLength(10)
-    expect(begins).not.toEqual([...begins].sort((a, b) => a - b))
+    const before = ways()
+    expect(before).toHaveLength(10)
+    expect(new Set(before).size).toBe(10)
+    for (const way of before) {
+      expect(parseFloat(way)).toBeGreaterThan(0)
+      expect(parseFloat(way)).toBeLessThanOrEqual(wordAnimation.direction.distance_em)
+    }
+    arrive(`${numbered(11)} `)
+    pass(100)
+    expect(ways().slice(0, 10)).toEqual(before)
   })
 
   it('a word fades in once and is then left alone', () => {
@@ -239,7 +254,7 @@ describe('When the words of a reply appear', () => {
     pass(100)
     expect(fading()).toEqual(['One', 'two'])
     expect(words().querySelector('.ink')).toBe(one)
-    pass(FADE_MS + UNEVEN_MS)
+    pass(SETTLE_MS)
     expect(fading()).toEqual([])
     arrive('One two three ')
     pass(100)

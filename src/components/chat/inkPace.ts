@@ -1,19 +1,14 @@
-/** How long one word takes to float up out of the paper. How far it floats is in index.css, at `.ink`. */
-export const FADE_MS = 2000
-/** How fast words appear, a little less than a line in a second. Still more than twice as fast as reading. */
-export const WORDS_PER_SECOND = 11
-/** Ink does not come through evenly: a word begins up to this much later than its turn, so no edge runs along the line. */
-export const UNEVEN_MS = 450
+import { SETTLE_MS } from './inkMotion'
+import { wordAnimation } from '../../config/wordAnimation'
+
+const WORDS_PER_SECOND = wordAnimation.pace.words_per_second
 /** A long reply goes a little faster while hundreds of words are waiting, but never faster than this. */
-export const MOST_WORDS_PER_SECOND = 18
+export const MOST_WORDS_PER_SECOND = Math.max(18, WORDS_PER_SECOND)
 
 /** So many waiting words that they would take longer than this make the page go faster. */
 const PATIENCE_MS = 15_000
 /** Over how long the pace changes, so that nobody sees it change. */
 const EASE_MS = 2000
-
-/** From 0 to 1, and always different from the words beside it. */
-const uneven = (word: number) => (word * 0.618) % 1
 
 /**
  * Decides when each word of a reply appears. The pace is the page's own. It
@@ -23,7 +18,7 @@ const uneven = (word: number) => (word * 0.618) % 1
  * caller's clock.
  */
 export class InkPace {
-  /** When each word begins to appear. It can be a moment from now, and a little after the next word. */
+  /** When each word begins to appear. */
   readonly births: number[] = []
   private arrived = 0
   private perMs = WORDS_PER_SECOND / 1000
@@ -32,8 +27,8 @@ export class InkPace {
   /** How many words have their place on the page. */
   get shown() { return this.births.length }
   get waiting() { return Math.max(0, this.arrived - this.shown) }
-  /** When every word that has its place has faded in. */
-  get settledAt() { return Math.max(...this.births.slice(-20)) + FADE_MS }
+  /** When every word that has its place has come to rest. */
+  get settledAt() { return (this.births.at(-1) ?? -Infinity) + SETTLE_MS }
 
   /** So many words can be shown by now. */
   arrive(words: number, now: number) {
@@ -55,7 +50,7 @@ export class InkPace {
    */
   advance(now: number) {
     while (this.waiting > 0 && this.nextAt <= now) {
-      this.births.push(this.nextAt + uneven(this.shown) * UNEVEN_MS)
+      this.births.push(this.nextAt)
       const wanted = Math.min(MOST_WORDS_PER_SECOND / 1000, Math.max(WORDS_PER_SECOND / 1000, this.waiting / PATIENCE_MS))
       this.perMs += (wanted - this.perMs) * (1 - Math.exp(-1 / this.perMs / EASE_MS))
       this.nextAt += 1 / this.perMs
