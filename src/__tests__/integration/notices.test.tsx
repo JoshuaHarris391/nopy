@@ -39,11 +39,11 @@ describe('Notices', () => {
 
     act(() => {
       const { push } = useNotificationStore.getState()
-      push({ kind: 'success', title: 'Indexing complete', message: '3 entries indexed.' })
+      push({ kind: 'success', title: 'Insights updated', message: '3 entries read.' })
       push({ kind: 'error', title: 'Could not reach the model', message: 'Check your connection.' })
     })
     expect(alerts).toHaveTextContent('Could not reach the model')
-    expect(news).toHaveTextContent('Indexing complete')
+    expect(news).toHaveTextContent('Insights updated')
 
     // A native, focusable button is what makes Enter and Space work; jsdom does not turn keys into clicks.
     const dismiss = alerts.querySelector('button')!
@@ -53,6 +53,6 @@ describe('Notices', () => {
     fireEvent.click(document.activeElement!)
 
     expect(alerts).toBeEmptyDOMElement()
-    expect(news).toHaveTextContent('Indexing complete')
+    expect(news).toHaveTextContent('Insights updated')
   })
 })

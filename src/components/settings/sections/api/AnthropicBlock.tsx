@@ -40,7 +40,7 @@ export function AnthropicBlock() {
         />
       </SettingsRow>
 
-      <SettingsRow label="Lightweight model" description="Used for entry indexing, summary profiles, and chat titles — pick a smaller/cheaper model">
+      <SettingsRow label="Lightweight model" description="Used for insights, summary profiles, and chat titles — pick a smaller/cheaper model">
         <ModelSelect
           value={lightweightModel}
           onChange={setLightweightModel}

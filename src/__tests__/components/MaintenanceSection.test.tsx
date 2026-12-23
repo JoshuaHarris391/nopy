@@ -94,7 +94,7 @@ describe('Settings: rebuild all insights', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Reading "Fresh page", 1 of 3.')
 
     await act(async () => finish({ attempted: 3, indexed: 3, failed: [] }))
-    expect(screen.getByRole('status')).toHaveTextContent('3 entries indexed')
+    expect(screen.getByRole('status')).toHaveTextContent('3 entries read')
     expect(rebuildButton()).toBeEnabled()
   })
 

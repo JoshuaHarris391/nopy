@@ -108,7 +108,7 @@ export async function processEntry(
         console.log('[entryProcessor] processEntry: parsed ok — mood:', record.mood.value, '/', record.mood.label, '| domains:', record.domains.join(','), '| quotes:', record.insight.quotes.length, '| people:', record.insight.people.length, '| safety:', record.insight.safety.flag, '| unclassified:', record.insight.unclassified.length)
         return { ...record, indexModel: resolveModel(config, 'lightweight'), indexedHash: textFingerprint(entry) }
       }
-      lastError = new Error(`Index record unusable after ${attempt + 1} attempt(s): ${problems.join('; ')}`)
+      lastError = new Error(`The model's answer could not be used after ${attempt + 1} attempt(s): ${problems.join('; ')}`)
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') throw e
       if (!(e instanceof LLMParseError)) throw e
@@ -124,7 +124,7 @@ export async function processEntry(
     )
   }
 
-  throw lastError instanceof Error ? lastError : new Error('Index record unusable')
+  throw lastError instanceof Error ? lastError : new Error("The model's answer could not be used.")
 }
 
 /** One line per schema issue ("states.anxiety.value: expected number"), or the parse failure itself. */
@@ -215,7 +215,7 @@ function llmErrorCode(e: unknown): string | null {
 function describeIndexFailure(e: unknown): string {
   if (e instanceof LLMParseError) {
     return e.cause instanceof ZodError
-      ? "The model's response did not match the index format."
+      ? "The model's response did not have the expected form."
       : 'The model did not return valid JSON.'
   }
   const message = e instanceof Error ? e.message : String(e)
@@ -319,7 +319,7 @@ export async function generateProfileFromEntries(
   const indexed = entries.filter((e) => e.indexed && e.summary)
   console.log('[entryProcessor] generateProfileFromEntries: indexed entries', indexed.length)
   if (indexed.length === 0) {
-    throw new Error('No indexed entries with summaries available — index entries before generating a profile')
+    throw new Error('None of these entries have insights yet. Update insights first.')
   }
   const report = opts.corpusReport ?? buildCorpusReport(entries)
   const windowTokens = opts.contextWindowTokens ?? DEFAULT_CONTEXT_WINDOW.local

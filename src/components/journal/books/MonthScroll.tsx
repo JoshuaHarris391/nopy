@@ -162,7 +162,7 @@ export function MonthScroll({ month: monthProp, entries, isCurrentMonth, besideT
         ) : count === 0 ? (
           <EmptyState
             title={`Nothing written in ${format(first, 'MMMM')}`}
-            description="Choose another month from the index, or begin an entry."
+            description="Choose another month, or begin an entry."
             action={
               <Button onClick={onNewEntry}>
                 <Plus size={14} strokeWidth={2} />

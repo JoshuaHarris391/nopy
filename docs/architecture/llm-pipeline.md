@@ -129,9 +129,9 @@ Three entry failures in a row (`MAX_CONSECUTIVE_INDEX_FAILURES`) also stop the r
 
 `indexingStore` turns the outcome into what the writer sees:
 
-- While running, a notice under the page header, at the top right, shows the current entry and the counts saved and failed.
+- While running, Insights shows the entry being read and how far it is. On other pages the sidebar does, see [components.md](components.md#sidebar).
 - "Already up to date" appears only when no entry needed indexing.
-- A run with failures shows "N indexed, M failed" next to the button and a notification naming up to three failed entries and the first reason. The Index page marks those rows "not indexed", with the reason as the tooltip.
+- A run with failures shows "N read, M could not be read" next to the button and a notification naming up to three failed entries and the first reason. All entries marks them "not included" in their detail, with the reason as the tooltip.
 - A run that indexed nothing ends in the error state with the reason.
 - There is one run at a time for the whole app. `job` records which button started it: Settings shows the outcome only of a rebuild it started, and offers Stop for any run that is going.
 
