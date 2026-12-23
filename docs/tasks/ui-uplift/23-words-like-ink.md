@@ -1,6 +1,6 @@
 # 23 Words that appear like ink
 
-**Status:** built, waiting to be merged. **Wave 8**, branch `feat/words-like-ink`. Built beside spec 22, which owns `modelCatalogStore.ts`, the typefaces, and the call to `ensure()` in `ChatView.tsx`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 8**, branch `feat/words-like-ink`. Built beside spec 22, which owns `modelCatalogStore.ts`, the typefaces, and the call to `ensure()` in `ChatView.tsx`.
 
 ## Progress
 

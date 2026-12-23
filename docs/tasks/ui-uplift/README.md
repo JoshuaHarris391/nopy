@@ -68,7 +68,7 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 6 | [20 What goes with your words](20-reading-line.md) | `feat/reading-line` | 4 | Merged |
 | 7 | [21 Month cards in private mode](21-private-month-cards.md) | `feat/private-month-cards` | 3 | Merged |
 | 7 | [22 No requests of its own](22-no-requests-of-its-own.md) | `feat/no-requests-of-its-own` | 1 | Merged; owner to try a packaged build |
-| 8 | [23 Words that appear like ink](23-words-like-ink.md) | `feat/words-like-ink` | 4 | Building |
+| 8 | [23 Words that appear like ink](23-words-like-ink.md) | `feat/words-like-ink` | 4 | Merged; owner to try, the pace is a matter of taste |
 
 ## Plan log
 
@@ -76,6 +76,8 @@ Newest first. "Director" marks a choice made without asking, which the owner can
 
 - **23 December, owner:** a reply should fade in, "smooth almost harry potter type feel of words appearing on the page", instead of arriving in jerks (spec 23).
 - **23 December, director:** the pace is the page's own: about 25 words a second, each fading in over 0.7 seconds, and never more than about 3 seconds behind. The numbers stand in one place, for the owner to try others (spec 23).
+- **23 December, director:** the page waits up to 40 words for a closing asterisk, not 12. A question of 23 words in italics showed its asterisk first. With a very slow model that is a pause of a few seconds (spec 23).
+- **23 December, director:** a table in a reply waits until it is complete, because every cell decides how wide the columns are. The time of a message waits until its last word is there (spec 23).
 - **23 December, owner:** private mode also hides the tags on the cards of a month (spec 21). nopy stops fetching for itself: the typefaces become part of the app, and the list of model sizes is fetched only for an online provider (spec 22).
 - **23 December, director:** the typefaces come from four npm packages that hold Google's own files, not from copies in the repository, so their versions and licences stay on record. This allows four new dependencies (spec 22).
 - **23 December, director:** the line under the message box says "summaries of 30 entries", not "your last 30 entries" as in the approved picture. Only a date, title, mood, tags and summary of each are sent, and entries without insights are passed over (spec 20).
@@ -155,6 +157,7 @@ Found and not fixed yet, each with where it will be dealt with.
 | A `chat.ndjson` that cannot be read at all loads as empty, and the next save replaces it | Not planned |
 | A v0.11 conversation that matched no entry keeps the copy it had in the app's own storage, though not in the journal folder | Not planned |
 | Saving an entry in an older nopy drops its fingerprint and the mark that a mood was cleared | Not planned |
+| In a reply, a line of dashes directly under a line of text turns that text into a heading after it is on the page. Models hardly ever write this | Not planned |
 | The packaged Mac app, real AI replies and a screen reader have not been tried | Owner, before release |
 
 ## Shared contracts
