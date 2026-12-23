@@ -276,7 +276,7 @@ Disk wins on timestamp ties. External edits to a `.md` file are picked up on the
 
 ### AI entry processing
 
-When the user clicks one of the two buttons in Settings, or Re-index on an entry, the [selected entries](#which-entries-an-update-covers) are sent to the lightweight model one at a time, oldest first:
+When the user clicks one of the two buttons in Settings, or "Update insights for this entry" in an entry's menu, the [selected entries](#which-entries-an-update-covers) are sent to the lightweight model one at a time, oldest first:
 
 ```
 journalStore.processEntries(config, mode, onProgress, signal)

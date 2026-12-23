@@ -1,21 +1,27 @@
-import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
+import { format, isToday, isYesterday } from 'date-fns'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, type ReactNode } from 'react'
 import { useLocation, useParams, useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut'
 import { useAutosave } from '../../hooks/useAutosave'
 import { useAutoResizeTextarea } from '../../hooks/useAutoResizeTextarea'
-import { useCancellableTask } from '../../hooks/useCancellableTask'
 import { useJournalIndex } from '../../hooks/useJournalIndex'
 import type { FlipDirection } from '../../hooks/usePageSwipe'
-import { Check, Trash2, Loader2, FolderOpen } from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
 import { MainHeader } from '../ui/MainHeader'
 import { MoodBar } from '../ui/MoodBar'
+import { pageColumn } from '../ui/pageWidth'
 import { DateTimePicker } from '../ui/DateTimePicker'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
-import { EditorToolbar, TEXT_SIZES } from './EditorToolbar'
+import { EditorToolbar } from './EditorToolbar'
+import { EntryMenu } from './EntryMenu'
 import { EntryNav } from './EntryNav'
+import { EntryPage } from './EntryPage'
+import { BODY_MIN_HEIGHT, TITLE_STYLE, bodyStyle } from './entryPageStyles'
 import { PageCarousel, type PageCarouselHandle } from './PageCarousel'
 import { PagePreview } from './PagePreview'
+import { useChatStore } from '../../stores/chatStore'
+import { useIndexingStore } from '../../stores/indexingStore'
 import { useJournalStore } from '../../stores/journalStore'
 import { useJournalNavStore } from '../../stores/journalNavStore'
 import { useNavigationStore, selectCanGoBack, selectPrevious, type NavigationState } from '../../stores/navigationStore'
@@ -23,14 +29,24 @@ import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
 import { moodValueToLabel } from '../../utils/mood'
 import { entryTitle } from '../../utils/entryTitle'
 import { isLlmConfigured } from '../../services/llm'
-import { hasFileSystem, revealEntryOnDisk } from '../../services/fs'
+import { revealEntryOnDisk } from '../../services/fs'
 import { clearFailedSaveNotice, noticeFailedSave } from '../../services/pendingSaves'
 import { getJournalIndex, getNeighbours, monthOf, monthPath } from '../../services/journalBooks'
+import { caretLine } from '../../utils/caretLine'
+import { conversationForEntry } from '../../services/conversationLinks'
 import { labelForPath } from '../../services/routeLabels'
 import type { JournalEntry, MoodScore } from '../../types/journal'
 
 /** How long the page takes to settle after a turn: toolbar fade and textarea height glide. */
 const PAGE_SETTLE_MS = 700
+
+/** What the header calls the page: the day it belongs to. */
+function dayName(iso: string): string {
+  const date = new Date(iso)
+  if (isToday(date)) return 'Today'
+  if (isYesterday(date)) return 'Yesterday'
+  return format(date, 'd MMMM yyyy')
+}
 
 const isMonthPage = (pathname: string) => /^\/journal\/books\/\d{4}\/\d{1,2}$/.test(pathname)
 
@@ -106,10 +122,9 @@ export function EntryEditor() {
   const llmConfig = useSettingsStore(useShallow(selectLlmConfig))
   const privateMode = useSettingsStore((s) => s.privateMode)
   const index = useJournalIndex()
-  const reindex = useCancellableTask<void>()
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-
-  const reindexReady = isLlmConfigured(llmConfig)
+  // A panel is open over the page, so the trackpad must not turn it.
+  const [panelOpen, setPanelOpen] = useState(false)
 
   // The route param is the single source of truth for which page is open.
   const currentId = id && id !== 'new' ? id : null
@@ -120,18 +135,20 @@ export function EntryEditor() {
   // keystroke in it already, for saves that cannot wait for a render.
   const [draft, setDraft] = useState(blankDraft)
   const draftRef = useRef(draft)
-  const { title, content, moodValue, createdAt } = draft
+  const { title, content, createdAt } = draft
   const [saving, setSaving] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
-  const [textSizeIndex, setTextSizeIndex] = useState(3)
+  const textSize = useSettingsStore((s) => s.entryTextSize)
+  const setTextSize = useSettingsStore((s) => s.setEntryTextSize)
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
-  const { glideNextResize } = useAutoResizeTextarea(textareaRef, content, [textSizeIndex])
+  const { glideNextResize } = useAutoResizeTextarea(textareaRef, content, [textSize])
   // Which page the draft was opened for. Opening runs only when the route
   // moves to a different page, never on every store change.
   const openPageRef = useRef<string | null>(null)
   const openedAtRef = useRef('')
   const flippingRef = useRef(false)
   const carouselRef = useRef<PageCarouselHandle | null>(null)
+  const titleRef = useRef<HTMLInputElement | null>(null)
   const leafRef = useRef<HTMLDivElement | null>(null)
   // Counts settled page turns. The toolbar is not part of the preview card,
   // so after a turn it remounts and fades in rather than popping.
@@ -140,6 +157,14 @@ export function EntryEditor() {
   useEffect(() => {
     if (!loaded) loadEntries()
   }, [loaded, loadEntries])
+
+  // Whether this entry has a conversation. The companion may not have been opened yet.
+  const chatLoaded = useChatStore((s) => s.loaded)
+  const loadSessionList = useChatStore((s) => s.loadSessionList)
+  const hasConversation = useChatStore((s) => conversationForEntry(s.sessions, draft.id) !== null)
+  useEffect(() => {
+    if (!chatLoaded && !privateMode) void loadSessionList()
+  }, [chatLoaded, privateMode, loadSessionList])
 
   /**
    * Save the open draft. It goes into the store before the first await, so
@@ -249,28 +274,24 @@ export function EntryEditor() {
     setShowDeleteConfirm(false)
     // A turned page starts at its top, matching the preview that glided in.
     if (leafRef.current) leafRef.current.scrollTop = 0
+    // A new page is ready for the first word. An entry opened to be read gives
+    // up the cursor left over from the page before it.
+    if (!currentId) {
+      textareaRef.current?.focus({ preventScroll: true })
+    } else {
+      textareaRef.current?.blur()
+      titleRef.current?.blur()
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageKey, currentId, entries, loaded, glideNextResize, navigate])
 
-  const handleReindex = useCallback(() => {
-    if (reindex.state === 'running') { reindex.abort(); return } // toggle = cancel
-    if (!reindexReady) return
-    reindex.run(async (_onProgress, signal) => {
-      // Flush local edits first so the LLM indexes current content and
-      // applyProcessedMetadata writes the up-to-date markdown to disk.
-      await autosave.saveNow()
-      const { id: entryId, created } = draftRef.current
-      if (!created || signal.aborted) return
-      await reindexEntryFn(entryId, llmConfig, signal)
-      // The LLM may have assigned a mood; reflect it in the form.
-      const fresh = useJournalStore.getState().entries.find((e) => e.id === entryId)
-      if (fresh && draftRef.current.id === entryId) {
-        draftRef.current.moodValue = fresh.mood?.value ?? null
-        setDraft({ ...draftRef.current })
-      }
-    })
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reindex, reindexReady, llmConfig])
+  const handleUpdateInsights = () => {
+    // The update reads the saved entry. Saving puts the words there at once;
+    // only the file takes longer, and nothing here waits for it.
+    void autosave.flush()
+    const entryId = draftRef.current.id
+    void useIndexingStore.getState().runEntry(entryId, (signal) => reindexEntryFn(entryId, llmConfig, signal))
+  }
 
   useKeyboardShortcut('mod+s', () => { void autosave.saveNow() })
 
@@ -287,7 +308,7 @@ export function EntryEditor() {
   const flip = useCallback(async (dir: FlipDirection) => {
     if (flippingRef.current) return
     const carousel = carouselRef.current
-    if (!currentId || reindex.state === 'running') {
+    if (!currentId) {
       carousel?.snap()
       return
     }
@@ -308,10 +329,17 @@ export function EntryEditor() {
       flippingRef.current = false
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentId, reindex.state, navigate])
+  }, [currentId, navigate])
 
-  useKeyboardShortcut('mod+[', () => { void flip('prev') })
-  useKeyboardShortcut('mod+]', () => { void flip('next') })
+  // Not while the writer is in the title or the text: the page must not turn
+  // under someone's hands.
+  const flipByKey = (dir: FlipDirection) => {
+    const focused = document.activeElement
+    if (focused === textareaRef.current || focused === titleRef.current) return
+    void flip(dir)
+  }
+  useKeyboardShortcut('mod+[', () => flipByKey('prev'))
+  useKeyboardShortcut('mod+]', () => flipByKey('next'))
 
   /** Leave for the month this entry lives in, optionally marking its card. */
   const leaveToMonth = useCallback((reveal: boolean) => {
@@ -337,6 +365,7 @@ export function EntryEditor() {
   const handleDelete = useCallback(async () => {
     // Nothing typed before this may bring the entry back.
     autosave.markClean()
+    if (useIndexingStore.getState().entryRun?.id === draftRef.current.id) useIndexingStore.getState().stopEntry()
     await deleteEntry(draftRef.current.id)
     clearFailedSaveNotice(draftRef.current.id)
     returnFromEntry(false)
@@ -362,139 +391,128 @@ export function EntryEditor() {
   const backTarget = useNavigationStore((s) => resolveReturn(s, monthPath(monthOf(createdAt))).pathname)
   const backLabel = labelForPath(backTarget)
 
-  const handleStartSession = useCallback(() => {
+  const handleTalk = useCallback(() => {
     // Not `leaving`: a new page gets its address first, so Back from the
     // conversation returns to the entry.
     void autosave.flush()
-    navigate('/chat', { state: { entryTitle: entryTitle({ title, createdAt }), entryContent: content, entryDate: createdAt } })
+    navigate('/chat', { state: { talkAbout: draftRef.current.id } })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate, title, content, createdAt])
+  }, [navigate])
 
-  const wordCount = content.split(/\s+/).filter(Boolean).length
-  const readTime = Math.max(1, Math.ceil(wordCount / 200))
-  const currentEntry = currentId ? entries.find((e) => e.id === currentId) ?? null : null
-  const indexed = currentEntry?.indexed ?? false
-  const canReindex = !!currentEntry && content.trim().length > 0
+  const handleMenuOpenChange = (open: boolean) => {
+    setPanelOpen(open)
+    // The menu speaks about the saved entry, so what it says is up to date
+    // from the first look. Its ways out of the page find everything saved too.
+    if (open) void autosave.flush()
+    else if (useIndexingStore.getState().entryRun?.id === draftRef.current.id) useIndexingStore.getState().dismissEntryError()
+  }
+
+  const currentEntry = entries.find((e) => e.id === draft.id) ?? null
+  // Until the writer rates the entry, its mood is whatever insights last made of it.
+  const moodValue = draft.moodTouched || !currentEntry ? draft.moodValue : currentEntry.mood?.value ?? null
+  const insightRun = useIndexingStore((s) => (s.entryRun?.id === draft.id ? s.entryRun : null))
   const olderEntry = neighbours.olderId ? entries.find((e) => e.id === neighbours.olderId) ?? null : null
   const newerEntry = neighbours.newerId ? entries.find((e) => e.id === neighbours.newerId) ?? null : null
   const neighbour = (e: JournalEntry | null) => (e ? { id: e.id, createdAt: e.createdAt } : null)
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <MainHeader title={isNew ? 'New Entry' : 'Edit Entry'} back={{ label: backLabel, onBack: handleClose }}>
+      <MainHeader width="reading" title={dayName(createdAt)} back={{ label: backLabel, onBack: handleClose }}>
+        {insightRun && !privateMode && (
+          insightRun.error
+            ? <HeaderNote color="var(--coral-text)">Insights not updated</HeaderNote>
+            : <HeaderNote color="var(--sage-text)"><Loader2 size={14} strokeWidth={2} className="animate-spin" />Updating insights</HeaderNote>
+        )}
         {saving && (
-          <div className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
-            <Loader2 size={14} strokeWidth={2} className="animate-spin" />
-            Saving
-          </div>
+          <HeaderNote color="var(--sage-text)"><Loader2 size={14} strokeWidth={2} className="animate-spin" />Saving</HeaderNote>
         )}
         {justSaved && !saving && (
-          <div className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--green-text)' }}>
-            <Check size={14} strokeWidth={2} />
-            Saved
-          </div>
+          <HeaderNote color="var(--green-text)"><Check size={14} strokeWidth={2} />Saved</HeaderNote>
         )}
         {!isNew && (
           <EntryNav
             prev={neighbour(olderEntry)}
             next={neighbour(newerEntry)}
             location={monthOf(createdAt)}
-            disabled={reindex.state === 'running'}
             onPrev={() => { void flip('prev') }}
             onNext={() => { void flip('next') }}
           />
         )}
-        {currentEntry && hasFileSystem() && (() => {
-          const canReveal = !!currentEntry.sourceFilename
-          return (
-          <button
-            onClick={() => { if (canReveal) void revealEntryOnDisk(currentEntry, useSettingsStore.getState().journalPath) }}
-            aria-label="Show file location"
-            title={canReveal ? 'Show this entry\'s file in Finder' : 'Save the entry to disk first'}
-            disabled={!canReveal}
-            className="flex items-center justify-center cursor-pointer"
-            style={{
-              width: 32, height: 32, borderRadius: 'var(--radius-sm)',
-              background: 'transparent', border: 'none', color: 'var(--sage)',
-              transition: 'all var(--transition-gentle)', opacity: canReveal ? 0.7 : 0.3,
-              cursor: canReveal ? 'pointer' : 'not-allowed',
-            }}
-            onMouseEnter={(e) => { if (canReveal) e.currentTarget.style.opacity = '1' }}
-            onMouseLeave={(e) => { if (canReveal) e.currentTarget.style.opacity = '0.7' }}
-          >
-            <FolderOpen size={16} strokeWidth={1.8} />
-          </button>
-          )
-        })()}
-        {currentEntry && (
-          <button
-            onClick={() => setShowDeleteConfirm(true)}
-            aria-label="Delete entry"
-            className="flex items-center justify-center cursor-pointer"
-            style={{
-              width: 32, height: 32, borderRadius: 'var(--radius-sm)',
-              background: 'transparent', border: 'none', color: 'var(--soft-coral)',
-              transition: 'all var(--transition-gentle)', opacity: 0.6,
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.opacity = '1')}
-            onMouseLeave={(e) => (e.currentTarget.style.opacity = '0.6')}
-          >
-            <Trash2 size={16} strokeWidth={1.8} />
-          </button>
-        )}
+        <EntryMenu
+          entry={currentEntry}
+          content={content}
+          aiReady={isLlmConfigured(llmConfig)}
+          privateMode={privateMode}
+          onOpenChange={handleMenuOpenChange}
+          onUpdateInsights={handleUpdateInsights}
+          onReveal={() => { if (currentEntry) void revealEntryOnDisk(currentEntry, useSettingsStore.getState().journalPath) }}
+          onDelete={() => setShowDeleteConfirm(true)}
+        />
       </MainHeader>
 
       {lastError && (
         <div
-          className="flex items-center justify-between"
           style={{
-            padding: '10px 44px',
+            padding: '10px calc(var(--page-gutter) + var(--scrollbar-room)) 10px var(--page-gutter)',
             background: 'color-mix(in srgb, var(--soft-coral) 12%, var(--parchment))',
             borderBottom: '1px solid color-mix(in srgb, var(--soft-coral) 30%, var(--stone))',
             fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--coral-text)',
           }}
         >
-          <span>{lastError}</span>
-          <button
-            onClick={clearLastError}
-            className="cursor-pointer"
-            style={{
-              background: 'none', border: 'none', color: 'var(--coral-text)',
-              fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500,
-              textDecoration: 'underline', padding: '2px 8px',
-            }}
-          >
-            Dismiss
-          </button>
+          <div className="flex items-center justify-between gap-4" style={pageColumn('reading')}>
+            <span>{lastError}</span>
+            <button
+              onClick={clearLastError}
+              className="cursor-pointer"
+              style={{
+                background: 'none', border: 'none', color: 'var(--coral-text)',
+                fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500,
+                textDecoration: 'underline', padding: '2px 8px',
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
 
       <PageCarousel
         ref={carouselRef}
-        prev={olderEntry && <PagePreview entry={olderEntry} textSizeIndex={textSizeIndex} />}
-        next={newerEntry && <PagePreview entry={newerEntry} textSizeIndex={textSizeIndex} />}
-        enabled={!!currentId && !showDeleteConfirm}
+        prev={olderEntry && <PagePreview entry={olderEntry} textSize={textSize} />}
+        next={newerEntry && <PagePreview entry={newerEntry} textSize={textSize} />}
+        enabled={!!currentId && !showDeleteConfirm && !panelOpen}
         onSwipe={(dir) => { void flip(dir) }}
       >
-      <div
-        ref={leafRef}
-        className="h-full overflow-y-auto"
-        style={{ padding: '36px 44px 0 44px', overflowX: 'hidden' }}
-      >
-        <div style={{ maxWidth: 'var(--content-max)', margin: '0 auto' }}>
+        <EntryPage
+          scrollRef={leafRef}
+          footer={
+            <EditorToolbar
+              key={turns}
+              fadeIn={turns > 0}
+              textSize={textSize}
+              onTextSizeChange={setTextSize}
+              onPanelChange={setPanelOpen}
+              onTalk={handleTalk}
+              canTalk={content.trim().length > 0}
+              hasConversation={hasConversation}
+              privateMode={privateMode}
+            />
+          }
+        >
           <input
+            ref={titleRef}
             type="text"
             aria-label="Entry title"
             value={title}
             onChange={(e) => edit({ title: e.target.value })}
-            placeholder="What's on your mind today?"
-            style={{
-              fontFamily: 'var(--font-display)', fontSize: 'var(--text-h1)', fontWeight: 700,
-              color: 'var(--ink)', border: 'none', background: 'transparent',
-              width: '100%', outline: 'none', letterSpacing: '-0.015em',
-              padding: '0 0 8px', borderBottom: '2px solid transparent',
-              transition: 'border-color var(--transition-gentle)', caretColor: 'var(--forest)',
+            onKeyDown={(e) => {
+              // Enter that picks a word in a Japanese or Chinese keyboard is not a new line.
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              textareaRef.current?.focus()
             }}
+            placeholder="What's on your mind today?"
+            style={{ ...TITLE_STYLE, transition: 'border-color var(--transition-gentle)', caretColor: 'var(--forest)' }}
             onFocus={(e) => (e.target.style.borderBottomColor = 'var(--amber)')}
             onBlur={(e) => (e.target.style.borderBottomColor = 'transparent')}
           />
@@ -508,6 +526,7 @@ export function EntryEditor() {
             <DateTimePicker
               value={createdAt}
               onChange={(iso) => edit({ createdAt: iso })}
+              onOpenChange={setPanelOpen}
             />
           </div>
 
@@ -525,43 +544,21 @@ export function EntryEditor() {
                 el.selectionEnd === el.value.length
               if (!isAppending) return
               requestAnimationFrame(() => {
-                const scrollParent = el.closest('.overflow-y-auto')
-                if (!scrollParent) return
+                const page = leafRef.current
+                if (!page) return
                 const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 28
-                const cursorY = el.offsetTop + el.scrollHeight - lineHeight
-                const visibleBottom = scrollParent.scrollTop + scrollParent.clientHeight
-                if (cursorY > visibleBottom - lineHeight * 2) {
-                  scrollParent.scrollTop = cursorY - scrollParent.clientHeight + lineHeight * 3
-                }
+                // An almost empty page is taller than its words, so the last
+                // line has to be looked for; after that it is the bottom.
+                const lastLine = el.offsetHeight > BODY_MIN_HEIGHT ? el.offsetHeight : caretLine(el).bottom
+                const below = el.getBoundingClientRect().top + lastLine - page.getBoundingClientRect().top
+                // The page stays put until the words come near its foot.
+                if (below > page.clientHeight - lineHeight) page.scrollTop += below - page.clientHeight + lineHeight * 2
               })
             }}
             placeholder="Begin writing..."
-            style={{
-              fontFamily: 'var(--font-body)', fontSize: TEXT_SIZES[textSizeIndex],
-              lineHeight: 1.8, color: 'var(--manuscript)', minHeight: 400,
-              outline: 'none', border: 'none', width: '100%',
-              background: 'transparent', resize: 'none',
-              caretColor: 'var(--forest)', overflow: 'hidden',
-            }}
+            style={{ ...bodyStyle(textSize), caretColor: 'var(--forest)' }}
           />
-
-          <EditorToolbar
-            key={turns}
-            fadeIn={turns > 0}
-            wordCount={wordCount}
-            readTime={readTime}
-            textSizeIndex={textSizeIndex}
-            onTextSizeChange={setTextSizeIndex}
-            onStartSession={handleStartSession}
-            indexed={indexed}
-            reindexState={reindex.state}
-            canReindex={canReindex}
-            reindexReady={reindexReady}
-            onReindex={handleReindex}
-            privateMode={privateMode}
-          />
-        </div>
-      </div>
+        </EntryPage>
       </PageCarousel>
 
       <ConfirmDialog
@@ -571,6 +568,15 @@ export function EntryEditor() {
         onConfirm={handleDelete}
         onCancel={() => setShowDeleteConfirm(false)}
       />
+    </div>
+  )
+}
+
+/** A word or two in the header about what is going on. */
+function HeaderNote({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color }}>
+      {children}
     </div>
   )
 }

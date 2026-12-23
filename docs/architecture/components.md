@@ -28,6 +28,7 @@ All shared presentational components live in `src/components/ui/`. These are sma
 | `Tag` | `Tag.tsx` | `label: string` | Inline tag chip |
 | `MoodBar` | `MoodBar.tsx` | `value: number \| null`, `onChange: (v: number \| null) => void` | Row of ten dots. Pressing the chosen one clears it (`null`). One Tab stop; arrow keys move focus without rating |
 | `ConfirmDialog` | `ConfirmDialog.tsx` | `open`, `title`, `body`, `confirmLabel`, `cancelLabel`, `danger`, `onConfirm`, `onCancel` | Accessible confirmation modal with focus trap (`utils/keepTabInside.ts`), rendered at `document.body` |
+| `Popover` | `Popover.tsx` | `label`, `trigger: (button) => ReactNode`, `align?`, `clearOfWriting?`, `onOpenChange?`, `style?`, `children: (close) => ReactNode` | Small panel that opens from a button. See [Popover](#popover) |
 | `SettingsRow` | `SettingsRow.tsx` | `label`, `description?`, `children` | "Label + description + control" row for settings |
 | `SettingsSection` | `SettingsSection.tsx` | `id`, `title`, `children` | Section wrapper with heading for settings. `/settings#id` lands on it |
 | `RunButton` | `RunButton.tsx` | `running`, `idleLabel`, `icon`, `sizes?`, `variant?`, `disabled?`, `onRun`, `onStop` | Button for work that takes a while. It reads "Stop" for as long as the work runs |
@@ -35,6 +36,20 @@ All shared presentational components live in `src/components/ui/`. These are sma
 | `SteadyLabel` | `SteadyLabel.tsx` | `children: string`, `sizes: string[]`, `icon?` | The changing words on a button, laid out so that the button keeps one width |
 
 When adding a new UI element that will appear in more than one view, create it here rather than inlining it.
+
+### Popover
+
+```tsx
+<Popover label="Entry details" align="end" trigger={(button) => <button {...button} type="button">Details</button>}>
+  {(close) => <MenuContent onDone={close} />}
+</Popover>
+```
+
+- It opens below the button, or above when there is no room, and never leaves the window. `clearOfWriting` also keeps it off the line the writer was on. `utils/placePanel.ts` decides where it goes.
+- A panel must be short enough to fit above or below any line of a 600px window, so 270px or less with `clearOfWriting`. `DateTimePicker` puts the time beside a smaller calendar in windows up to 760px tall for this.
+- Escape or a press outside closes it. Focus then goes back to where it was before the button was pressed, so someone who was writing goes on writing.
+- While it is open it is the top layer: Escape and the page-turning keys do not reach the page. Tab stays inside.
+- Focus starts on the panel, or on the control marked `data-first-focus`.
 
 ---
 
@@ -95,7 +110,7 @@ View components are page-level components rendered by the router. Each lives in 
 
 | View | Directory | Key files |
 |---|---|---|
-| Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryNav.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx` |
+| Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryPage.tsx`, `PagePreview.tsx`, `EntryNav.tsx`, `EntryMenu.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx` |
 | Chat | `components/chat/` | `ChatView.tsx`, `ChatMessage.tsx`, `ChatInput.tsx`, `ChatSessionList.tsx`, `AgentAvatar.tsx` |
 | Profile | `components/profile/` | `ProfileView.tsx`, `ProfileOverview.tsx` (the profile in short), `EmptyProfile.tsx` (what the page says before there is one), `NextProfile.tsx` (what the next one is written from), `ProfileHistoryPanel.tsx`, `LeafCatcherGame.tsx` |
 | Insights | `components/insights/` | `InsightsView.tsx`, `InsightsSections.tsx`, `InsightsUpdate.tsx` (the update button, its progress and what it left), `useInsightsUpdate.ts`, `charts/` |
@@ -110,6 +125,18 @@ The list and search of every entry belongs to the journal, so its route sits out
 `useOptionalColumns` measures the table's own width, not the window's: Summary goes first, then Tags.
 
 Cards and untitled rows show the start of an entry through `plainText(markdown, length)` (`utils/plainText.ts`). It takes out the marks it is sure of and leaves the rest as typed, so it never hides words.
+
+### An open entry
+
+The entry being written and the previews on either side of it (`PagePreview`) are both an `EntryPage` with the styles in `entryPageStyles.ts`. A turned page lands exactly because they share these, so change them there and not in one of the two.
+
+`EntryMenu` ("Entry details") holds the word count, the insight status and what can be done with the file. It counts words and compares fingerprints only while it is open, so neither costs anything on a key press. Opening it saves the entry first: what it says is about the saved text.
+
+Updating one entry's insights runs through `indexingStore.runEntry(id, task)`, with `journalStore.reindexEntry` as the task. The run belongs to the app, so its page can still show it and stop it after the writer has been elsewhere.
+
+The editor opens the companion with `{ talkAbout: entryId }` as route state. It saves first, which puts the words in the store before the companion looks for them.
+
+While someone writes at the end of an entry, the page scrolls only when the last line comes near the foot. An almost empty text area is taller than its words, so its height does not say where the last line is; `utils/caretLine.ts` does.
 
 ### Links into Settings
 

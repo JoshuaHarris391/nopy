@@ -24,6 +24,7 @@ const DEFAULTS = {
   journalPath: '',
   recentJournals: [],
   theme: 'system' as const,
+  entryTextSize: 20,
   therapyType: DEFAULT_THERAPY,
   provider: 'anthropic' as const,
   localBaseUrl: 'http://localhost:1234/v1',
@@ -83,6 +84,7 @@ describe('useSettingsStore', () => {
       { call: () => useSettingsStore.getState().setPrivateMode(true), expectField: 'privateMode', expectValue: true },
       { call: () => useSettingsStore.getState().setJournalPath('/tmp/j'), expectField: 'journalPath', expectValue: '/tmp/j' },
       { call: () => useSettingsStore.getState().setTheme('dark'), expectField: 'theme', expectValue: 'dark' },
+      { call: () => useSettingsStore.getState().setEntryTextSize(22), expectField: 'entryTextSize', expectValue: 22 },
       { call: () => useSettingsStore.getState().setProvider('local'), expectField: 'provider', expectValue: 'local' },
       { call: () => useSettingsStore.getState().setLocalBaseUrl('http://localhost:11434/v1'), expectField: 'localBaseUrl', expectValue: 'http://localhost:11434/v1' },
       { call: () => useSettingsStore.getState().setLocalModel('google/gemma-4-e4b'), expectField: 'localModel', expectValue: 'google/gemma-4-e4b' },
@@ -610,5 +612,32 @@ describe('recent journals', () => {
     vi.resetModules()
     const fresh = await import('../../stores/settingsStore')
     expect(fresh.useSettingsStore.getState().recentJournals).toEqual([])
+  })
+
+  it('opens settings from v0.11.2 at the usual text size, and never at one it does not have', async () => {
+    /**
+     * The size of an entry's text used to reset to 20 on every entry. It is
+     * now a setting, so settings saved by v0.11.2 (version 11) do not have it
+     * and must open at that same 20, with everything else as it was. The file
+     * can also hold a size that makes no sense, from another version or an
+     * edit by hand. Drawing the writer's words at that size could make them
+     * unreadable, so nopy goes back to 20 instead.
+     *
+     * Input: version 11 settings without the field; version 12 settings with
+     * a size of 0, then "big", then 16.
+     * Expected: 20, 20, 20 and 16. The theme and journal folder are kept.
+     */
+    const open = async (state: Record<string, unknown>, version: number) => {
+      localStorage.setItem('nopy-settings', JSON.stringify({ state: { theme: 'dark', journalPath: '/tmp/journal', ...state }, version }))
+      vi.resetModules()
+      const fresh = await import('../../stores/settingsStore')
+      const { entryTextSize, theme, journalPath } = fresh.useSettingsStore.getState()
+      expect({ theme, journalPath }).toEqual({ theme: 'dark', journalPath: '/tmp/journal' })
+      return entryTextSize
+    }
+    expect(await open({}, 11)).toBe(20)
+    expect(await open({ entryTextSize: 0 }, 12)).toBe(20)
+    expect(await open({ entryTextSize: 'big' }, 12)).toBe(20)
+    expect(await open({ entryTextSize: 16 }, 12)).toBe(16)
   })
 })

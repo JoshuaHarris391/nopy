@@ -1,176 +1,119 @@
-import { Minus, Plus, MessageCircle, RefreshCw, Loader2 } from 'lucide-react'
+import { ALargeSmall, MessageCircle } from 'lucide-react'
 import { Button } from '../ui/Button'
-import type { TaskState } from '../../hooks/useCancellableTask'
-
-const TEXT_SIZES = [14, 16, 18, 20, 22]
+import { Popover } from '../ui/Popover'
+import { TEXT_SIZES } from '../../types/settings'
 
 interface EditorToolbarProps {
-  wordCount: number
-  readTime: number
-  textSizeIndex: number
-  onTextSizeChange: (index: number) => void
-  onStartSession: () => void
-  indexed: boolean
-  reindexState: TaskState
-  canReindex: boolean
-  reindexReady: boolean
-  onReindex: () => void
+  textSize: number
+  onTextSizeChange: (size: number) => void
+  /** A panel opened over the page, or closed. */
+  onPanelChange: (open: boolean) => void
+  onTalk: () => void
+  /** False while nothing is written, so there is nothing to talk about. */
+  canTalk: boolean
+  /** The entry already has a conversation, which the button goes back to. */
+  hasConversation: boolean
   /** Fade in on mount, e.g. after a page turn reveals the live editor under its preview. */
   fadeIn?: boolean
-  /** Journal-only mode: drop the index status, Index button and Start Session. */
+  /** Journal-only mode: no companion button. */
   privateMode?: boolean
 }
 
+/** The foot of an entry: how large the text is, and the way to the companion. */
 export function EditorToolbar({
-  wordCount,
-  readTime,
-  textSizeIndex,
+  textSize,
   onTextSizeChange,
-  onStartSession,
-  indexed,
-  reindexState,
-  canReindex,
-  reindexReady,
-  onReindex,
+  onPanelChange,
+  onTalk,
+  canTalk,
+  hasConversation,
   fadeIn = false,
   privateMode = false,
 }: EditorToolbarProps) {
-  const reindexing = reindexState === 'running'
-  const reindexDisabled = !canReindex || !reindexReady
-  const reindexTitle = !reindexReady
-    ? 'Configure an AI provider in Settings to index entries'
-    : !canReindex
-      ? 'Save the entry with some content before indexing'
-      : reindexing
-        ? 'Stop indexing'
-        : indexed
-          ? 'Re-index this entry'
-          : 'Index this entry'
-
   return (
     <div
-      className="sticky bottom-0 flex justify-between items-center"
-      style={{
-        background: 'linear-gradient(to top, var(--parchment) 70%, transparent)',
-        padding: '20px 0 16px',
-        animation: fadeIn ? 'appIn 700ms ease-out 120ms both' : undefined,
-      }}
+      className="h-full flex justify-between items-center"
+      style={{ animation: fadeIn ? 'appIn 700ms ease-out 120ms both' : undefined }}
     >
-      <div className="flex items-center gap-4" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
-        <span>{wordCount} words</span>
-        <span>·</span>
-        <span>~{readTime} min read</span>
-        <span>·</span>
-        <div className="flex items-center gap-1">
+      <Popover
+        label="Text size"
+        clearOfWriting
+        onOpenChange={onPanelChange}
+        style={{ padding: 8 }}
+        trigger={(button) => (
           <button
-            onClick={() => onTextSizeChange(Math.max(0, textSizeIndex - 1))}
-            disabled={textSizeIndex === 0}
-            className="flex items-center justify-center cursor-pointer"
+            {...button}
+            type="button"
+            className="nopy-focus flex items-center gap-1.5 cursor-pointer"
             style={{
-              width: 22,
-              height: 22,
-              borderRadius: 'var(--radius-sm)',
-              background: 'transparent',
-              border: '1px solid var(--stone)',
-              color: textSizeIndex === 0 ? 'var(--stone)' : 'var(--sage)',
-              transition: 'all var(--transition-gentle)',
-              cursor: textSizeIndex === 0 ? 'default' : 'pointer',
-              padding: 0,
+              fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)',
+              background: 'transparent', border: 'none', padding: '8px 0', borderRadius: 'var(--radius-sm)',
+              transition: 'color var(--transition-fast)',
             }}
-            title="Decrease text size"
-            aria-label="Decrease text size"
+            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--forest-text)')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--sage-text)')}
           >
-            <Minus size={11} strokeWidth={2} />
+            <ALargeSmall size={17} strokeWidth={1.6} />
+            Text size
           </button>
-          <span style={{ minWidth: 18, textAlign: 'center', fontSize: 'var(--text-meta)' }}>
-            {TEXT_SIZES[textSizeIndex]}
-          </span>
-          <button
-            onClick={() => onTextSizeChange(Math.min(TEXT_SIZES.length - 1, textSizeIndex + 1))}
-            disabled={textSizeIndex === TEXT_SIZES.length - 1}
-            className="flex items-center justify-center cursor-pointer"
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: 'var(--radius-sm)',
-              background: 'transparent',
-              border: '1px solid var(--stone)',
-              color: textSizeIndex === TEXT_SIZES.length - 1 ? 'var(--stone)' : 'var(--sage)',
-              transition: 'all var(--transition-gentle)',
-              cursor: textSizeIndex === TEXT_SIZES.length - 1 ? 'default' : 'pointer',
-              padding: 0,
-            }}
-            title="Increase text size"
-            aria-label="Increase text size"
-          >
-            <Plus size={11} strokeWidth={2} />
-          </button>
-        </div>
-        {!privateMode && (
-          <>
-        <span>·</span>
-        <div
-          className="flex items-center gap-1.5"
-          title={indexed ? 'This entry has been indexed' : 'This entry has not been indexed yet'}
-        >
-          <span
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: '50%',
-              background: indexed ? 'var(--gentle-green)' : 'var(--stone)',
-              flexShrink: 0,
-            }}
-          />
-          <span>{indexed ? 'Indexed' : 'Not indexed'}</span>
-        </div>
-        <button
-          onClick={onReindex}
-          disabled={reindexDisabled}
-          className="flex items-center justify-center"
-          style={{
-            height: 22,
-            padding: '0 8px',
-            gap: 4,
-            borderRadius: 'var(--radius-sm)',
-            background: 'transparent',
-            border: '1px solid var(--stone)',
-            color: 'var(--sage-text)',
-            opacity: reindexDisabled ? 0.5 : 1,
-            fontFamily: 'var(--font-ui)',
-            fontSize: 'var(--text-meta)',
-            transition: 'all var(--transition-gentle)',
-            cursor: reindexDisabled ? 'default' : 'pointer',
-          }}
-          title={reindexTitle}
-          aria-label={reindexTitle}
-        >
-          {reindexing
-            ? <Loader2 size={11} strokeWidth={2} className="animate-spin" />
-            : <RefreshCw size={11} strokeWidth={2} />}
-          {reindexing ? 'Indexing' : indexed ? 'Re-index' : 'Index'}
-        </button>
-        {reindexState === 'error' && (
-          <span style={{ color: 'var(--coral-text)', fontWeight: 500 }}>Failed</span>
         )}
-        {reindexState === 'done' && (
-          <span style={{ color: 'var(--green-text)', fontWeight: 500 }}>Indexed</span>
-        )}
-          </>
-        )}
-      </div>
+      >
+        {() => <TextSizes value={textSize} onChange={onTextSizeChange} />}
+      </Popover>
       {!privateMode && (
         <Button
-          variant="primary"
-          onClick={onStartSession}
-          style={{ fontSize: 'var(--text-meta)', padding: '7px 14px' }}
+          variant="secondary"
+          onClick={onTalk}
+          disabled={!canTalk}
+          title={canTalk ? undefined : 'Write something first'}
+          className="nopy-focus"
+          style={canTalk ? undefined : { opacity: 0.5, cursor: 'default' }}
         >
           <MessageCircle size={13} strokeWidth={1.8} />
-          Start Session
+          {hasConversation ? 'Continue the conversation' : 'Talk it through'}
         </Button>
       )}
     </div>
   )
 }
 
-export { TEXT_SIZES }
+/**
+ * The five sizes, each letter in its own size. Real radio buttons lie unseen
+ * over the letters, so the arrow keys change the size as they do anywhere.
+ */
+function TextSizes({ value, onChange }: { value: number; onChange: (size: number) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Text size" className="flex">
+      {TEXT_SIZES.map((size) => {
+        const chosen = size === value
+        return (
+          <label
+            key={size}
+            title={String(size)}
+            className="relative flex items-center justify-center cursor-pointer"
+            style={{
+              width: 44, height: 44, borderRadius: 'var(--radius-sm)',
+              fontFamily: 'var(--font-body)', fontSize: size, lineHeight: 1,
+              color: chosen ? 'var(--ink)' : 'var(--sage-text)',
+              background: chosen ? 'color-mix(in srgb, var(--sage) 20%, transparent)' : 'transparent',
+              transition: 'background var(--transition-fast)',
+            }}
+          >
+            <span aria-hidden>A</span>
+            <input
+              type="radio"
+              name="text-size"
+              aria-label={String(size)}
+              checked={chosen}
+              onChange={() => onChange(size)}
+              tabIndex={chosen ? 0 : -1}
+              data-first-focus={chosen || undefined}
+              className="nopy-focus absolute inset-0 cursor-pointer"
+              style={{ appearance: 'none', margin: 0, borderRadius: 'var(--radius-sm)', outlineOffset: -2 }}
+            />
+          </label>
+        )
+      })}
+    </div>
+  )
+}

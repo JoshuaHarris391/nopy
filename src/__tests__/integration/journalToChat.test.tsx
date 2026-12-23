@@ -164,12 +164,12 @@ describe('Journal entry → first chat message', () => {
     cleanup()
   })
 
-  it('injects journal entry content into the first AI request when Start Session is clicked', async () => {
+  it('injects journal entry content into the first AI request when Talk it through is clicked', async () => {
     /**
      * Reproduces a user-reported bug: creating a new entry, saving, and
-     * clicking Start Session produces a first AI message that does not see
+     * clicking Talk it through produces a first AI message that does not see
      * the journal entry contents — the AI replies as if it had no context.
-     * Clicking Start Session a second time (via a fresh navigation back to
+     * Clicking Talk it through a second time (via a fresh navigation back to
      * the entry) then works.
      *
      * Root cause being pinned by this test:
@@ -184,7 +184,7 @@ describe('Journal entry → first chat message', () => {
      *     LLM.
      *
      * Input: user types title + content, presses Cmd+S to save, clicks
-     * Start Session.
+     * Talk it through.
      * Expected output: streamChatResponse is called exactly once and its
      * `system` argument contains the entry title and content under the
      * "Current Session Focus" header. The first message is the visible
@@ -214,7 +214,7 @@ describe('Journal entry → first chat message', () => {
       expect(entries[0].content).toBe(ENTRY_CONTENT)
     })
 
-    const startBtn = await screen.findByRole('button', { name: /start session/i })
+    const startBtn = await screen.findByRole('button', { name: /talk it through/i })
     await act(async () => {
       fireEvent.click(startBtn)
     })
@@ -377,9 +377,9 @@ describe('Journal entry → first chat message', () => {
     expect(systemPrompt).toContain(PROFILE_MARKER)
   })
 
-  it('injects the psychological profile into the system prompt when Start Session is clicked', async () => {
+  it('injects the psychological profile into the system prompt when Talk it through is clicked', async () => {
     /**
-     * Verifies that the Start Session flow from the journal editor injects
+     * Verifies that the Talk it through flow from the journal editor injects
      * BOTH the focused journal entry and the user's psychological profile
      * into the first AI request. The existing "injects journal entry content"
      * test above proves the entry path; this test extends that scenario with
@@ -391,7 +391,7 @@ describe('Journal entry → first chat message', () => {
      * entry the user just wrote about.
      *
      * Input: profile.fullProfile set to PROFILE_MARKER, user types title +
-     * content, presses Cmd+S to save, clicks Start Session.
+     * content, presses Cmd+S to save, clicks Talk it through.
      * Expected output: streamChatResponse is called once with a system
      * prompt containing the profile header, PROFILE_MARKER, the
      * "Current Session Focus" header, the entry title, and the entry content.
@@ -420,7 +420,7 @@ describe('Journal entry → first chat message', () => {
       expect(useJournalStore.getState().entries).toHaveLength(1)
     })
 
-    const startBtn = await screen.findByRole('button', { name: /start session/i })
+    const startBtn = await screen.findByRole('button', { name: /talk it through/i })
     await act(async () => {
       fireEvent.click(startBtn)
     })
@@ -440,7 +440,7 @@ describe('Journal entry → first chat message', () => {
     expect(systemPrompt).toContain('## Psychological Profile')
     expect(systemPrompt).toContain(PROFILE_MARKER)
     // The entry must still land in the same prompt — guards against a future
-    // change that adds profile injection but regresses the Start Session
+    // change that adds profile injection but regresses the Talk it through
     // entry-context path.
     expect(systemPrompt).toContain('Current Session Focus')
     expect(systemPrompt).toContain(ENTRY_TITLE)

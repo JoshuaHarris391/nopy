@@ -15,7 +15,6 @@ interface EntryNavProps {
   next: Neighbour | null
   /** The month this entry lives in; links back to its scroll. */
   location: MonthRef | null
-  disabled?: boolean
   onPrev: () => void
   onNext: () => void
 }
@@ -23,10 +22,10 @@ interface EntryNavProps {
 const MOD = typeof navigator !== 'undefined' && navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl+'
 
 /** ‹ Sep 2026 › : flip between diary pages from the editor header. */
-export function EntryNav({ prev, next, location, disabled = false, onPrev, onNext }: EntryNavProps) {
+export function EntryNav({ prev, next, location, onPrev, onNext }: EntryNavProps) {
   return (
     <div className="flex items-center" style={{ gap: 2, marginRight: 4 }}>
-      <NavChevron dir="prev" target={prev} disabled={disabled} onClick={onPrev} />
+      <NavChevron dir="prev" target={prev} onClick={onPrev} />
       {location && (
         <Link
           to={monthPath(location)}
@@ -43,13 +42,13 @@ export function EntryNav({ prev, next, location, disabled = false, onPrev, onNex
           {format(new Date(location.year, location.month - 1, 1), 'MMM yyyy')}
         </Link>
       )}
-      <NavChevron dir="next" target={next} disabled={disabled} onClick={onNext} />
+      <NavChevron dir="next" target={next} onClick={onNext} />
     </div>
   )
 }
 
-function NavChevron({ dir, target, disabled, onClick }: { dir: 'prev' | 'next'; target: Neighbour | null; disabled: boolean; onClick: () => void }) {
-  const inert = disabled || !target
+function NavChevron({ dir, target, onClick }: { dir: 'prev' | 'next'; target: Neighbour | null; onClick: () => void }) {
+  const inert = !target
   const Icon = dir === 'prev' ? ChevronLeft : ChevronRight
   const label = dir === 'prev' ? 'Previous entry' : 'Next entry'
   const key = dir === 'prev' ? '[' : ']'

@@ -6,13 +6,13 @@
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. First word, header and footer | [ ] | |
-| 2. The details menu | [ ] | |
-| 3. Text size is remembered | [ ] | |
-| 4. Small windows | [ ] | |
-| Docs updated | [ ] | |
-| "Done when" checked line by line | [ ] | |
-| Hand-over written | [ ] | |
+| 1. First word, header and footer | [x] | 9f4932e |
+| 2. The details menu | [x] | 58b2ad0 |
+| 3. Text size is remembered | [x] | 2b0852c |
+| 4. Small windows | [x] | 4460d47 |
+| Docs updated | [x] | with each step |
+| "Done when" checked line by line | [x] | |
+| Hand-over written | [x] | |
 
 ## Problem
 
@@ -83,4 +83,45 @@ The companion page, the sidebar, and what a page turn looks like.
 
 ## Hand-over
 
-The builder writes this: choices made where the spec was silent, existing tests whose expectation changed and why, numbers from each check, and anything found and not fixed.
+**Done when.** With the menu closed the page shows the title, mood, date, text, and two controls ("Text size" and "Talk it through"). The header adds what this spec asks for there: the date, Saved, the month stepper and the menu button. While an update runs, or after one fails, the header also says so.
+
+**Choices made where the spec was silent**
+
+- The two controls sit in a foot below the scrolling text, with a short fade above it, so they cannot cover the last line.
+- `Cmd+[` and `Cmd+]` no longer turn the page while the cursor is in the title or text. The arrows in the header and the trackpad still do.
+- Opening the menu saves first, because the insight status is about the saved text.
+- An entry already included can still be updated. One entry updates at a time, and not during a full update. Pages can be turned meanwhile. Success is silent.
+- Deleting an entry stops its update. Closing the menu clears a failure once it has been read.
+- A record in the old format reads "Not included in insights yet".
+- "Talk it through" is disabled while the text is empty, even if there is a title.
+- A saved text size that is not one of the five becomes 20, the size every entry opened at before.
+- In windows up to 760px tall the calendar is smaller and the time sits beside it. That is the only way six weeks fit above or below any line at 600px.
+
+**Changed outside the files listed above**
+
+- `stores/indexingStore.ts`: `runEntry`, `stopEntry` and `dismissEntryError`. There was no way to stop one entry's update.
+- `utils/keepTabInside.ts`: skips controls with `tabIndex` -1, so Tab does not walk through every day of the calendar.
+- New: `journal/EntryPage.tsx`, `journal/entryPageStyles.ts`, `utils/caretLine.ts`, `utils/placePanel.ts`.
+
+**Existing tests changed.** No expectation about keeping words changed; `keepEveryWord`, `entryFlip`, `backNavigation`, `moodClear` and `entryDateEdit` are untouched.
+
+- `journalToChat`: the button is found as "Talk it through" and not "Start Session".
+- `revealEntryFile`: opens "Entry details" first; the button is "Show in Finder".
+- `privateMode`: opens "Entry details" first and looks for the new names. It also checks they are there with private mode off.
+- `styleScan`: one exception removed, for buttons that no longer exist.
+
+**Numbers**
+
+- Whole suite: 80 files, 575 tests, all pass. `tsc` and `eslint src` are clean.
+- Preview against live page: 80 page turns (five sizes, both themes, 1200 x 800 and 800 x 600, with a long entry, one with no title and one with a very long title). Position and size of every part: 0 differences. Screenshots of the page above the foot: 0 pixels differ.
+- Panels: 156 checks at both window sizes, light with motion and dark with reduced motion. The menu, text size and date picker stayed inside the window, did not scroll the page, and gave the caret back after Escape. The date picker and text size stayed off the line being written, with a six-week month too.
+- Leaving mid-word by the companion, sidebar, page arrow, Back, Show in Finder, a cancelled delete and the Settings link: the words were saved every time, in one entry. A real delete stayed deleted.
+- Typing in a 36,000 word entry: about 22 ms a key, including the wait for the next frame.
+
+**Not verified.** All of this ran in Chromium with a stand-in for the desktop shell. nopy runs in WebKit, so focus coming back after a press, and the time field's width, need a look in the real app. No update was run against a real provider; success, Stop and private mode are covered by tests.
+
+**Found and not fixed**
+
+- A very long title shows only its first line, as before, because the title is a one-line field.
+- If a delete fails on disk, the page stays open while the entry is already gone from the list. It was so before.
+- `useCancellableTask` has no users left; only its `TaskState` type is used.
