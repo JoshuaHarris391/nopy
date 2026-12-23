@@ -23,19 +23,12 @@ export function useChatScroll(session: ChatSession | null) {
     if (!el) return
 
     const tick = () => {
-      const target = el.scrollHeight - el.clientHeight
-      const current = el.scrollTop
-      const delta = target - current
-
-      if (Math.abs(delta) < 1) {
-        el.scrollTop = target
-        rafRef.current = null
-        return
-      }
-
-      // Lerp with dampening — 12% per frame feels smooth but responsive
-      el.scrollTop += delta * 0.12
-      rafRef.current = requestAnimationFrame(tick)
+      const before = el.scrollTop
+      const left = el.scrollHeight - el.clientHeight - before
+      // 12% of what is left per frame feels smooth but responsive. In whole
+      // pixels, because a browser may drop a fraction and never arrive.
+      el.scrollTop = before + Math.ceil(left * 0.12)
+      rafRef.current = el.scrollTop === before ? null : requestAnimationFrame(tick)
     }
 
     rafRef.current = requestAnimationFrame(tick)
