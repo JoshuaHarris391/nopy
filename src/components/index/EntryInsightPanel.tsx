@@ -74,7 +74,7 @@ export function EntryInsightPanel({ entry }: { entry: JournalEntry }) {
 
       {!structured && entry.indexed && isStaleIndex(entry) && (
         <div data-testid="legacy-note" style={{ ...bodyStyle, fontSize: 'var(--text-label)', color: 'var(--sage-text)', marginBottom: 14 }}>
-          Indexed with an older format. <Link to="/settings#insights" style={{ color: 'var(--bark-text)', textDecoration: 'underline' }}>Re-index</Link> to see full detail.
+          Indexed with an older format. <Link to="/insights" style={{ color: 'var(--bark-text)', textDecoration: 'underline' }}>Update insights</Link> to see full detail.
         </div>
       )}
 
