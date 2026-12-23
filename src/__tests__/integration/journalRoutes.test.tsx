@@ -81,7 +81,7 @@ describe('Journal routes: landing, books and month tabs', () => {
     useJournalStore.setState({ entries: [seed('today', now)] })
     renderAt('/')
     await expectPath(`/journal/books/${Y}/${M}`)
-    expect(screen.getByText(/How are you arriving today/)).toBeInTheDocument()
+    expect(await screen.findByText(/How are you arriving today/)).toBeInTheDocument()
   })
 
   it('lands on the newest written month when this month is empty', async () => {
@@ -152,17 +152,18 @@ describe('Journal routes: landing, books and month tabs', () => {
     renderAt(`/journal/books/${LAST}/03`)
     await expectPath(`/journal/books/${LAST}/03`)
 
-    expect(screen.getByRole('tab', { name: /^May, no entries/ })).toBeDisabled()
+    expect(await screen.findByRole('tab', { name: /^May, no entries/ })).toBeDisabled()
 
     fireEvent.click(screen.getByRole('tab', { name: /^June, 1 entry/ }))
     await expectPath(`/journal/books/${LAST}/06`)
-    expect(screen.getByRole('tab', { name: /^June/ })).toHaveAttribute('aria-selected', 'true')
+    await screen.findByRole('tab', { name: /^June/, selected: true })
 
     fireEvent.keyDown(screen.getByRole('tab', { name: /^June/ }), { key: 'ArrowLeft' })
     await expectPath(`/journal/books/${LAST}/03`)
+    await screen.findByRole('tab', { name: /^March/, selected: true })
 
     fireEvent.click(screen.getByRole('link', { name: 'Shelf' }))
     await expectPath('/journal/books')
-    expect(screen.getByRole('button', { name: `${LAST}, 3 entries` })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: `${LAST}, 3 entries` })).toBeInTheDocument()
   })
 })

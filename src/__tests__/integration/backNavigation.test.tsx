@@ -69,6 +69,11 @@ function renderAt(path: string) {
 }
 
 const expectPath = (p: string) => waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent(p))
+/** The address changes a moment before the page does, so after going somewhere wait for the page itself. */
+const listShown = async () => {
+  await expectPath('/journal/list')
+  await screen.findByPlaceholderText(/Search entries/)
+}
 const scrollPane = () => document.querySelector<HTMLElement>('.page-body')!
 const searchBox = () => screen.getByPlaceholderText(/Search entries/) as HTMLInputElement
 const rowTitles = () =>
@@ -129,8 +134,8 @@ describe('Back arrow: returning to the page the reader came from, as they left i
     await expectPath(`/journal/${RAIN}`)
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Entry title' })).toHaveValue('September rain'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Back to All entries' }))
-    await expectPath('/journal/list')
+    fireEvent.click(await screen.findByRole('button', { name: 'Back to All entries' }))
+    await listShown()
 
     expect(searchBox().value).toBe('rain')
     expect(rowTitles()).toEqual(['September rain'])
@@ -159,7 +164,7 @@ describe('Back arrow: returning to the page the reader came from, as they left i
     await expectPath(`/journal/${RAIN}`)
 
     fireEvent.click(screen.getByRole('button', { name: 'Rail: All entries' }))
-    await expectPath('/journal/list')
+    await listShown()
 
     expect(searchBox().value).toBe('')
     expect(rowTitles()).toEqual(['September rain', 'June evening', 'March morning'])
@@ -182,9 +187,10 @@ describe('Back arrow: returning to the page the reader came from, as they left i
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
 
     fireEvent.click(screen.getByRole('link', { name: 'Content link to All entries' }))
-    await expectPath('/journal/list')
-    fireEvent.click(screen.getByRole('button', { name: 'Back to Insights' }))
+    await listShown()
+    fireEvent.click(await screen.findByRole('button', { name: 'Back to Insights' }))
     await expectPath('/insights')
+    await screen.findByRole('heading', { name: 'Insights' })
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
   })
 })
