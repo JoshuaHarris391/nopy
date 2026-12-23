@@ -607,6 +607,8 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     const now = new Date().toISOString()
     saveSession(sessionId, (session) => ({
       ...session,
+      // An empty conversation can have been made long before anything is said in it.
+      createdAt: session.messages.length > 0 ? session.createdAt : now,
       messages: [
         ...(question ? [...session.messages, question] : withoutLastReply(session.messages)),
         { id: reply.messageId, role: 'assistant', content: '', timestamp: now, streaming: true },
