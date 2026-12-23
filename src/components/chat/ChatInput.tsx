@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useLayoutEffect } from 'react'
 import { ArrowUp } from 'lucide-react'
 
 interface ChatInputProps {
+  conversationId: string
   value: string
   onChange: (value: string) => void
   /** Called with the words to send. The caller clears `value`. */
@@ -9,7 +10,7 @@ interface ChatInputProps {
   disabled?: boolean
 }
 
-export function ChatInput({ value, onChange, onSend, disabled }: ChatInputProps) {
+export function ChatInput({ conversationId, value, onChange, onSend, disabled }: ChatInputProps) {
   const [focused, setFocused] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -37,11 +38,15 @@ export function ChatInput({ value, onChange, onSend, disabled }: ChatInputProps)
     el.style.overflow = ''
   }, [value])
 
+  // Opening a conversation puts the cursor here. So does the end of a reply,
+  // unless the writer has gone to something else on the page meanwhile.
+  const focusedFor = useRef<string | null>(null)
   useEffect(() => {
-    if (!disabled) {
-      textareaRef.current?.focus()
-    }
-  }, [disabled])
+    if (disabled) return
+    const free = [document.body, textareaRef.current].includes(document.activeElement as HTMLElement)
+    if (free || focusedFor.current !== conversationId) textareaRef.current?.focus()
+    focusedFor.current = conversationId
+  }, [disabled, conversationId])
 
   const hasText = value.trim().length > 0
 
@@ -58,6 +63,7 @@ export function ChatInput({ value, onChange, onSend, disabled }: ChatInputProps)
     >
       <textarea
         ref={textareaRef}
+        aria-label="Your message"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -82,6 +88,7 @@ export function ChatInput({ value, onChange, onSend, disabled }: ChatInputProps)
       />
       <button
         onClick={handleSend}
+        aria-label="Send"
         disabled={disabled || !hasText}
         className="flex items-center justify-center cursor-pointer"
         style={{

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Button } from '../ui/Button'
 import { ChatMessage } from './ChatMessage'
 import { needsReply } from '../../stores/chatStore'
 import type { ChatSession } from '../../types/chat'
@@ -44,18 +45,14 @@ export function ChatMessageList({
               ))}
             </div>
             {ready && needsReply(session) && (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="nopy-focus cursor-pointer"
-                style={{
-                  fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', fontWeight: 500,
-                  marginTop: 12, padding: '6px 14px', borderRadius: 'var(--radius-sm)',
-                  background: 'transparent', color: 'var(--forest-text)', border: '1px solid var(--stone)',
-                }}
-              >
-                Try again
-              </button>
+              <div style={{ marginTop: 12 }}>
+                {!session.messages.at(-1)?.unfinished && (
+                  <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--sage-text)', marginBottom: 10 }}>
+                    This message got no reply.
+                  </p>
+                )}
+                <Button variant="secondary" className="nopy-focus" onClick={onRetry}>Try again</Button>
+              </div>
             )}
             <div ref={messagesEndRef} />
           </>

@@ -8,6 +8,7 @@ import { streamChatResponse, sendMessage, LlmError, LLM_ERROR_MESSAGES, type Llm
 import { TOKEN_LIMITS } from '../../services/models'
 import { currentSources, promptFor } from './companionPrompt'
 import type { LocalModel } from '../../hooks/useLocalModels'
+import { conversationTitle } from '../../utils/conversationTitle'
 import type { ChatMessage, ChatUsage } from '../../types/chat'
 
 /**
@@ -17,7 +18,7 @@ import type { ChatMessage, ChatUsage } from '../../types/chat'
  */
 function renderErrorMessage(error: unknown): string {
   if (error instanceof LlmError) return error.message || LLM_ERROR_MESSAGES[error.code]
-  return `I'm sorry, I encountered an error: ${error instanceof Error ? error.message : String(error)}`
+  return `The reply didn’t arrive. ${error instanceof Error ? error.message : String(error)}`
 }
 
 type Turn = { role: 'user' | 'assistant'; content: string }
@@ -74,11 +75,13 @@ export function useChatSend({
         llmConfig,
         'lightweight',
         'You generate short titles for conversations. Respond with ONLY the title, nothing else.',
-        [{ role: 'user', content: `Generate a short title for this conversation. Format: "YYYY-MM-DD — topic" where the date is ${new Date().toISOString().slice(0, 10)} and topic is 2-4 words.\n\nConversation:\n${snippet}` }],
+        [{ role: 'user', content: `Generate a short title for this conversation: the topic alone, in 2-4 words, with no date.\n\nConversation:\n${snippet}` }],
         TOKEN_LIMITS.titleGeneration,
         signal,
       )
-      if (title.trim() && !signal.aborted) await suggestSessionTitle(sessionId, title.trim())
+      // Some models add the date anyway.
+      const name = conversationTitle(title.trim())
+      if (name && !signal.aborted) await suggestSessionTitle(sessionId, name)
     } catch (e) {
       if (!signal.aborted) console.error('Title generation failed:', e)
     } finally {
@@ -155,12 +158,13 @@ export function useChatSend({
       // On the reply itself, so the conversation shows what happened in
       // context and offers to try again.
       await useChatStore.getState().failReply(reply, message)
-      // Plus a notice under the header so users can't miss an error
-      // that happens off-screen (e.g. they scrolled up). Title is
-      // intentionally generic — the actionable copy lives in `message`.
+      // Plus a notice when the writer is somewhere else. In front of the
+      // conversation, the line on the reply has already said it.
+      if (useChatStore.getState().visibleSessionId === sessionId) return
+      const title = (await useChatStore.getState().getSession(sessionId))?.title ?? UNNAMED
       useNotificationStore.getState().push({
         kind: 'error',
-        title: 'Chat error',
+        title: `No reply in “${conversationTitle(title)}”`,
         message,
       })
       return

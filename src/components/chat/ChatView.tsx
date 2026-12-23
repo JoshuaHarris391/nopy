@@ -6,6 +6,7 @@ import { useProfileStore } from '../../stores/profileStore'
 import { useContextStore } from '../../stores/contextStore'
 import { useModelCatalogStore } from '../../stores/modelCatalogStore'
 import { isLlmConfigured } from '../../services/llm'
+import { conversationTitle } from '../../utils/conversationTitle'
 import { useLocalModels } from '../../hooks/useLocalModels'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { Button } from '../ui/Button'
@@ -36,6 +37,7 @@ export function ChatView() {
   const loaded = useChatStore((s) => s.loaded)
   const draft = useChatStore((s) => (s.activeSessionId && s.drafts[s.activeSessionId]) || '')
   const setDraft = useChatStore((s) => s.setDraft)
+  const setVisibleSession = useChatStore((s) => s.setVisibleSession)
   const startConversation = useChatStore((s) => s.startConversation)
   const loadSession = useChatStore((s) => s.loadSession)
   const updateSessionTitle = useChatStore((s) => s.updateSessionTitle)
@@ -82,6 +84,13 @@ export function ChatView() {
   // The entry the writer came from takes the page until they pick a conversation.
   const shown = waitingEntry ? null : activeSession
 
+  // A failed reply is only announced when its conversation is not here to say so.
+  const shownId = shown?.id ?? null
+  useEffect(() => {
+    setVisibleSession(shownId)
+    return () => setVisibleSession(null)
+  }, [shownId, setVisibleSession])
+
   const handleNewSession = useCallback(async () => {
     await startConversation()
   }, [startConversation])
@@ -109,7 +118,7 @@ export function ChatView() {
 
       {/* Chat area with its own header */}
       <div className="flex-1 flex flex-col overflow-hidden">
-        <MainHeader title="Chat">
+        <MainHeader title={shown ? conversationTitle(shown.title) : 'Companion'}>
           {shown && (
             <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}>
               {shown.messages.length} {shown.messages.length === 1 ? 'message' : 'messages'}
@@ -151,6 +160,7 @@ export function ChatView() {
             <div style={{ maxWidth: 'var(--content-max)', margin: '0 auto' }}>
               {ready ? (
                 <ChatInput
+                  conversationId={shown.id}
                   value={draft}
                   onChange={(text) => setDraft(shown.id, text)}
                   onSend={(text) => { setDraft(shown.id, ''); void handleSend(shown.id, text) }}

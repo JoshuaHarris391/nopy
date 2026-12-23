@@ -38,6 +38,9 @@ export function useArrival({ ready, onSend }: {
   const entriesLoaded = useEnsureEntriesLoaded()
   const entries = useJournalStore((s) => s.entries)
   const pendingEntryId = usePendingEntryStore((s) => s.pendingEntryId)
+  const openMostRecent = useChatStore((s) => s.openMostRecent)
+  /** An entry's conversation is on its way, so no other should show first. */
+  const opening = useRef(false)
   const handledArrival = useRef<ChatRouteState | null>(null)
 
   useEffect(() => {
@@ -61,13 +64,26 @@ export function useArrival({ ready, onSend }: {
     const entry = useJournalStore.getState().entries.find((e) => e.id === pendingEntryId)
     if (entry && !ready && !conversationForEntry(useChatStore.getState().sessions, entry.id)) return
     if (!usePendingEntryStore.getState().takePendingEntry() || !entry) return
+    opening.current = true
     void (async () => {
-      const { id, created } = await openConversationForEntry(entry)
+      const { id, created } = await openConversationForEntry(entry).finally(() => { opening.current = false })
       if (!created) return
       const session = await useChatStore.getState().getSession(id)
       await onSend(id, talkAboutMessage(session?.entryContext?.title ?? entryTitle(entry)))
     })().catch((e) => console.error('[useArrival] Could not open the conversation about an entry:', e))
   }, [pendingEntryId, ready, loaded, entriesLoaded, openConversationForEntry, onSend])
+
+  // Otherwise carry on where the writer left off. Once for each visit and each
+  // journal: after deleting a conversation, choosing the next one is up to them.
+  const opened = useRef(false)
+  useEffect(() => {
+    if (!loaded) opened.current = false
+    if (!loaded || !entriesLoaded || opened.current) return
+    if ((location.state as ChatRouteState | null)?.talkAbout) return
+    if (usePendingEntryStore.getState().pendingEntryId || opening.current) return
+    opened.current = true
+    void openMostRecent()
+  }, [loaded, entriesLoaded, location.state, pendingEntryId, openMostRecent])
 
   // For this visit only: coming back shows the waiting entry again.
   const [readingInstead, setReadingInstead] = useState(false)

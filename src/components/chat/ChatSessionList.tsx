@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { formatDistanceToNow } from 'date-fns'
 import { Plus, Pencil, Trash2, Loader2 } from 'lucide-react'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
+import { conversationTitle } from '../../utils/conversationTitle'
 import type { ChatSessionMeta } from '../../types/chat'
 
 interface ChatSessionListProps {
@@ -57,8 +58,8 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
 
   const startRename = (session: ChatSessionMeta) => {
     setEditingId(session.id)
-    setEditValue(session.title)
-    renamedFrom.current = session.title
+    setEditValue(conversationTitle(session.title))
+    renamedFrom.current = conversationTitle(session.title)
   }
 
   const commitRename = (session: ChatSessionMeta) => {
@@ -159,7 +160,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
                         style={{ minWidth: 0, padding: '12px 4px 12px 24px', background: 'transparent', border: 'none', outlineOffset: -2 }}
                       >
                         <span className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', fontWeight: 500, color: 'var(--ink)', marginBottom: 2 }}>
-                          <span className="truncate">{session.title}</span>
+                          <span className="truncate" title={conversationTitle(session.title)}>{conversationTitle(session.title)}</span>
                           {generatingTitleId === session.id && (
                             <Loader2 size={12} color="var(--sage)" className="animate-spin" style={{ flexShrink: 0 }} />
                           )}
@@ -173,7 +174,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
                       >
                         <button
                           type="button"
-                          aria-label={`Rename ${session.title}`}
+                          aria-label={`Rename ${conversationTitle(session.title)}`}
                           title="Rename"
                           onClick={() => startRename(session)}
                           className="nopy-focus flex items-center justify-center cursor-pointer"
@@ -183,7 +184,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
                         </button>
                         <button
                           type="button"
-                          aria-label={`Delete ${session.title}`}
+                          aria-label={`Delete ${conversationTitle(session.title)}`}
                           title="Delete"
                           onClick={() => setPendingDelete(session)}
                           className="nopy-focus flex items-center justify-center cursor-pointer"
@@ -204,7 +205,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
       <ConfirmDialog
         open={pendingDelete !== null}
         title="Delete this conversation?"
-        body={pendingDelete ? `“${pendingDelete.title}” will be removed permanently. This cannot be undone.` : ''}
+        body={pendingDelete ? `“${conversationTitle(pendingDelete.title)}” will be removed permanently. This cannot be undone.` : ''}
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}
       />

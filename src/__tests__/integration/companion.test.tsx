@@ -525,3 +525,73 @@ describe('What the companion is reading', () => {
     expect(JSON.stringify(request.messages)).not.toContain('An earlier')
   })
 })
+
+describe('Coming to the companion', () => {
+  it('opens the conversation last written in, ready to type, and changes nothing', async () => {
+    /**
+     * The page used to start empty, even with conversations waiting. The
+     * writer most often wants to carry on where they stopped. Only looking
+     * must not count as writing: a conversation that moved up the list, or was
+     * sent, because it was looked at would be wrong.
+     *
+     * Input: three conversations, with the most recent in the middle of the
+     * list, and an empty one that is newer still. Open the page.
+     * Expected: the most recent one that holds messages is showing under its
+     * name, without the date nopy used to put in front of it, and the cursor
+     * is in the box. No request, and the file, the order and the dates are as
+     * they were. The + button gives a new conversation, which stays open.
+     */
+    const at = (id: string, title: string, day: string) => ({ ...conversation(id, title), updatedAt: `2026-12-${day}T09:00:00.000Z` })
+    await openJournal(
+      at('a', 'About work', '03'), at('b', '2026-12-15 — The review', '15'), at('c', 'About Dad', '09'),
+      { ...at('d', 'New conversation', '20'), messages: [] },
+    )
+    const before = { file: disk.get(`${JOURNAL}/chat.ndjson`), list: chat().sessions }
+    renderApp()
+    await screen.findByRole('heading', { name: 'The review' })
+    expect(chat().activeSessionId).toBe('b')
+    expect(await input()).toHaveFocus()
+    expect(screen.getByRole('button', { name: /^The review/ })).toHaveAttribute('aria-current', 'true')
+    await settle()
+    await savePending()
+    expect(chat().sessions).toEqual(before.list)
+    expect(disk.get(`${JOURNAL}/chat.ndjson`)).toBe(before.file)
+    expect(requests).toEqual([])
+
+    await press('New conversation')
+    await screen.findByRole('heading', { name: 'New conversation' })
+    await settle()
+    expect(chat().activeSessionId).toBe('d')
+  })
+
+  it('announces a failed reply only when its conversation is not on the page', async () => {
+    /**
+     * A failed reply says so where it stands, with a way to try again. A
+     * notice as well told the writer the same thing twice. But a writer who has
+     * gone to read an entry, or opened another conversation, would not know,
+     * so then a notice says it and names the conversation.
+     *
+     * Input: ask about work and let it fail; ask again, open the conversation
+     * about Dad, and let that fail; ask about Dad, leave, and let that fail.
+     * Expected: no notice for the first, and one each for the others, by name.
+     */
+    await openJournal(conversation('work', 'About work'), conversation('dad', '2026-12-02 — About Dad'))
+    const notices = () => useNotificationStore.getState().items.map((n) => n.title)
+    renderApp()
+    await open('work', 'About work')
+    const first = await ask('Should I leave?')
+    await then(() => first.fail(new Error('The line went dead.')))
+    await screen.findByText(/The line went dead/)
+    expect(notices()).toEqual([])
+
+    const second = await ask('Hello?')
+    await open('dad', 'About Dad')
+    await then(() => second.fail(new Error('The line went dead.')))
+    await waitFor(() => expect(notices()).toEqual(['No reply in “About work”']))
+
+    const third = await ask('Should I call him?')
+    await press('Leave')
+    await then(() => third.fail(new Error('The line went dead.')))
+    await waitFor(() => expect(notices()).toEqual(['No reply in “About work”', 'No reply in “About Dad”']))
+  })
+})

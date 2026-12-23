@@ -352,13 +352,53 @@ body::before {
   transform: scale(0.95);
 }
 
-/* ── Chat Message Prose ── */
+/* ── Text from markdown: replies, profiles and context cards ── */
 .chat-message-content p {
   margin-bottom: 0.85em;
 }
 .chat-message-content p:last-child {
   margin-bottom: 0;
 }
+.chat-message-content :is(ul, ol) {
+  margin-bottom: 0.85em;
+  padding-left: 24px;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) {
+  overflow-wrap: break-word; /* a long address must not widen the page */
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) a {
+  color: var(--forest-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) ul { list-style: disc; }
+:is(.chat-message-content, .profile-markdown, .context-markdown) ol { list-style: decimal; }
+/* As wide as its words need, up to the page. Past that it scrolls inside itself. */
+:is(.chat-message-content, .profile-markdown, .context-markdown) table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0 0 0.85em;
+  border-collapse: collapse;
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
+  line-height: 1.5;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) :is(th, td) {
+  min-width: 80px;
+  padding: 6px 10px;
+  border: 1px solid var(--stone);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) th {
+  background: var(--warm-cream);
+  color: var(--ink);
+  font-weight: 600;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) table::-webkit-scrollbar { height: 6px; }
 
 /* ── What the companion reads (ReadingStrip) ── */
 .reading-strip {
