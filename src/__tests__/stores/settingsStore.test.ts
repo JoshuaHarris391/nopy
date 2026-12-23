@@ -614,6 +614,30 @@ describe('recent journals', () => {
     expect(fresh.useSettingsStore.getState().recentJournals).toEqual([])
   })
 
+  it('adds the journal in use to a list that lost track of it', async () => {
+    /**
+     * Until now, changing journal in Settings did not add the new one to the
+     * list the launcher shows. Someone who did that has a list with only their
+     * old journal, and nopy would offer them that one alone. Settings saved
+     * before this are put right once, when they are read. After that every
+     * journal is remembered as it is opened, so a journal the writer takes off
+     * the list stays off.
+     *
+     * Input: settings saved by the version before, using "travel" with only
+     * "everyday" in the list. Then settings saved since, in the same state.
+     * Expected: "travel" first and "everyday" after it. Then no change.
+     */
+    const everyday = { path: '/a/everyday', name: 'everyday', lastOpenedAt: '2026-01-01T00:00:00.000Z' }
+    const listFrom = async (version: number) => {
+      localStorage.setItem('nopy-settings', JSON.stringify({ state: { journalPath: '/a/travel', recentJournals: [everyday] }, version }))
+      vi.resetModules()
+      const fresh = await import('../../stores/settingsStore')
+      return fresh.useSettingsStore.getState().recentJournals.map((j) => j.name)
+    }
+    expect(await listFrom(12)).toEqual(['travel', 'everyday'])
+    expect(await listFrom(13)).toEqual(['everyday'])
+  })
+
   it('opens settings from v0.11.2 at the usual text size, and never at one it does not have', async () => {
     /**
      * The size of an entry's text used to reset to 20 on every entry. It is

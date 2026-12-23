@@ -417,8 +417,8 @@ The LLM has no persistent memory. `contextAssembler.ts` sends the full message h
 
 Pointing nopy at a different directory (at launch or in Settings) is a hard reset. `switchJournal()` first checks that it can read the new folder, and stops before anything is cleared if it cannot:
 
-1. `flushChatSave()` persists any pending chat writes to the old journal.
-2. `chatStore.clear()`, `journalStore.clear()`, and `profileStore.clear()` wipe all caches.
+1. An update of insights that is running is stopped, and `flushChatSave()` persists any pending chat writes to the old journal.
+2. `chatStore.clear()`, `journalStore.clear()`, `profileStore.clear()` and `contextStore.clear()` wipe all caches. Replies and a profile being written are stopped with them.
 3. `setJournalPath(newPath)` updates the persisted setting.
 4. [`loadEntries()`](#loadentries) runs against the now-empty cache and returns `[]`.
 5. [`syncFromDisk()`](#sync-and-reconciliation) hydrates entries from the new directory.

@@ -1,6 +1,7 @@
 import { flushChatSave } from './chatPersistence'
 import { grantFsScope, hasFileSystem } from './fs'
 import { useSettingsStore } from '../stores/settingsStore'
+import { useIndexingStore } from '../stores/indexingStore'
 import { useJournalStore } from '../stores/journalStore'
 import { useProfileStore } from '../stores/profileStore'
 import { useChatStore } from '../stores/chatStore'
@@ -42,6 +43,11 @@ async function checkReadable(path: string): Promise<void> {
 export async function switchJournal(path: string): Promise<JournalSwitchResult> {
   await grantFsScope(path)
   if (hasFileSystem()) await checkReadable(path)
+
+  // An update belongs to the journal being left: no more of it may be sent.
+  // Replies and a profile are stopped as their stores are cleared below.
+  useIndexingStore.getState().abort()
+  useIndexingStore.getState().stopEntry()
 
   // Persist any debounced chat writes against the *current* journal first.
   await flushChatSave()

@@ -45,6 +45,8 @@ vi.mock('@anthropic-ai/sdk', () => ({
 }))
 
 import { PrivateModeSection } from '../../components/settings/sections/PrivateModeSection'
+import { switchJournal } from '../../services/journalSwitch'
+import { useIndexingStore } from '../../stores/indexingStore'
 import { useJournalStore } from '../../stores/journalStore'
 import { useNotificationStore } from '../../stores/notificationStore'
 import { useProfileStore } from '../../stores/profileStore'
@@ -168,5 +170,44 @@ describe('Writing a profile without staying on its page', () => {
     requests[2].answer('# New')
     await again
     expect(useProfileStore.getState().profile).toMatchObject({ summary: 'A new summary.', fullProfile: '# New' })
+  })
+})
+
+describe('Changing journal while nopy is working', () => {
+  it('sends no more of the journal that was left, whichever way the update began', async () => {
+    /**
+     * Updating insights sends entries to the AI provider one after another,
+     * which can take many minutes. The writer may change journal meanwhile.
+     * The rest of the old journal must then stay where it is: people keep
+     * separate journals to keep things apart, and a paid provider charges for
+     * every entry. The same goes for an update of one entry, which asks again
+     * when it cannot use an answer.
+     * Input: start an update of three entries; change journal while the first
+     * is being read; the answer to it arrives after that. Then the same with an
+     * update of a single entry.
+     * Expected: each time one request was sent and no more follow, nothing is
+     * shown as running, and the new journal holds nothing from the old one.
+     */
+    const { run, runEntry } = useIndexingStore.getState()
+    const inOldJournal = ['one', 'two', 'three'].map((id) => makeEntry({ id }))
+    const ways = [
+      () => run((onProgress, signal) => useJournalStore.getState().processEntries(config(), 'all', onProgress, signal)),
+      () => runEntry('one', (signal) => useJournalStore.getState().reindexEntry('one', config(), signal)),
+    ]
+    for (const start of ways) {
+      requests.length = 0
+      useJournalStore.setState({ entries: inOldJournal, loaded: true })
+      const work = start()
+      await waitFor(() => expect(requests).toHaveLength(1))
+
+      await switchJournal('/journals/travel')
+      requests[0].answer('This is not a record.')
+      await settle()
+      expect(requests).toHaveLength(1)
+
+      await work
+      expect(useIndexingStore.getState()).toMatchObject({ state: 'idle', entryRun: null })
+      expect(useJournalStore.getState().entries).toEqual([])
+    }
   })
 })
