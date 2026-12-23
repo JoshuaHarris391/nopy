@@ -71,7 +71,7 @@ export function useChatSend({
         llmConfig,
         'lightweight',
         'You generate short titles for conversations. Respond with ONLY the title, nothing else.',
-        [{ role: 'user', content: `Generate a short title for this conversation: the topic alone, in 2-4 words, with no date.\n\nConversation:\n${snippet}` }],
+        [{ role: 'user', content: `Generate a short title for this conversation: the topic alone, in 2-4 words, with no date. Do not use words such as journal, entry, reflection, check-in or conversation, because every conversation is one of those.\n\nConversation:\n${snippet}` }],
         TOKEN_LIMITS.titleGeneration,
         signal,
       )

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
-import { useChatStore } from '../../stores/chatStore'
+import { NEW_CONVERSATION, useChatStore } from '../../stores/chatStore'
 import { useProfileStore } from '../../stores/profileStore'
 import { useContextStore } from '../../stores/contextStore'
 import { useModelCatalogStore } from '../../stores/modelCatalogStore'
@@ -85,26 +85,40 @@ export function ChatView() {
     if (conversationId) cameFromRef.current = conversationId
   }, [conversationId])
 
-  // The button can be pressed again before the conversation is there.
+  // Enter can be pressed again before the conversation is there.
   const starting = useRef(false)
-  const handleNew = useCallback(async () => {
+  const handleStart = useCallback(async (text: string) => {
     if (starting.current) return
     starting.current = true
     try {
       const id = await startConversation()
-      if (onCompanionPageRef.current) navigate(conversationPath(id))
+      // Nothing is sent in private mode, so the words have to stay where they are.
+      if (useSettingsStore.getState().privateMode) return
+      const { drafts, setDraft } = useChatStore.getState()
+      if (drafts[NEW_CONVERSATION]?.trim() === text) setDraft(NEW_CONVERSATION, '')
+      // Someone who has gone elsewhere meanwhile still asked for this, and is not brought back.
+      if (onCompanionPageRef.current) {
+        // From here on, so that a reply that fails at once is not announced beside its own conversation.
+        setVisibleSession(id)
+        navigate(conversationPath(id))
+      }
+      void handleSend(id, text)
+    } catch (e) {
+      console.error('[ChatView] Could not start a conversation:', e)
     } finally {
       starting.current = false
     }
-  }, [startConversation, navigate])
+  }, [startConversation, handleSend, setVisibleSession, navigate])
 
   if (!conversationId) {
-    if (arriving) return <MainHeader width="reading" title="Companion" />
+    if (arriving) return <MainHeader width="reading" title="Conversations" />
     return (
       <CompanionPage
         ready={ready}
         onOpen={(id) => navigate(conversationPath(id))}
-        onNew={handleNew}
+        onStart={(text) => void handleStart(text)}
+        llmConfig={llmConfig}
+        localModels={localModels}
         onBackToEntry={entryWaits ? backToEntry : undefined}
         cameFromRef={cameFromRef}
       />

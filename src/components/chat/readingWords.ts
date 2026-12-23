@@ -10,8 +10,8 @@ export interface Reading {
   parts: PromptPart[]
   /** How many entries the recent entries item lists. */
   recent: number
-  /** How many of the oldest messages on the page have no room. */
-  older: number
+  /** How many of the oldest messages on the page have no room. Null when there is no conversation yet. */
+  older: number | null
 }
 
 /** "a", "a and b", "a, b and c" */
@@ -37,8 +37,8 @@ function inWords(parts: PromptPart[], recent: number): string[] {
 /** The line under the message box: what is read, and what there is no room for. */
 export function readingSentence({ entry, parts, recent, older }: Reading): { reads: string; noRoom: string | null } {
   const read = [...(entry === 'read' ? ['this entry'] : []), ...inWords(parts.filter((p) => p.fits), recent)]
-  const noRoom = [...inWords(parts.filter((p) => !p.fits), recent), ...(older > 0 ? [firstMessages(older)] : [])]
-  const reads = read.length > 0 ? `Also reads ${inARow(read)}` : 'Reads only this conversation'
+  const noRoom = [...inWords(parts.filter((p) => !p.fits), recent), ...(older ? [firstMessages(older)] : [])]
+  const reads = read.length > 0 ? `Also reads ${inARow(read)}` : older === null ? 'Reads only what you write' : 'Reads only this conversation'
   return {
     reads: entry === 'deleted' ? `This entry was deleted, so it isn’t read. ${reads}` : reads,
     noRoom: noRoom.length > 0 ? `no room for ${inARow(noRoom)}` : null,

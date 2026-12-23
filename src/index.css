@@ -45,6 +45,8 @@
   --bark-fill: var(--bark-text);
   --danger-fill: var(--coral-text);
   --on-danger: #FFFFFF;
+  /* What the writer has said: in a conversation, and under a name in the list. Quieter than a reply. */
+  --said-ink: color-mix(in srgb, var(--manuscript) 78%, var(--parchment));
   /* The safety markers. The fills are washes, so the page shows through. */
   --monitor-text: #8A5A12;
   --monitor-fill: rgba(212, 160, 60, 0.18);
@@ -76,7 +78,9 @@
   --text-meta: 12px;
   --text-label: 13px;
   --text-ui: 14px;
+  --text-said: 16px; /* what the writer has sent */
   --text-body: 18px;
+  --text-reply: 19px; /* the companion's words in a conversation */
   --text-title: 20px;
   --text-h2: 24px;
   --text-h1: 32px;
@@ -86,6 +90,7 @@
      presses. A block with only a bar at its left keeps that edge straight. */
   --radius-surface: 3px;
   --radius-sm: 6px;
+  --radius-words: 18px; /* only for what holds the writer's words: DESIGN.MD 6.1 */
   --transition-gentle: 280ms ease-out;
   --transition-fast: 150ms ease-out;
   --transition-slow: 450ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -141,6 +146,7 @@
   --green-text: var(--gentle-green);
   --on-accent: #0F1420;
   --on-danger: #0F1420;
+  --said-ink: color-mix(in srgb, var(--manuscript) 72%, var(--parchment));
   --monitor-text: #E2B768;
   --concern-text: #EBA398;
 }
@@ -393,7 +399,7 @@ body::before {
 }
 .chat-message-content :is(h1, h2, h3, h4, h5, h6) {
   font-family: var(--font-heading);
-  font-size: var(--text-body);
+  font-size: 1em; /* never smaller than the text around it */
   font-weight: 600;
   line-height: 1.4;
   color: var(--ink);
@@ -579,7 +585,7 @@ body::before {
 .companion-words {
   padding: 0 var(--words-inset);
   font-family: var(--font-agent);
-  font-size: var(--text-body);
+  font-size: var(--text-reply);
   line-height: 1.7;
   color: var(--manuscript);
 }
@@ -682,35 +688,68 @@ li.ink-frame { animation-name: ink-marker; }
 }
 :not(:empty) + .typing-dots span { animation-play-state: paused; }
 .companion-words .chat-message-content { position: relative; }
-/* The writer's words on their paper, being written or already sent. */
+/* What the writer has sent, on its paper: there to look back at, quieter than the reply. */
 .writer-words {
-  padding: 16px var(--words-inset);
+  padding: 15px var(--words-inset);
   background: var(--warm-cream);
-  border-radius: var(--radius-surface);
+  border-radius: var(--radius-words);
   font-family: var(--font-body);
-  font-size: var(--text-body);
+  font-size: var(--text-said);
   line-height: 1.7;
-  color: var(--ink);
+  color: var(--said-ink);
 }
 
 .conversation-foot {
   flex-shrink: 0;
   padding-bottom: 22px;
 }
-.message-box { position: relative; }
+/* The box a message is written in. With one line it is 62px high: 16, 30 and 16. */
+.message-box {
+  position: relative;
+  padding: 1px 0; /* long messages scroll inside the line round the box, never over it */
+  background: var(--warm-cream);
+  border-radius: var(--radius-words);
+  box-shadow: inset 0 0 0 1px var(--stone), 0 2px 8px var(--shadow-warm);
+}
 .message-box textarea {
   display: block;
   width: 100%;
-  min-height: 72px;
   /* A long message scrolls, so the conversation stays in view above it. */
   max-height: 30vh;
   overflow-y: scroll;
-  /* The scrollbar's room is part of the margin, so that lines end where they will once sent. */
-  padding: 18px calc(var(--words-inset) - 6px) 18px var(--words-inset);
+  padding: 15px 10px 15px 24px;
+  /* Room for the button, and the scrollbar stands left of it, clear of the round
+     corners. As a border it is still part of the field, so a press there writes. */
   border: none;
+  border-right: 56px solid transparent;
   outline: none;
   resize: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 30px;
+  color: var(--ink);
   caret-color: var(--forest);
+}
+.message-box textarea::-webkit-scrollbar-track { margin-block: 10px; }
+.message-send {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  background: var(--forest);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+/* There only when there is something to send. */
+.message-send:disabled {
+  opacity: 0;
+  pointer-events: none;
 }
 .message-box textarea:disabled { opacity: 1; }
 .message-box textarea::placeholder {
@@ -720,17 +759,45 @@ li.ink-frame { animation-name: ink-marker; }
 /* As quiet on dark paper, where less ink is enough to read by. */
 [data-theme="dark"] .message-box textarea::placeholder { color: color-mix(in srgb, var(--ink) 54%, var(--warm-cream)); }
 
-/* ── The companion's page ── */
-/* A past conversation: the name, and the day it was last written in. */
-.conversation-row { position: relative; }
+/* ── The page of conversations ── */
+/* What holds words here reaches out past the column by as much as the words are
+   set in, so the words start in line with the page's title. */
+.conversations { --reach: min(24px, var(--page-gutter) - 4px); }
+/* The same box as in a conversation, with round ends: a bubble while it holds one line. */
+.conversation-start { margin: 0 calc(-1 * var(--reach)) 38px; }
+.conversation-start .message-box { border-radius: 31px; }
+.conversation-start .message-box textarea { padding-left: var(--reach); }
+.conversation-start .reading-line { padding: 0 var(--reach); }
+.conversation-stretch { margin-top: 30px; }
+.conversation-start + .conversation-stretch { margin-top: 0; }
+.conversation-stretch h3 {
+  margin-bottom: 4px;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--sage-text);
+}
+.conversation-row {
+  position: relative;
+  margin: 0 calc(-1 * var(--reach));
+  border-radius: var(--radius-words);
+  transition: background var(--transition-fast);
+}
+/* Pointed at, reached with the keyboard, or with its menu open: useShownRow decides. */
+.conversation-row--shown { background: var(--warm-cream); }
 .conversation-row-open {
+  display: block;
+  width: 100%;
+  padding: 11px var(--reach);
+  border-radius: var(--radius-words);
+  text-align: left;
+}
+.conversation-row-top {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 24px;
-  width: 100%;
-  padding: 13px 0;
-  text-align: left;
 }
 .conversation-row-name {
   min-width: 0;
@@ -741,24 +808,37 @@ li.ink-frame { animation-name: ink-marker; }
   line-height: 1.5;
   color: var(--ink);
 }
-.conversation-row-day {
+.conversation-row-when {
   flex-shrink: 0;
   font-family: var(--font-ui);
   font-size: var(--text-label);
+  line-height: 1.5;
   color: var(--sage-text);
 }
-/* In the gutter, like the back arrow, so the days line up with the column. It
-   touches the row: the pointer never leaves one on its way to the other. */
+.conversation-row-said {
+  display: block;
+  /* Kept when there is nothing to say, so that every row is as high. */
+  min-height: 1.5em;
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: var(--text-said);
+  line-height: 1.5;
+  color: var(--said-ink);
+}
+/* Beside the time, outside the column, so the times line up with its edge. */
 .conversation-row-menu {
   position: absolute;
-  top: 50%;
-  left: 100%;
-  transform: translateY(-50%);
+  top: 8px;
+  right: 0;
 }
-/* The gutter is too narrow for it here, so the row makes room. */
+/* There is no such room here, so the row makes some. */
 @media (max-width: 639px) {
   .conversation-row { padding-right: 36px; }
-  .conversation-row-menu { left: auto; right: 0; }
+  .conversation-row-open { padding-right: 0; }
+  .conversation-row-menu { right: 4px; }
 }
 
 /* ── What goes with the writer's words (ReadingLine) ── */

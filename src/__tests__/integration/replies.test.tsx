@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup, act, within } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom'
 
 /**
@@ -162,21 +162,13 @@ function renderApp() {
 /** Private mode can be switched from anywhere, so the tests do not go through a page. */
 const setPrivateMode = (on: boolean) => useSettingsStore.getState().setPrivateMode(on)
 const press = async (name: string | RegExp) => {
-  // An empty page has two "New conversation" buttons, which do the same.
-  const [button] = await screen.findAllByRole('button', { name })
+  const button = await screen.findByRole('button', { name })
   await act(async () => { fireEvent.click(button) })
 }
-/** Go to the companion's page and open a conversation there: the one on the card with Continue, any other from the list. */
+/** Go to the companion's page and open a conversation from the list there. */
 const open = async (id: string, title: string) => {
-  if (!screen.queryByRole('heading', { name: 'Companion' })) await press('Come back')
-  const name = new RegExp(`^${title}`)
-  const button = await waitFor(() => {
-    const card = screen.queryByRole('region', { name: 'Where you left off' })
-    return card && within(card).queryByRole('heading', { name })
-      ? within(card).getByRole('button', { name: 'Continue' })
-      : screen.getByRole('button', { name })
-  })
-  await act(async () => { fireEvent.click(button) })
+  if (!screen.queryByRole('heading', { name: 'Conversations' })) await press('Come back')
+  await press(new RegExp(`^${title} .`))
   await waitFor(() => expect(chat().visibleSessionId).toBe(id))
 }
 /** Type a message, send it, and return the request it caused. */
@@ -382,7 +374,6 @@ describe('Turning on private mode', () => {
      */
     await openJournal()
     renderApp()
-    await press('New conversation')
     const reply = await ask('I had a hard day.')
     await then(() => reply.say('That sounds '))
 
@@ -412,7 +403,6 @@ describe('Turning on private mode', () => {
      */
     await openJournal(conversation('work', 'About work'))
     renderApp()
-    await press('New conversation')
     const reply = await ask('I had a hard day.')
     const first = chat().activeSessionId!
     await then(() => { reply.say('Tell me more.'); reply.finish() })

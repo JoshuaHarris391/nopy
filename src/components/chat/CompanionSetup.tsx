@@ -6,7 +6,7 @@ const PROVIDER_SETTINGS = '/settings#provider'
 
 const text: CSSProperties = { fontFamily: 'var(--font-body)', fontSize: 'var(--text-body)', lineHeight: 1.7, color: 'var(--manuscript)' }
 
-/** Stands above past conversations when no provider is set up. */
+/** Stands above the list of conversations, in the place of the message box, when no provider is set up. */
 export function CompanionSetup({ onBackToEntry }: {
   /** Given when the writer came here from an entry, which now waits. */
   onBackToEntry?: () => void
@@ -37,7 +37,7 @@ export function CompanionSetup({ onBackToEntry }: {
   )
 }
 
-/** The way to What nopy reads from the companion's page. */
+/** The way to What nopy reads while there is no line under a message box to lead there. */
 export function ReadsLink() {
   return (
     <Link to="/context" className="nopy-focus" style={{ marginRight: 6, fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}>

@@ -193,7 +193,9 @@ Entries that mention harm carry a small marker, which must never be hard to read
 | Monitor | `--monitor-text` `#8A5A12` / `#E2B768` | `--monitor-fill` | `--monitor-line` |
 | Concern | `--concern-text` `#8F2A20` / `#EBA398` | `--concern-fill` | `--concern-line` |
 
-The fills and lines are see-through, so the page shows through them and they need no dark value of their own.
+What the writer has said is set in `--said-ink`, in a conversation and under its name in the list: Manuscript mixed with Parchment, 78% of it in light mode and 72% in dark.
+
+The fills and lines of the markers are see-through, so the page shows through them and they need no dark value of their own.
 
 ### 4.4 Color Rules
 
@@ -211,6 +213,7 @@ Contrast, worked out from the tokens in `src/index.css`:
 |---|---|---|---|---|
 | `--ink` | 10.7 | 10.1 | 14.5 | 13.2 |
 | `--manuscript` | 10.6 | 10.0 | 10.6 | 9.6 |
+| `--said-ink` | 5.5 | 5.2 | 6.0 | 5.4 |
 | `--forest-text` | 6.5 | 6.1 | 5.9 | 5.4 |
 | `--sage-text` | 5.3 | 5.0 | 6.2 | 5.7 |
 | `--bark-text` | 5.2 | 4.9 | 5.5 | 5.0 |
@@ -259,9 +262,11 @@ The AI companion's messages are set in **Lora**, the same face as the headings �
 
 This is the material equivalent of a therapist's voice: familiar, but distinctly *other*. Giving the companion its own type is also what *holds* its messages on the page, so they need no bubble around them. The writer's own messages sit on Warm Cream, in the face they write in.
 
+What the writer has sent is quieter than the reply to it: 16px in `--said-ink`, where the companion's words are 19px in Manuscript. In a conversation the reply is what is new, and one's own words are there to look back at. While the writer is writing it is the other way round: their words are 18px in full Ink, and nothing on the page is stronger.
+
 ### 5.3 Typographic Scale
 
-One scale of eight sizes, rendered across the stack above:
+One scale of ten sizes, rendered across the stack above:
 
 | Token | Size | Use |
 |---|---|---|
@@ -269,7 +274,9 @@ One scale of eight sizes, rendered across the stack above:
 | `--text-h1` | 32px | An entry's title, the wordmark |
 | `--text-h2` | 24px | The title of a month or the shelf, large numbers |
 | `--text-title` | 20px | Page titles in the header, section titles in a page |
-| `--text-body` | 18px | Companion messages, long-form reading, titles of cards, dialogs and sections in Settings |
+| `--text-reply` | 19px | The companion's words in a conversation |
+| `--text-body` | 18px | Long-form reading, a message being written, titles of cards, dialogs and sections in Settings |
+| `--text-said` | 16px | What the writer has said, in a conversation and in the list of them |
 | `--text-ui` | 14px | Buttons, nav, settings |
 | `--text-label` | 13px | Labels, descriptions, quiet controls |
 | `--text-meta` | 12px | Timestamps, word counts, tags — in `--sage-text`, never plain Sage |
@@ -298,12 +305,12 @@ Content areas are capped at `--content-max: 720px`. This produces a reading line
 
 ### 6.1 Corners — The Mixed System
 
-Nopy uses two corner radii, applied by *role*, not by aesthetic preference.
+Nopy uses two corner radii, and a third for one thing only. They are applied by *role*, not by aesthetic preference.
 
 **Barely softened (`--radius-surface: 3px`) — surfaces:**
 - Cards, panels, content containers
 - Dialogs, popovers, notices
-- The writer's messages and quotes
+- Quotes
 
 These are cut like paper, and then used. A trimmed page that has been handled for years has lost its point but not its edge. The rule is *barely softened, always less than a button*.
 
@@ -321,9 +328,16 @@ A few things hold to a straight edge:
 
 These are *things the user touches*. A held object has no sharp points. The gentle rounding signals interactiveness without descending into the generic 16px+ rounding of the wellness-app category.
 
+**Round (`--radius-words: 18px`) — what holds the writer's words to the companion:**
+- The box a message is written in
+- What the writer has sent
+- The paper behind a conversation in the list, while it is pointed at
+
+Most of a conversation is words with nothing around them, so whatever holds the writer's own has to be known at a glance. Cut like a card, these looked like one more panel. With round corners they are plainly something said, and the writer finds their own words in a long conversation without reading. The radius is for this and nothing else: not for cards, panels, dialogs or buttons. The button in the message box is a circle. On the page of conversations the box has round ends (31px, half its height), so that it is a bubble while it holds one line: there it is the one thing on the page that asks to be written in.
+
 **Exception:** Avatars, mood dots, and other circular markers remain fully circular. Pills — tags, markers, switches — have round ends.
 
-The test: *Is this element a surface that holds content, or an object the user acts upon?* Surfaces are softened by 3px, objects by 6px.
+The test: *Is this element a surface that holds content, or an object the user acts upon?* Surfaces are softened by 3px, objects by 6px, and only what the writer says to the companion by 18px.
 
 ### 6.2 Borders and Rules
 
@@ -372,7 +386,9 @@ Two widths, and no page invents a third. The reading width is load-bearing — i
 
 Header and content share one centered column, so **the page's title and the content under it start on the same line down the left edge**. Moving between pages of the same width, that edge does not move. `MainHeader` and `PageBody` do this when given the same `width`; a page should not set its own margins. The back arrow hangs in the gutter, so a page that has one starts no further right than a page that has not.
 
-**A conversation is the exception.** It has the whole window: no sidebar, no header, no lines. There is a way back in words, a menu, and one column 720px wide. The title scrolls away with the words, like one in a notebook. The title and the companion's words are set in by 24px, in line with the writer's words inside their paper, and the message box is the same paper. Words fade into the page at the top and bottom instead of being cut. A message's time shows only when it is pointed at. Before adding anything here, ask whether it takes something away from around the words.
+**Conversations**, the companion's page, begins with the box to write in, and has every conversation under it, the one last written in first. What holds words there, the box and the paper behind a row that is pointed at, reaches 24px past the column on both sides. So the words themselves start in line with the page's title, and the times end where the column ends.
+
+**A conversation is the exception.** It has the whole window: no sidebar, no header, no lines. There is a way back in words, a menu, and one column 720px wide. The title scrolls away with the words, like one in a notebook. The title and the companion's words are set in by 24px, in line with the writer's words inside their paper, and the message box is the same paper with a line round it. Words fade into the page at the top and bottom instead of being cut. A message's time shows only when it is pointed at. Before adding anything here, ask whether it takes something away from around the words.
 
 ---
 
@@ -491,7 +507,8 @@ Each thing in the app has one name, wherever it appears. Names are plain words f
 | All entries | Index, when it means the list |
 | Update insights (Insights page); Rebuild all insights (Settings) | Index, Re-index, Update Index |
 | Conversation | Chat, Session |
-| Companion (the area) | Chat |
+| Companion (the area, and its line in the sidebar) | Chat |
+| Conversations (its page, and every way back to it) | Companion, Chat history |
 | What nopy reads | Context, Shelf |
 | Talk it through | Start Session |
 | Entries to include | Scope |

@@ -289,7 +289,7 @@ export function ContextView() {
 
   return (
     <>
-      <MainHeader width="wide" title="What nopy reads" back={{ label: cameFromConversation ? 'the conversation' : 'the companion', onBack: toCompanion }}>
+      <MainHeader width="wide" title="What nopy reads" back={{ label: cameFromConversation ? 'the conversation' : 'Conversations', onBack: toCompanion }}>
         <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
           {notes.length} {notes.length === 1 ? 'note' : 'notes'}
         </span>

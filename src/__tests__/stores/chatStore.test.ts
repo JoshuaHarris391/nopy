@@ -137,13 +137,12 @@ describe('createSession', () => {
 })
 
 describe('startReply', () => {
-  it('appends to messages, updates messageCount and the 100-char preview, and persists', async () => {
+  it('appends to messages, updates messageCount and what the writer last said, and persists', async () => {
     /**
-     * The SessionPanel reads `messageCount` and `lastMessagePreview` from
-     * the meta list (not from the full session) so the panel stays cheap
-     * to render. The preview is sliced to 100 chars — important because
-     * an LLM reply could be thousands of chars and we don't want to dump
-     * that into a sidebar tooltip.
+     * The page of conversations reads `messageCount` and `lastSaid` from the
+     * meta list (not from the full session) so the page stays cheap to
+     * render. `lastSaid` is the writer's own message with its time, and never
+     * the reply, which could be thousands of characters long.
      */
     const id = await useChatStore.getState().createSession()
     const longContent = 'A'.repeat(250)
@@ -152,8 +151,7 @@ describe('startReply', () => {
     const state = useChatStore.getState()
     expect(state.activeSession?.messages).toHaveLength(2)
     expect(state.sessions[0].messageCount).toBe(2)
-    expect(state.sessions[0].lastMessagePreview).toHaveLength(100)
-    expect(state.sessions[0].lastMessagePreview).toBe('A'.repeat(100))
+    expect(state.sessions[0].lastSaid).toEqual({ text: 'hello', at: '2026-04-13T10:00:00.000Z' })
 
     const persisted = idbStore.get(`chat:session:${id}`) as ChatSession
     expect(persisted.messages).toHaveLength(2)

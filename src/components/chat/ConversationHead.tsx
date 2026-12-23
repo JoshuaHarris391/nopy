@@ -2,27 +2,11 @@ import type { Ref } from 'react'
 import { Link } from 'react-router-dom'
 import { UNNAMED } from '../../stores/chatStore'
 import { useJournalStore } from '../../stores/journalStore'
-import { titleFromFirstMessage } from '../../services/conversationLinks'
+import { aboutEntry } from '../../services/conversationLinks'
 import { conversationTitle } from '../../utils/conversationTitle'
 import { momentInWords } from '../../utils/dayInWords'
-import { entryInWords } from '../../utils/entryTitle'
 import type { ChatSession } from '../../types/chat'
-import type { JournalEntry } from '../../types/journal'
 import { RenameField } from './RenameField'
-
-/** The entry a conversation is about, as words to follow "about", and its address when it can be opened. */
-function entryOf(session: ChatSession, entries: JournalEntry[], loaded: boolean): { words: string; to?: string } | null {
-  if (session.entryId) {
-    const entry = entries.find((e) => e.id === session.entryId)
-    if (entry) return { words: entryInWords(entry, new Date()), to: `/journal/${entry.id}` }
-    return loaded ? { words: 'an entry that was deleted' } : null
-  }
-  // An older conversation, whose entry nopy could not find in the journal.
-  const { entryContext, entryContextRef } = session
-  if (entryContext?.date) return { words: entryInWords({ title: entryContext.title, createdAt: entryContext.date }, new Date()) }
-  const name = entryContext?.title || (entryContextRef && titleFromFirstMessage(session))
-  return name ? { words: `“${name}”` } : null
-}
 
 /**
  * The conversation's name, when it began and what it is about. It is the first
@@ -40,7 +24,7 @@ export function ConversationHead({ ref, session, renaming, onRename, onRenameEnd
   const title = conversationTitle(session.title)
   const unnamed = session.title === UNNAMED && !session.namedByWriter
   const moment = momentInWords(session.createdAt)
-  const entry = entryOf(session, entries, entriesLoaded)
+  const entry = aboutEntry(session, entries, entriesLoaded)
   const about = entry && (entry.to
     ? <Link to={entry.to} className="conversation-entry nopy-focus">{entry.words}</Link>
     : entry.words)

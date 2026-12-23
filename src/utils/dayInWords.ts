@@ -40,6 +40,19 @@ export function timeInWords(when: string, now = new Date()): string {
   return day === 'Today' ? time : `${day}, ${time}`
 }
 
+/** What a list puts something under: "Today", "Yesterday", or its month. */
+export function stretchInWords(when: string, now = new Date()): string {
+  const day = dayInWords(when, now)
+  return day === 'Today' || day === 'Yesterday' ? day : monthInWords(when, now)
+}
+
+/** When it was within that: "8:42 pm" under Today and Yesterday, "Mon 21" under a month. */
+export function withinStretchInWords(when: string, now = new Date()): string {
+  const date = new Date(when)
+  if (!isValid(date)) return ''
+  return format(date, stretchInWords(when, now) === monthInWords(when, now) ? 'EEE d' : 'h:mm aaa')
+}
+
 /** "December", with the year when it is not this one. */
 export function monthInWords(when: string, now = new Date()): string {
   const date = new Date(when)

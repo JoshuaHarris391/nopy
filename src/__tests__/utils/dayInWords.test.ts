@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dayInWords, momentInWords, monthInWords, timeInWords } from '../../utils/dayInWords'
+import { dayInWords, momentInWords, monthInWords, stretchInWords, timeInWords, withinStretchInWords } from '../../utils/dayInWords'
 
 /** Wednesday 23 December 2026, half past eight in the evening, where the writer is. */
 const NOW = new Date(2026, 11, 23, 20, 30)
@@ -8,8 +8,8 @@ const at = (year: number, month: number, day: number, hour = 9) => new Date(year
 describe('Days in words', () => {
   it('says when something was the way a person would', () => {
     /**
-     * The companion's page says "Where you left off, this afternoon" and puts
-     * a day beside each past conversation. A weekday alone only means one day
+     * A conversation says under its title that it began "this afternoon", and
+     * a message says the day it was sent. A weekday alone only means one day
      * while it is less than a week ago, and a date needs its year once the
      * year has changed.
      *
@@ -25,6 +25,22 @@ describe('Days in words', () => {
     expect(words(at(2026, 12, 16))).toEqual(['on 16 December', '16 December'])
     expect(words(at(2025, 12, 16))).toEqual(['on 16 December 2025', '16 December 2025'])
     expect([at(2026, 12, 1), at(2025, 12, 1)].map((when) => monthInWords(when, NOW))).toEqual(['December', 'December 2025'])
+  })
+
+  it('puts a conversation under today, yesterday or its month, and says when within that', () => {
+    /**
+     * The list of conversations is in groups. What stands beside each one adds
+     * to the name of its group and does not repeat it: under "Today" the time
+     * is enough, and under "December" the day is.
+     *
+     * Input: this morning, yesterday, two days ago, and last November.
+     * Expected: the group and the words beside the conversation.
+     */
+    const words = (when: string) => [stretchInWords(when, NOW), withinStretchInWords(when, NOW)]
+    expect(words(at(2026, 12, 23, 9))).toEqual(['Today', '9:00 am'])
+    expect(words(at(2026, 12, 22, 20))).toEqual(['Yesterday', '8:00 pm'])
+    expect(words(at(2026, 12, 21))).toEqual(['December', 'Mon 21'])
+    expect(words(at(2025, 11, 2))).toEqual(['November 2025', 'Sun 2'])
   })
 
   it('gives a time its day only when that was not today', () => {

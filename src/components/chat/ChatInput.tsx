@@ -3,7 +3,8 @@ import { ArrowUp } from 'lucide-react'
 
 interface ChatInputProps {
   inputRef: RefObject<HTMLTextAreaElement | null>
-  conversationId: string
+  /** Opening this conversation puts the cursor in the box. Without one, that is up to the page. */
+  conversationId?: string
   value: string
   onChange: (value: string) => void
   /** Called with the words to send. The caller clears `value`. */
@@ -11,6 +12,7 @@ interface ChatInputProps {
   disabled?: boolean
 }
 
+/** The box a message is written in: at the foot of a conversation, and first on the page of them. */
 export function ChatInput({ inputRef: textareaRef, conversationId, value, onChange, onSend, disabled }: ChatInputProps) {
   const handleSend = () => {
     const trimmed = value.trim()
@@ -40,9 +42,9 @@ export function ChatInput({ inputRef: textareaRef, conversationId, value, onChan
 
   // Opening a conversation puts the cursor here. So does the end of a reply,
   // unless the writer has gone to something else on the page meanwhile.
-  const focusedFor = useRef<string | null>(null)
+  const focusedFor = useRef<string | undefined>(undefined)
   useEffect(() => {
-    if (disabled) return
+    if (disabled || !conversationId) return
     const free = [document.body, textareaRef.current].includes(document.activeElement as HTMLElement)
     if (free || focusedFor.current !== conversationId) textareaRef.current?.focus()
     focusedFor.current = conversationId
@@ -55,7 +57,6 @@ export function ChatInput({ inputRef: textareaRef, conversationId, value, onChan
       <textarea
         ref={textareaRef}
         aria-label="Your message"
-        className="writer-words"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -63,29 +64,8 @@ export function ChatInput({ inputRef: textareaRef, conversationId, value, onChan
         disabled={disabled}
         rows={1}
       />
-      {/* In the paper's margin, so the words end where they will once they are sent. */}
-      <button
-        onClick={handleSend}
-        aria-label="Send"
-        disabled={disabled || !hasText}
-        className="nopy-focus flex items-center justify-center cursor-pointer"
-        style={{
-          position: 'absolute',
-          bottom: 20,
-          right: 3, // clear of the scrollbar of a long message
-          width: 24,
-          height: 32,
-          padding: 0,
-          borderRadius: 'var(--radius-sm)',
-          outlineOffset: -2,
-          background: 'transparent',
-          border: 'none',
-          color: 'var(--forest)',
-          opacity: hasText && !disabled ? 1 : 0,
-          pointerEvents: hasText && !disabled ? 'auto' : 'none',
-        }}
-      >
-        <ArrowUp size={16} strokeWidth={2} />
+      <button onClick={handleSend} aria-label="Send" disabled={disabled || !hasText} className="message-send nopy-focus">
+        <ArrowUp size={18} strokeWidth={2} />
       </button>
     </div>
   )
