@@ -208,7 +208,7 @@ describe('When the words of a reply appear', () => {
       expect(seen().length).toBeGreaterThan(before)
       before = seen().length
     }
-  })
+  }, 20_000) // Two seconds of work on a laptop, and up to seven on GitHub's machines. The usual limit is five.
 
   it('each word comes in from the right, its own way', () => {
     /**
