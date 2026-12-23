@@ -2,8 +2,8 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode, type Ref }
 import { pageColumn, type PageWidth } from './pageWidth'
 
 interface PageBodyProps {
-  /** Same value as the page's MainHeader. Omit for a page that fills the window. */
-  width?: PageWidth
+  /** Same value as the page's MainHeader. */
+  width: PageWidth
   /** The scrolling element, for `useRememberedScroll`. */
   scrollRef?: Ref<HTMLDivElement>
   onScroll?: () => void
@@ -15,21 +15,21 @@ interface PageBodyProps {
 }
 
 /**
- * The part of a page that scrolls, with the page's column inside it. With a
- * `width` it always keeps room for the scrollbar and measures it, and MainHeader
- * leaves the same, so the title and the content line up on long and short pages.
+ * The part of a page that scrolls, with the page's column inside it. It
+ * always keeps room for the scrollbar and measures it, and MainHeader leaves
+ * the same, so the title and the content line up on long and short pages.
  */
 export function PageBody({ width, scrollRef, onScroll, style, columnStyle, children }: PageBodyProps) {
   const columnRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const body = columnRef.current?.parentElement
-    if (!width || !body) return
+    if (!body) return
     document.documentElement.style.setProperty('--scrollbar-room', `${body.offsetWidth - body.clientWidth}px`)
-  }, [width])
+  }, [])
 
   return (
-    <div ref={scrollRef} onScroll={onScroll} className={width ? 'page-body page-body--framed' : 'page-body'} style={style}>
-      <div ref={columnRef} style={{ ...(width && pageColumn(width)), ...columnStyle }}>{children}</div>
+    <div ref={scrollRef} onScroll={onScroll} className="page-body" style={style}>
+      <div ref={columnRef} style={{ ...pageColumn(width), ...columnStyle }}>{children}</div>
     </div>
   )
 }
