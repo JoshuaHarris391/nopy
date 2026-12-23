@@ -41,7 +41,7 @@ Today every piece that arrives redraws the reply at once. Pieces come in bursts,
 
 ### 2. Formatting
 
-- The marks of formatting are never seen. "**braced**" appears as a bold word, not as asterisks that turn into one. While what has arrived ends inside bold, italics, code or a link that is not closed yet, that part waits. If it is not closed by the end of its paragraph, or for about 12 words, it was not formatting, and shows as typed.
+- The marks of formatting are never seen. "**braced**" appears as a bold word, not as asterisks that turn into one. While what has arrived ends inside bold, italics, code or a link that is not closed yet, that part waits. If it is not closed by the end of its paragraph, or for about 40 words, it was not formatting, and shows as typed.
 - The bullet or number of a list, the bar of a quotation, and the frame of code or a table come with their first word, not before.
 - When the last word has faded in, the message is exactly what `renderMarkdown` gives today, with nothing left in the page from the fading. Nothing may move or change weight at that moment.
 
@@ -121,7 +121,7 @@ The suggested way was followed, with two differences. `renderMarkdown` draws int
 
 ### For the owner to decide
 
-- **Bold or italics longer than about 12 words.** The spec says that such words show as typed when the mark is not closed in time. When the mark does close later, they turn bold and the asterisks go, which can be seen. It happens only when the page has caught up with what has arrived, so mostly with a slow model. `NOT_FORMATTING_AFTER_WORDS` in `arrivedWords.ts` is the number. A higher one waits longer, and holds back more behind a lone asterisk.
+- **Bold or italics longer than 12 words** showed as typed first and turned bold or italic later. The director measured it with a question of 23 words in italics, at the speed of an ordinary provider, and raised the number to 40 while merging. The price: with a very slow model the page waits a few seconds before such a sentence.
 - **A table waits until all of it has arrived**, because each cell can make a column wider and move the words that are there. With a slow model that is a pause without anything to see.
 
 ### Choices made where the spec was silent
@@ -151,8 +151,14 @@ The suggested way was followed, with two differences. `renderMarkdown` draws int
 
 Not tried: the packaged Mac app, a real provider, a screen reader, a window that is really hidden (only with a pretend clock).
 
+### Added while merging
+
+- The time of a message that is pointed at waits until its last word has settled. It stood under the words while they appeared, and every new line pushed it down.
+- The glide of the page stops for "Reduce motion".
+- The wait for a closing asterisk is 40 words instead of 12, see above.
+
 ### Found and not fixed
 
 - When a line of dashes comes directly under a line of text, Markdown makes the text a heading. The text is on the page by then, so it changes. Models hardly ever write this.
 - When a provider pauses and no words are waiting, the page pauses too, as the spec allows.
-- The glide of the page does not look at "Reduce motion". It did not before either.
+- The glide of the page does not look at "Reduce motion". It did not before either. Corrected while merging.

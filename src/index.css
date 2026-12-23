@@ -557,6 +557,9 @@ body::before {
   line-height: 18px;
   color: var(--sage-text);
 }
+/* Not under words that are still appearing: every new line would push it down.
+   ArrivingWords has a template until the last word has settled. */
+.message:has(template) > .message-time { color: transparent; }
 .companion-words {
   padding: 0 var(--words-inset);
   font-family: var(--font-agent);

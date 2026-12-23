@@ -20,6 +20,10 @@ export function useChatScroll(session: ChatSession | null) {
     if (rafRef.current !== null) return // already running
     const el = scrollContainerRef.current
     if (!el) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.scrollTop = el.scrollHeight
+      return
+    }
 
     let speed = 0
     const tick = () => {

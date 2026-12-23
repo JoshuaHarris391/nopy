@@ -17,6 +17,25 @@ function page() {
   }
 }
 
+/** The browser says that a page got longer through a ResizeObserver. Here `grew()` does, and frames are run by hand. */
+function followed(el: ReturnType<typeof page>) {
+  const frames: FrameRequestCallback[] = []
+  vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame))
+  let grew = () => {}
+  vi.stubGlobal('ResizeObserver', class {
+    observed: Element[] = []
+    constructor(tell: (changes: { target: Element }[]) => void) {
+      grew = () => tell([{ target: this.observed.at(-1)! }])
+    }
+    observe(el: Element) { this.observed.push(el) }
+    disconnect() {}
+  })
+  const { result, rerender } = renderHook(({ session }) => useChatScroll(session), { initialProps: { session: null as ChatSession | null } })
+  result.current.scrollContainerRef.current = el as unknown as HTMLDivElement
+  rerender({ session: talk })
+  return { frames, grew: () => grew() }
+}
+
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Following a reply', () => {
@@ -29,25 +48,11 @@ describe('Following a reply', () => {
      * the conversation was open. That is work for nothing, on battery too.
      *
      * Input: a page at its end, and words in the reply that make it 100 pixels
-     * longer. The browser tells the page about that through a ResizeObserver,
-     * which is played by hand here. So are the frames, at most 200 of them.
+     * longer. At most 200 frames are run.
      * Expected: the page is at its end, and it asks for no further frame.
      */
-    const frames: FrameRequestCallback[] = []
-    vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => frames.push(frame))
-    let grew = () => {}
-    vi.stubGlobal('ResizeObserver', class {
-      observed: Element[] = []
-      constructor(tell: (changes: { target: Element }[]) => void) {
-        grew = () => tell([{ target: this.observed.at(-1)! }])
-      }
-      observe(el: Element) { this.observed.push(el) }
-      disconnect() {}
-    })
     const el = page()
-    const { result, rerender } = renderHook(({ session }) => useChatScroll(session), { initialProps: { session: null as ChatSession | null } })
-    result.current.scrollContainerRef.current = el as unknown as HTMLDivElement
-    rerender({ session: talk })
+    const { frames, grew } = followed(el)
     expect(el.scrollTop).toBe(500)
 
     el.scrollHeight = 1000
@@ -59,5 +64,23 @@ describe('Following a reply', () => {
     expect(el.scrollTop).toBe(600)
     expect(frames).toHaveLength(0)
     expect(count).toBeLessThan(200)
+  })
+
+  it('goes there without gliding when motion is turned off', () => {
+    /**
+     * Some people get unwell from movement on a screen and turn it off for the
+     * whole computer. A page that glides is such a movement.
+     * Input: that setting, and a page that gets 100 pixels longer.
+     * Expected: the page is at its end at once, without a single frame.
+     */
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduced-motion') }))
+    const el = page()
+    const { frames, grew } = followed(el)
+
+    el.scrollHeight = 1000
+    grew()
+
+    expect(el.scrollTop).toBe(600)
+    expect(frames).toHaveLength(0)
   })
 })

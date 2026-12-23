@@ -88,7 +88,7 @@ describe('What of a reply is on the page', () => {
     /**
      * An asterisk can start italics or be an asterisk. The words after it wait
      * until that is clear: when it is closed, when the paragraph ends, or
-     * after about 12 words. Otherwise one lone asterisk would hold back the
+     * after about 40 words. Otherwise one lone asterisk would hold back the
      * rest of a reply.
      * Input: a reply that stops inside italics, and one with a lone asterisk.
      * Expected: the words inside wait and then come up in italics; the lone
@@ -111,6 +111,28 @@ describe('What of a reply is on the page', () => {
     second.arrive('A *footnote mark here.\n\nNext ')
     pass(1000)
     expect(seen()).toEqual(['A', '*footnote', 'mark', 'here.', 'Next'])
+  })
+
+  it('never shows the asterisks of a whole sentence in italics', () => {
+    /**
+     * The companion likes to ask its question in italics, and such a sentence
+     * can be long. If the page stops waiting for the closing asterisk too
+     * early, the writer sees "*What would" and then sees it turn into italics.
+     * Input: a sentence of 23 words in italics from a slow provider, two words
+     * at a time, so that the page has always caught up.
+     * Expected: no asterisk at any step, and the whole sentence in italics once
+     * it has arrived.
+     */
+    const sentence = 'What would it be like to let that be enough for tonight, without having to earn it first or explain it to anyone?'
+    const pieces = `So. *${sentence}* Take `.match(/\S+ \S+ ?/g)!
+    const { arrive } = openReply()
+    pieces.forEach((_, i) => {
+      arrive(pieces.slice(0, i + 1).join(''))
+      pass(300)
+      expect(words()).not.toHaveTextContent('*')
+    })
+    pass(2000)
+    expect(words().querySelector('em')).toHaveTextContent(sentence)
   })
 
   it('shows a table at its full width from its first word', () => {

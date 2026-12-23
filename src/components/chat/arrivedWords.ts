@@ -4,8 +4,12 @@
  * and `findWords` on the elements `renderMarkdown` made from it.
  */
 
-/** Something that opens like bold, italics, code or a link but is not closed after this many words was not formatting. */
-const NOT_FORMATTING_AFTER_WORDS = 12
+/**
+ * Something that opens like bold, italics, code or a link but is not closed
+ * after this many words was not formatting. Longer than a long sentence,
+ * because the companion likes to put its question in italics.
+ */
+const NOT_FORMATTING_AFTER_WORDS = 40
 
 /** Chinese and Japanese put no spaces between words, so there every character counts as one. */
 const CJK = '[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}]'
