@@ -8,6 +8,7 @@ import { useSettingsStore } from '../../stores/settingsStore'
 import { hydrateEntryContext } from '../../services/chatPersistence'
 import { recentEntries, type PromptPart } from '../../services/contextAssembler'
 import { currentEntryContext, titleFromFirstMessage } from '../../services/conversationLinks'
+import { entryInWords } from '../../utils/entryTitle'
 import { pageColumn } from '../ui/pageWidth'
 import { messagesLeftOut, readingFor, useSources } from './companionPrompt'
 import type { LlmConfig } from '../../services/llm'
@@ -42,6 +43,12 @@ function useEntryContext(session: ChatSession): ChatEntryContext | null {
     () => (title === undefined || content === undefined ? null : { id, title, content, date }),
     [id, title, content, date],
   )
+}
+
+/** The entry's name standing alone: its title without the quotes, or "Today’s entry". */
+function entryName({ title, date }: ChatEntryContext): string {
+  const words = entryInWords({ title, createdAt: date ?? '' }, new Date())
+  return words.startsWith('“') ? title.trim() : words[0].toUpperCase() + words.slice(1)
 }
 
 /**
@@ -80,7 +87,7 @@ export function ReadingStrip({ session, draft, llmConfig, localModels }: Reading
         <div style={pageColumn('reading')}>
           <div className="reading-strip-line">
             <span>{nothing ? 'Reading only this conversation' : 'Reading:'}</span>
-            {entryContext && <Source to={inJournal ? `/journal/${session.entryId}` : undefined} name={entryContext.title} />}
+            {entryContext && <Source to={inJournal ? `/journal/${session.entryId}` : undefined} name={entryName(entryContext)} />}
             {read.map(partLink)}
             <Link to="/context" className="nopy-focus" aria-label="Change what the companion reads" style={{ color: 'var(--forest-text)', textDecoration: 'underline' }}>
               Change

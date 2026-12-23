@@ -1,4 +1,4 @@
-import { format, isValid } from 'date-fns'
+import { differenceInCalendarDays, format, isSameYear, isValid } from 'date-fns'
 import type { JournalEntry } from '../types/journal'
 
 /**
@@ -18,4 +18,21 @@ export function entryTitle(entry: Pick<JournalEntry, 'title' | 'createdAt'>): st
   if (title) return title
   const date = new Date(entry.createdAt)
   return isValid(date) ? format(date, 'EEEE d MMMM yyyy') : 'Undated entry'
+}
+
+/**
+ * How a sentence speaks of an entry: “The long way home”, or "today’s entry"
+ * when it has no title of its own. The day is the entry's own date, which the
+ * writer can change, not the one in a file's name.
+ */
+export function entryInWords(entry: Pick<JournalEntry, 'title' | 'createdAt'>, now: Date): string {
+  // A conversation's copy of an untitled entry has its date as the title.
+  if (hasOwnTitle(entry.title) && entry.title !== entryTitle({ ...entry, title: '' })) return `“${entry.title.trim()}”`
+  const date = new Date(entry.createdAt)
+  if (!isValid(date)) return 'an undated entry'
+  const daysAgo = differenceInCalendarDays(now, date)
+  if (daysAgo === 0) return 'today’s entry'
+  if (daysAgo === 1) return 'yesterday’s entry'
+  if (daysAgo > 1 && daysAgo < 7) return `${format(date, 'EEEE')}’s entry`
+  return `the entry of ${format(date, isSameYear(date, now) ? 'd MMMM' : 'd MMMM yyyy')}`
 }
