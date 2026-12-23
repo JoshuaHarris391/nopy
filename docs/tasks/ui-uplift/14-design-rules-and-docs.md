@@ -1,18 +1,18 @@
 # 14 Design rules and docs
 
-**Status:** planned. **Wave 4**, branch `feat/uplift-docs`. Runs last, against what was built.
+**Status:** built on 23 December 2026, not merged yet. **Wave 4**, branch `feat/uplift-docs`. Ran last, against what was built. Built as written. Left out: some sentences about what leaves the computer, which wait for the owner.
 
 ## Progress
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. DESIGN.MD agrees with the app | [ ] | |
-| 2. Architecture docs read against the code | [ ] | |
-| 3. README and the feature note | [ ] | |
-| 4. Words left on screen | [ ] | |
-| 5. Code nothing uses | [ ] | |
-| "Done when" checked line by line | [ ] | |
-| Hand-over written | [ ] | |
+| 1. DESIGN.MD agrees with the app | [x] | b47537e |
+| 2. Architecture docs read against the code | [x] | 6d793da, 35a38a2, c5021a9 |
+| 3. README and the feature note | [x] | 393de62, c7cc30f |
+| 4. Words left on screen | [x] | c378fc4, 0fbede6 |
+| 5. Code nothing uses, and small things left | [x] | b98048f, 723dd36, c2de625, 165ab7f, bd0a2cf, 99088a6 |
+| "Done when" checked line by line | [x] | |
+| Hand-over written | [x] | |
 
 ## Read first
 
@@ -80,4 +80,37 @@ New screenshots for the README, a new version number, a changelog (release-pleas
 
 ## Hand-over
 
-Filled in by the builder: choices made, checks run, what was not tried, and anything found outside this spec.
+### Choices to check
+
+- **The trail in the header.** Shelf shortens first, then the year. The month never does. At 800px with the sidebar open Shelf shrinks to one letter; its full name is in the tooltip and is read to a screen reader.
+- **`width` is now required** on `MainHeader` and `PageBody`. Every page named one, so the older look without it is gone.
+- **Other systems.** Everywhere but a Mac the menu says "Show in folder".
+- **Words in Settings and in errors** that still said "chat" or "journal sessions" now use the app's own names. The sentence under About also names the insights a profile is written from.
+- **The feature note** is kept, as one page on why What nopy reads exists.
+
+### Tests whose expectation changed
+
+- `indexRun`: uses the `needed` way of updating. Every expectation is kept.
+- `insightSeries`: the counts nothing showed are gone. The same entries are checked with `needsInsight`.
+- `contextStore` and `settingsStore`: go through the actions the app uses.
+- `revealEntryFile`: runs as a Mac, Windows and Linux. `quietEditor` accepts either name of the button.
+- `backNavigation` and `journalRoutes`: wait for the page. Nothing they check changed.
+
+### Checks
+
+- Whole suite: 663 tests in 90 files, all pass. `tsc -b --noEmit` and `eslint src` report nothing.
+- **Names in the docs:** 1110 different names, files, routes, tokens and settings in `docs/architecture`, DESIGN.MD, `README.md` and the feature note were looked up in the code. 1094 were found by the search. The other 16 were read by hand: they are examples, patterns such as `<id>.md`, requests to a local model, colours that must not be used, and files nopy writes in the journal folder. All 115 functions named with brackets exist. No link between the docs is broken. The search shows that a name exists, not that the sentence round it is right; that was done by reading.
+- **Contrast** comes from a script that reads `src/index.css`. Two were worked out by hand and agree: Sage text on Parchment 5.35, white on Forest 4.52.
+- Looked at in Chromium with invented entries, light and dark, at 1200 x 800, 800 x 600 and 600 x 600: eight pages and an entry. The title and the content share their left edge, and nothing is cut off sideways.
+
+### Not tried
+
+The packaged app, a real provider, a screen reader, Windows and Linux.
+
+### Found and not fixed
+
+- Some sentences in `README.md`, `llm-pipeline.md`, `data-pipeline.md` and `local-llm-integration.md` about what leaves the computer do not match the code word for word. They were left as they are and reported, because the wording is the owner's to choose.
+- DESIGN.MD asks for no pure black and for icon lines of 1.5. Shadows in the dark theme use black, and most icons use 1.8 or 2.
+- The card that helps set up a local model says "Model name field". The field is called "Main model".
+- At 600px the row of months starts at January, so the chosen month can be out of view.
+- Unused since before this uplift, and left: `Tag.tsx`, `getResolvedModelLabel`, `--sunlight`, `archiveSession`, `updateSessionSummary`, `setModelContextWindowOverride`, `completeOnboarding`, and the error `MODEL_NAME_MISMATCH`.
