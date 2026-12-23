@@ -101,4 +101,25 @@ describe('Folding the sidebar', () => {
     expect(folded()).toBe(true)
     expect(useSettingsStore.getState().sidebarCollapsed).toBe(false)
   })
+
+  it('keeps the keyboard on the button that undoes it', () => {
+    /**
+     * Folded and open are two different footers, each with its own button.
+     * Someone on the keyboard who presses one has it taken away under them,
+     * and unless focus moves they start again from the top of the window.
+     *
+     * Input: focus and press "Collapse sidebar"; then press what has focus.
+     * Expected: focus is on "Expand sidebar", then on "Collapse sidebar"
+     * again. Opening nopy moves focus to neither.
+     */
+    render(<App />)
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).not.toHaveFocus()
+
+    screen.getByRole('button', { name: 'Collapse sidebar' }).focus()
+    press('Collapse sidebar')
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toHaveFocus()
+
+    press('Expand sidebar')
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toHaveFocus()
+  })
 })
