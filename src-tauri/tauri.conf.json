@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "nopy",
-  "version": "0.11.2",
+  "version": "0.12.0",
   "identifier": "com.nopy.app",
   "build": {
     "frontendDist": "../dist",
@@ -34,7 +34,9 @@
         "base-uri": "'none'",
         "form-action": "'none'"
       },
-      "dangerousDisableAssetCspModification": ["style-src"]
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ]
     }
   },
   "bundle": {
