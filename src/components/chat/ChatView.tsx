@@ -55,6 +55,8 @@ export function ChatView() {
   const activeSession = useChatStore((s) => s.activeSession)
   const activeSessionId = useChatStore((s) => s.activeSessionId)
   const loaded = useChatStore((s) => s.loaded)
+  const draft = useChatStore((s) => (s.activeSessionId && s.drafts[s.activeSessionId]) || '')
+  const setDraft = useChatStore((s) => s.setDraft)
   const loadSessionList = useChatStore((s) => s.loadSessionList)
   const startConversation = useChatStore((s) => s.startConversation)
   const openConversationForEntry = useChatStore((s) => s.openConversationForEntry)
@@ -193,7 +195,12 @@ export function ChatView() {
         {activeSession && (
           <div style={{ padding: '0 44px' }}>
             <div style={{ maxWidth: 'var(--content-max)', margin: '0 auto' }}>
-              <ChatInput onSend={handleSend} disabled={!ready || isStreaming} />
+              <ChatInput
+                value={draft}
+                onChange={(text) => setDraft(activeSession.id, text)}
+                onSend={(text) => { setDraft(activeSession.id, ''); void handleSend(text) }}
+                disabled={!ready || isStreaming}
+              />
             </div>
           </div>
         )}

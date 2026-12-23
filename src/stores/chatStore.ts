@@ -22,6 +22,9 @@ export interface Reply {
   signal: AbortSignal
 }
 
+/** What a conversation is called until the writer or the companion names it. */
+export const UNNAMED = 'New conversation'
+
 /** True when the last thing the writer said got no answer, or only part of one, and none is arriving. */
 export function needsReply(session: ChatSession): boolean {
   const last = session.messages[session.messages.length - 1]
@@ -41,6 +44,12 @@ interface ChatState {
   activeSession: ChatSession | null
   activeSessionId: string | null
   loaded: boolean
+  /**
+   * Words written but not sent, by conversation, so they are never sent in
+   * another one. Kept until nopy closes, and not saved.
+   */
+  drafts: Record<string, string>
+  setDraft: (sessionId: string, text: string) => void
 
   loadSessionList: () => Promise<void>
   createSession: (entryContext?: ChatEntryContext) => Promise<string>
@@ -77,7 +86,10 @@ interface ChatState {
   startRequest: (sessionId: string) => { signal: AbortSignal; done: () => void }
   archiveSession: (id: string) => Promise<void>
   deleteSession: (id: string) => Promise<void>
+  /** The writer names a conversation. */
   updateSessionTitle: (id: string, title: string) => Promise<void>
+  /** A generated name. Ignored when the conversation has one, however late this arrives. */
+  suggestSessionTitle: (id: string, title: string) => Promise<void>
   updateSessionSummary: (id: string, summary: string) => Promise<void>
   /** Bring a conversation's copy of its entry up to date with the journal. */
   refreshEntryContext: (id: string) => Promise<void>
@@ -406,6 +418,14 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
   activeSession: null,
   activeSessionId: null,
   loaded: false,
+  drafts: {},
+
+  setDraft: (sessionId, text) => {
+    const drafts = { ...getState().drafts }
+    if (text) drafts[sessionId] = text
+    else delete drafts[sessionId]
+    setState({ drafts })
+  },
 
   loadSessionList: () => {
     const path = useSettingsStore.getState().journalPath
@@ -429,7 +449,7 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
 
     const session: ChatSession = {
       id: crypto.randomUUID(),
-      title: 'New conversation',
+      title: UNNAMED,
       messages: [],
       summary: null,
       createdAt: now,
@@ -590,6 +610,7 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
       setState({ activeSession: null, activeSessionId: null })
     }
     await inWriteTurn(() => del(`chat:session:${id}`))
+    getState().setDraft(id, '')
     await commitSessions(getState().sessions.filter((s) => s.id !== id))
   },
 
@@ -600,6 +621,9 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     )
     await commitSessions(sessions)
   },
+
+  suggestSessionTitle: (id, title) =>
+    saveSession(id, (session) => (session.title === UNNAMED ? { ...session, title } : session)),
 
   updateSessionSummary: async (id, summary) => {
     await patchSession(id, { summary })
@@ -658,7 +682,7 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
       for (const s of meta) await del(`chat:session:${s.id}`)
     }
     await del('chat:meta')
-    setState({ sessions: [], activeSession: null, activeSessionId: null, loaded: false })
+    setState({ sessions: [], activeSession: null, activeSessionId: null, loaded: false, drafts: {} })
     console.log('[chatStore] Cleared all chat data from IDB')
   },
   }

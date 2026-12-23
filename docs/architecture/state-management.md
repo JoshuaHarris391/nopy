@@ -92,6 +92,8 @@ Deleting a conversation, `clear()`, and private mode abort those signals. After 
 
 Changes to a stored conversation (`changeSession` inside the store) run one at a time, together with `loadSession`, because a reply can now finish in a conversation while it is being opened.
 
+**Names and unsent words.** `updateSessionTitle` is the writer naming a conversation, and `suggestSessionTitle` is a generated name, which is ignored once there is one. `drafts` holds the words in the message box by conversation, so they are never sent in another. They last until nopy closes and are not saved.
+
 `chatStore` subscribes to `journalStore` for two things: matching older conversations once entries have loaded, and taking the text of a deleted entry out of its conversations. See [`data-pipeline.md`](data-pipeline.md#conversations-and-their-entries).
 
 To open the companion on an entry, a page saves it and calls `navigate('/chat', { state: { talkAbout: entryId } })`. `ChatView` does the rest.

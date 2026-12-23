@@ -27,6 +27,8 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
   const inputRef = useRef<HTMLInputElement>(null)
   const newButtonRef = useRef<HTMLButtonElement>(null)
   const openButtonRefs = useRef(new Map<string, HTMLButtonElement>())
+  /** The name the rename field opened with. */
+  const renamedFrom = useRef('')
   /** The row to focus once its rename field has closed. */
   const focusAfterRename = useRef<string | null>(null)
   /** The conversation being deleted, and the row to focus once it has gone. */
@@ -55,11 +57,14 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
   const startRename = (session: ChatSessionMeta) => {
     setEditingId(session.id)
     setEditValue(session.title)
+    renamedFrom.current = session.title
   }
 
   const commitRename = (session: ChatSessionMeta) => {
     const title = editValue.trim()
-    if (title && title !== session.title) onRename(session.id, title)
+    // A generated name can arrive while the field is open. Only what the
+    // writer changed replaces it.
+    if (title && title !== renamedFrom.current) onRename(session.id, title)
     setEditingId(null)
   }
 

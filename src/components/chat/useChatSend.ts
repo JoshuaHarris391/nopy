@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSettingsStore } from '../../stores/settingsStore'
-import { useChatStore } from '../../stores/chatStore'
+import { useChatStore, UNNAMED } from '../../stores/chatStore'
 import { useProfileStore } from '../../stores/profileStore'
 import { useJournalStore } from '../../stores/journalStore'
 import { useContextStore } from '../../stores/contextStore'
@@ -75,11 +75,11 @@ export function useChatSend({
 
   /** Give a conversation a title after its first exchange. */
   const nameConversation = useCallback(async (sessionId: string) => {
-    const { getSession, startRequest, updateSessionTitle } = useChatStore.getState()
+    const { getSession, startRequest, suggestSessionTitle } = useChatStore.getState()
     const { signal, done } = startRequest(sessionId)
     try {
       const session = await getSession(sessionId)
-      if (signal.aborted || !session || session.title !== 'New conversation' || session.messages.length < 2) return
+      if (signal.aborted || !session || session.title !== UNNAMED || session.messages.length < 2) return
       setGeneratingTitleId(sessionId)
       const snippet = session.messages.slice(0, 4).map((m) => `${m.role}: ${m.content.slice(0, 200)}`).join('\n')
       const title = await sendMessage(
@@ -90,7 +90,7 @@ export function useChatSend({
         TOKEN_LIMITS.titleGeneration,
         signal,
       )
-      if (title.trim() && !signal.aborted) await updateSessionTitle(sessionId, title.trim())
+      if (title.trim() && !signal.aborted) await suggestSessionTitle(sessionId, title.trim())
     } catch (e) {
       if (!signal.aborted) console.error('Title generation failed:', e)
     } finally {
