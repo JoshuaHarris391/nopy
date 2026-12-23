@@ -475,4 +475,28 @@ describe('The box that starts a conversation', () => {
     expect(chat().sessions).toHaveLength(3)
     expect((await chat().getSession(aboutMonday))!.messages).toEqual([])
   })
+
+  it('begins an empty conversation when its first words are said, not when it was made', async () => {
+    /**
+     * Under its title a conversation says when it began. One that lay empty
+     * for weeks and is used again today began today. Saying "On 16 November"
+     * above words somebody has just written would be wrong.
+     *
+     * Input: an empty conversation made on 16 November 2025; write in the box
+     * and press Enter.
+     * Expected: that conversation is used, and it began just now.
+     */
+    await openJournal()
+    const empty = await chat().startConversation()
+    const old = { ...(await chat().getSession(empty))!, createdAt: '2025-11-16T10:00:00.000Z' }
+    idb.set(`chat:session:${empty}`, old)
+    useChatStore.setState({ activeSession: null, activeSessionId: null })
+    renderApp('/chat')
+    const before = new Date().toISOString()
+    await say('Something else.')
+    await waitFor(() => expect(chat().activeSession?.messages).toHaveLength(2))
+    expect(chat().activeSessionId).toBe(empty)
+    expect(chat().activeSession!.createdAt >= before).toBe(true)
+    expect(screen.queryByText(/16 November/)).toBeNull()
+  })
 })
