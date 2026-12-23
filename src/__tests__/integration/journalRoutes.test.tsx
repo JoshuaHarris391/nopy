@@ -166,4 +166,29 @@ describe('Journal routes: landing, books and month tabs', () => {
     await expectPath('/journal/books')
     expect(await screen.findByRole('button', { name: `${LAST}, 3 entries` })).toBeInTheDocument()
   })
+
+  it('brings the open month into view when the months are a row', async () => {
+    /**
+     * In a small window the twelve months are one row that scrolls sideways,
+     * and it starts at January. Late in the year the open month would be off
+     * the right edge, and the row would not show where the reader is.
+     * (The test window counts as small, so the row is what renders.)
+     *
+     * Input: entries in March and November of last year; open November, then
+     * click the March tab.
+     * Expected: the row scrolls to the November tab, then to the March tab.
+     */
+    const scrolledTo = vi.spyOn(Element.prototype, 'scrollIntoView')
+    useJournalStore.setState({
+      entries: [seed('mar', new Date(LAST, 2, 15)), seed('nov', new Date(LAST, 10, 2))],
+    })
+    renderAt(`/journal/books/${LAST}/11`)
+    const november = await screen.findByRole('tab', { name: /^November/, selected: true })
+    expect(scrolledTo.mock.contexts).toContain(november)
+
+    fireEvent.click(screen.getByRole('tab', { name: /^March/ }))
+    const march = await screen.findByRole('tab', { name: /^March/, selected: true })
+    expect(scrolledTo.mock.contexts.at(-1)).toBe(march)
+    scrolledTo.mockRestore()
+  })
 })
