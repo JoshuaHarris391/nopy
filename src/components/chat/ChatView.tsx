@@ -18,7 +18,7 @@ import { ChatInput } from './ChatInput'
 import { ChatMessageList } from './ChatMessageList'
 import { CompanionPage } from './CompanionPage'
 import { SetupLine } from './CompanionSetup'
-import { ReadingStrip } from './ReadingStrip'
+import { ReadingLine } from './ReadingLine'
 import { useArrival } from './useArrival'
 import { useChatScroll } from './useChatScroll'
 import { useChatSend } from './useChatSend'
@@ -158,8 +158,6 @@ export function ChatView() {
         )}
       </MainHeader>
 
-      {shown && ready && <ReadingStrip session={shown} draft={draft} llmConfig={llmConfig} localModels={localModels} />}
-
       <ChatMessageList
         session={shown}
         ready={ready}
@@ -171,7 +169,7 @@ export function ChatView() {
 
       {/* Input pinned below scroll area */}
       {shown && (
-        <div className="chat-frame">
+        <div className="chat-frame" style={{ paddingBottom: ready ? 22 : undefined }}>
           <div style={pageColumn('reading')}>
             {ready ? (
               <ChatInput
@@ -183,6 +181,7 @@ export function ChatView() {
                 disabled={isStreaming}
               />
             ) : <SetupLine />}
+            {ready && <ReadingLine session={shown} draft={draft} llmConfig={llmConfig} localModels={localModels} />}
           </div>
         </div>
       )}

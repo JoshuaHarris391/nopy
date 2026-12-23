@@ -7,7 +7,7 @@ import { AnthropicBlock } from './api/AnthropicBlock'
 import { LocalBlock } from './api/LocalBlock'
 import { OpenaiBlock } from './api/OpenaiBlock'
 import { VeniceBlock } from './api/VeniceBlock'
-import { textDestination } from './api/textDestination'
+import { textDestination } from '../../../services/textDestination'
 import { selectStyle } from './styles'
 
 /**

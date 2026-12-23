@@ -412,11 +412,16 @@ describe('What the companion is reading', () => {
     summary: 'Notices things late.', fullProfile: 'PROFILE TEXT', themes: [], createdAt: '2026-12-15T09:00:00.000Z',
     updatedAt: '2026-12-15T09:00:00.000Z', entriesAnalyzed: 3,
   } as unknown as PsychologicalProfile
-  const strip = () => screen.getByRole('group', { name: 'What the companion reads' })
-  /** The names on the line of the strip that starts with these words. */
-  const names = (start: string) => {
-    const line = [...strip().firstElementChild!.children].find((l) => l.textContent!.startsWith(start))
-    return line ? [...line.querySelectorAll('.reading-strip-name')].map((n) => n.textContent) : []
+  const line = () => screen.getByRole('group', { name: 'What the companion reads' })
+  const sentence = () => within(line()).getByRole('button')
+  const panel = () => screen.getByRole('dialog', { name: 'What goes with your words' })
+  /** Press the sentence, read every row of the panel it opens, and close it again. */
+  const everyName = () => {
+    fireEvent.click(sentence())
+    const rows = within(panel()).getAllByRole('term').map((term) => [term.textContent, [...term.nextElementSibling!.children].map((c) => c.textContent)])
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    return Object.fromEntries(rows) as Record<string, string[] | undefined>
   }
   /** Where each of these stands in a request. -1 when it is not there. */
   const places = (request: SentRequest, words: string[]) => words.map((w) => request.system.indexOf(w))
@@ -444,45 +449,105 @@ describe('What the companion is reading', () => {
       })
     })
   })
-  afterEach(() => useSettingsStore.setState({ modelContextWindowOverride: null, maxOutputTokens: 4096 }))
+  afterEach(() => useSettingsStore.setState({ modelContextWindowOverride: null, maxOutputTokens: 4096, localModel: '', localBaseUrl: 'http://localhost:1234/v1' }))
 
   it('is exactly what the next message carries, and what there was no room for', async () => {
     /**
      * The companion reads whatever the writer chose, in their order, until the
-     * model's memory is full. An item that does not fit is skipped. The strip
-     * under the header has to say precisely that: a writer who sees "Dad" there
-     * must be able to rely on the companion knowing about Dad.
+     * model's memory is full. An item that does not fit is skipped. The panel
+     * behind the line has to say precisely that: a writer who sees "Dad" there
+     * must be able to rely on the companion knowing about Dad, and one who does
+     * not see something must be able to rely on it staying private.
      *
-     * Input: a conversation about an entry, with four chosen items of which the
-     * second is far too long. Read the strip, then send a message.
-     * Expected: the strip names the entry and three items in the chosen order,
-     * and the long one as left out. The request holds those three in that
-     * order, then the entry, and not the long one. Each name leads to its page.
+     * Input: a conversation about an entry, with five chosen items of which the
+     * second is far too long, and a note that was not chosen. Read the line and
+     * the panel, then send a message.
+     * Expected: the line counts what fits. Each item is named in the panel's row
+     * for it exactly when its text is in the request, and under "No room for"
+     * when it was chosen and is not. The request has them in the chosen order,
+     * then the entry. Each name leads to its page.
      */
+    act(() => useContextStore.setState((s) => ({
+      notes: [...s.notes, note('aunt', 'Aunt May', 'NOTE ON MAY'), note('secret', 'Not chosen', 'NOTE NOT CHOSEN')],
+      injection: { ...s.injection, aunt: { id: 'aunt', injected: true, order: 4 } },
+    })))
     renderApp()
     await open('mon', 'About Monday')
-    expect(names('Reading')).toEqual(['Monday', 'Dad', '1 recent entry', 'Profile, 15 Dec'])
-    expect(names('No room')).toEqual(['Everything'])
-    const link = (name: string) => within(strip()).getByRole('link', { name }).getAttribute('href')
-    expect(['Monday', 'Dad', '1 recent entry', 'Profile, 15 Dec', 'Change what the companion reads'].map(link))
-      .toEqual(['/journal/mon', '/context', '/journal/list', '/profile', '/context'])
+    expect(sentence()).toHaveTextContent('Also reads this entry, your profile, 2 notes and a summary of 1 entry · no room for 1 note')
+    const shown = everyName()
+    expect(shown).toEqual({
+      'This entry': ['Monday'],
+      'Your profile': ['15 December'],
+      Notes: ['Dad', 'Aunt May'],
+      'Recent entries': ['A summary of the last one with insights', 'With its date, title, mood and tags'],
+      'This conversation': ['Everything said here'],
+      'No room for': ['Everything'],
+      'Sent to': ['Anthropic'],
+    })
+
+    fireEvent.click(sentence())
+    const links = within(panel()).getAllByRole('link').map((l) => [l.textContent, l.getAttribute('href')])
+    expect(links).toEqual([
+      ['Monday', '/journal/mon'], ['15 December', '/profile'], ['Dad', '/context'], ['Aunt May', '/context'],
+      ['A summary of the last one with insights', '/journal/list'], ['Everything', '/context'], ['Change what nopy reads', '/context'],
+    ])
+    fireEvent.keyDown(panel(), { key: 'Escape' })
 
     const request = await ask('Hello.')
-    expect(ascending(places(request, ['NOTE ON DAD', 'INDEX SUMMARY', 'PROFILE TEXT', 'The review went badly.']))).toBe(true)
-    expect(request.system).not.toContain('LONG NOTE')
+    const items: [row: string, name: string, text: string, chosen: boolean][] = [
+      ['This entry', 'Monday', 'The review went badly.', true],
+      ['Your profile', '15 December', 'PROFILE TEXT', true],
+      ['Notes', 'Dad', 'NOTE ON DAD', true],
+      ['Notes', 'Aunt May', 'NOTE ON MAY', true],
+      ['Notes', 'Everything', 'LONG NOTE', true],
+      ['Notes', 'Not chosen', 'NOTE NOT CHOSEN', false],
+      ['Recent entries', 'A summary of the last one with insights', 'INDEX SUMMARY', true],
+    ]
+    for (const [row, name, text, chosen] of items) {
+      const isSent = request.system.includes(text)
+      expect([name, shown[row]?.includes(name) ?? false]).toEqual([name, isSent])
+      expect([name, shown['No room for']!.includes(name)]).toEqual([name, chosen && !isSent])
+    }
+    expect(ascending(places(request, ['NOTE ON DAD', 'INDEX SUMMARY', 'PROFILE TEXT', 'NOTE ON MAY', 'The review went badly.']))).toBe(true)
+  })
+
+  it('counts the summaries that are sent, not the entries that are written', async () => {
+    /**
+     * Of the recent entries only a summary goes, with the date, title, mood and
+     * tags. An entry nopy has not made insights for has no summary, so it is
+     * passed over. The line must not claim it was read.
+     *
+     * Input: only the recent entries are chosen. Three entries: two with a
+     * summary, and a newer one without.
+     * Expected: the line says two, and the request holds two summaries and none
+     * of the words of any entry.
+     */
+    const entry = (id: string, day: string, summary: string | null): JournalEntry =>
+      ({ ...monday, id, title: id, content: `WORDS OF ${id}`, createdAt: `2026-12-${day}T09:00:00.000Z`, summary, indexed: !!summary })
+    act(() => {
+      useJournalStore.setState({ entries: [entry('one', '02', 'SUMMARY ONE'), entry('two', '03', 'SUMMARY TWO'), entry('three', '04', null)] })
+      useContextStore.setState({ notes: [], injection: { [SYSTEM_INDEX_ID]: { id: SYSTEM_INDEX_ID, injected: true, order: 0 } } })
+    })
+    renderApp()
+    await open('work', 'About work')
+    expect(sentence().textContent).toBe('Also reads summaries of 2 entries')
+    expect(everyName()['Recent entries']).toEqual(['Summaries of the last 2 with insights', 'With their dates, titles, moods and tags'])
+    const { system } = await ask('Hello.')
+    expect(system.match(/SUMMARY \w+/g)).toEqual(['SUMMARY TWO', 'SUMMARY ONE'])
+    expect(system).not.toContain('WORDS OF')
   })
 
   it('follows every change at once', async () => {
     /**
-     * The strip is about the next message, so it is wrong as soon as anything
+     * The line is about the next message, so it is wrong as soon as anything
      * that message carries has changed, wherever the change was made.
      *
      * Input: with the conversation open, in turn: rename the entry; put
      * the profile in, before the note; replace the profile; delete the entry;
      * take everything out.
-     * Expected: the strip changes with each one, and the requests sent after
-     * the second and the last step agree with it. A deleted entry keeps its name
-     * and is not a link.
+     * Expected: the line and the panel change with each one, and the requests
+     * sent after the second and the last step agree with them. A deleted entry
+     * keeps its name and is not a link.
      */
     const inConversation = conversation('mon', 'About Monday')
     inConversation.messages[0].content = 'Let\'s talk about "Monday"'
@@ -493,25 +558,28 @@ describe('What the companion is reading', () => {
     act(() => useProfileStore.setState({ profile, loaded: true }))
     renderApp()
     await open('mon', 'About Monday')
-    expect(names('Reading')).toEqual(['Monday', 'Dad'])
+    expect(sentence().textContent).toBe('Also reads this entry and 1 note')
+    expect(everyName()).toMatchObject({ 'This entry': ['Monday'], Notes: ['Dad'] })
 
     await act(async () => { await useJournalStore.getState().updateEntry('mon', { title: 'The review' }) })
-    expect(names('Reading')).toEqual(['The review', 'Dad'])
+    expect(everyName()['This entry']).toEqual(['The review'])
     await act(async () => { await useContextStore.getState().applyShelf([SYSTEM_PROFILE_ID, 'dad']) })
-    expect(names('Reading')).toEqual(['The review', 'Profile, 15 Dec', 'Dad'])
+    expect(sentence().textContent).toBe('Also reads this entry, your profile and 1 note')
     const first = await ask('Hello.')
     expect(ascending(places(first, ['PROFILE TEXT', 'NOTE ON DAD', '**The review**']))).toBe(true)
     await then(() => { first.say('Yes?'); first.finish() })
 
     act(() => useProfileStore.setState({ profile: { ...profile, createdAt: '2026-12-20T09:00:00.000Z' } }))
-    expect(names('Reading')).toEqual(['The review', 'Profile, 20 Dec', 'Dad'])
+    expect(everyName()['Your profile']).toEqual(['20 December'])
     await act(async () => { await useJournalStore.getState().deleteEntry('mon') })
-    expect(names('Reading')).toEqual(['Profile, 20 Dec', 'Dad'])
-    expect(names('Deleted')).toEqual(['Monday'])
-    expect(within(strip()).queryByRole('link', { name: 'Monday' })).toBeNull()
+    expect(sentence().textContent).toBe('This entry was deleted, so it isn’t read. Also reads your profile and 1 note')
+    expect(everyName()['This entry']).toEqual(['Monday', 'Deleted, so not read'])
+    fireEvent.click(sentence())
+    expect(within(panel()).queryByRole('link', { name: 'Monday' })).toBeNull()
+    fireEvent.keyDown(panel(), { key: 'Escape' })
 
     await act(async () => { await useContextStore.getState().applyShelf([]) })
-    expect(strip()).toHaveTextContent('Reading only this conversation')
+    expect(sentence().textContent).toBe('This entry was deleted, so it isn’t read. Reads only this conversation')
     const last = await ask('And now?')
     expect(last.system).not.toMatch(/PROFILE TEXT|NOTE ON DAD|went badly/)
   })
@@ -525,18 +593,78 @@ describe('What the companion is reading', () => {
      *
      * Input: a short conversation; type a message of about 11,000 tokens; send.
      * Expected: nothing is left out at first. With the long message in the box
-     * the strip says that the first two messages have no room, and the request
-     * does not hold them.
+     * the line and the panel say that the first two messages have no room, and
+     * the request does not hold them.
      */
     act(() => useContextStore.setState({ notes: [], injection: {}, loaded: true }))
     renderApp()
     await open('work', 'About work')
-    expect(names('No room')).toEqual([])
+    expect(sentence().textContent).toBe('Reads only this conversation')
     const long = 'so '.repeat(15000)
     fireEvent.change(await input(), { target: { value: long } })
-    expect(names('No room')).toEqual(['the first 2 messages here'])
+    expect(sentence().textContent).toBe('Reads only this conversation · no room for the first 2 messages')
+    expect(everyName()['This conversation']).toEqual(['All but the first 2 messages'])
     const request = await ask(long)
     expect(JSON.stringify(request.messages)).not.toContain('An earlier')
+  })
+
+  it('says who receives the words', async () => {
+    /**
+     * Where the words go is the other half of the promise. "Local" is only a
+     * kind of server: its address is typed, and can be another machine. That
+     * machine is named, and never called this computer. An address can hold a
+     * password, which has no place on the page.
+     *
+     * Input: a conversation with a hosted provider, then a local server on this
+     * computer, on another machine, and at an address nobody can read.
+     * Expected: the words below, on the line and in the panel.
+     */
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'))
+    renderApp()
+    await open('work', 'About work')
+    const goesTo = async (settings: { provider?: 'anthropic' | 'local'; localModel?: string; localBaseUrl?: string }) => {
+      await act(async () => useSettingsStore.setState(settings))
+      return [line().lastElementChild!.textContent, ...everyName()['Sent to']!]
+    }
+    expect(await goesTo({ provider: 'anthropic' })).toEqual(['Sent to Anthropic', 'Anthropic'])
+    expect(await goesTo({ provider: 'local', localModel: 'demo-model', localBaseUrl: 'http://localhost:1234/v1' }))
+      .toEqual(['Stays on this computer', 'Nowhere. It stays on this computer.'])
+    expect(await goesTo({ localBaseUrl: 'http://me:made-up@192.168.1.20:1234/v1' }))
+      .toEqual(['Sent to 192.168.1.20', '192.168.1.20', 'http://192.168.1.20:1234'])
+    expect(await goesTo({ localBaseUrl: 'not an address' })).toEqual(['Sent to the address in Settings', 'the address in Settings'])
+  })
+
+  it('gives the writer their place back', async () => {
+    /**
+     * Someone may look at what is sent in the middle of a sentence. When they
+     * close the panel they should be able to go on typing. The page around the
+     * message box can take focus itself, so a press on it is tried as well: a
+     * browser moves focus there right after the press.
+     *
+     * Input: write some words, open the panel, press Escape. Open it again and
+     * press the page.
+     * Expected: both times the panel closes, the cursor is in the message box,
+     * and the words are as they were.
+     */
+    renderApp()
+    await open('work', 'About work')
+    const box = await input()
+    fireEvent.change(box, { target: { value: 'I was about to say' } })
+    const look = () => { box.focus(); fireEvent.pointerDown(sentence()); sentence().focus(); fireEvent.click(sentence()) }
+
+    look()
+    expect(panel()).toHaveFocus()
+    fireEvent.keyDown(panel(), { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(box).toHaveFocus()
+
+    look()
+    const page = box.closest<HTMLElement>('[tabindex="-1"]')!
+    fireEvent.pointerDown(page)
+    page.focus()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(box).toHaveFocus())
+    expect(box).toHaveValue('I was about to say')
   })
 })
 

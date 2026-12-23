@@ -486,47 +486,62 @@ body::before {
   .conversation-row-menu { left: auto; right: 0; }
 }
 
-/* ── What the companion reads (ReadingStrip) ── */
-.reading-strip {
-  min-height: 39px;
-  /* Many cards wrap onto more lines. Past about four they scroll, so the conversation keeps its room. */
-  max-height: 116px;
-  overflow-y: auto;
-  padding-top: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--stone);
-  font-family: var(--font-ui);
-  font-size: var(--text-label);
-  line-height: 22px;
-  color: var(--sage-text);
-}
-.reading-strip-line {
+/* ── What goes with the writer's words (ReadingLine) ── */
+/* One line under the message box, set in like the words in it. */
+.reading-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 8px;
-  min-height: 22px;
+  justify-content: space-between;
+  gap: 2px 24px;
+  /* Kept while there is nothing to say yet, so nothing moves when there is. */
+  min-height: 18px;
+  margin-top: 10px;
+  padding: 0 24px;
+  font-family: var(--font-ui);
+  font-size: var(--text-meta);
+  line-height: 18px;
+  color: var(--sage-text);
 }
-.reading-strip-line + .reading-strip-line { margin-top: 4px; }
-.reading-strip-name {
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--manuscript);
+.reading-line > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.reading-strip-link {
-  padding: 0 7px;
+.reading-line-button {
   border-radius: var(--radius-sm);
-  /* Drawn inside, so the focus ring and the border are not cut off by the strip. */
-  box-shadow: inset 0 0 0 1px var(--stone);
-  outline-offset: -2px !important;
-  text-decoration: none;
-  transition: color var(--transition-fast), background var(--transition-fast);
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--transition-fast);
 }
-.reading-strip-link:hover {
+.reading-line-button:is(:hover, [aria-expanded="true"]) { color: var(--ink); }
+.reading-line-no-room {
+  color: var(--monitor-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The panel it opens: what each thing is, and which. */
+.reading-panel-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 0 16px;
+  margin-bottom: 12px;
+}
+.reading-panel-row dt { color: var(--sage-text); }
+.reading-panel-row dd {
+  color: var(--manuscript);
+  overflow-wrap: anywhere;
+}
+.reading-panel-row dd > * { display: block; }
+.reading-panel-row a {
+  width: fit-content;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast);
+}
+.reading-panel-row a:hover {
   color: var(--forest-text);
-  background: var(--warm-cream);
+  text-decoration: underline;
 }
+.reading-panel-row .reading-panel-aside { color: var(--sage-text); }
+.reading-panel-no-room dd { color: var(--monitor-text); }
 
 /* ── Date Picker (DateTimePicker) ── */
 /* Map react-day-picker's tokens onto our design system so it inherits both
