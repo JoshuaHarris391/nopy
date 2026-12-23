@@ -76,6 +76,8 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, owner:** the companion's page is called "Conversations" and starts with a text box, with past conversations under it. The box is a bubble there and a more rounded rectangle in a conversation, with its words in the middle: today there are 18px above them and 23px below. Open: the shape of sent messages, and whether rows show the writer's last words (spec 25).
+- **23 December, owner:** agrees that the page lies still after the one scroll (spec 24).
 - **23 December, owner:** the companion's page "does not look like an obvious chat history", and the card at the top "does not even look like my most recent chat". Its order is right; its look is not: the card puts the companion's words on the paper that holds the writer's words in a conversation. Three versions and three questions are with the owner (spec 25, not written yet).
 - **23 December, owner:** the page no longer moves with every new line of a reply. When the words reach the bottom it makes one large, smooth scroll that puts the beginning of the reply at the top (spec 24). Built by a subagent at high effort, at the owner's word.
 - **23 December, director:** after that one scroll the page lies still, also when the reply is longer than the view. Words come up about three times as fast as people read, so a second scroll would take away what has not been read yet (spec 24).
