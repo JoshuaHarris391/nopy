@@ -9,6 +9,8 @@ import { useSettingsStore } from './settingsStore'
 import { useJournalStore } from './journalStore'
 import { usePendingEntryStore } from './pendingEntryStore'
 import { slugify } from '../services/fs'
+import { nameFromConversation } from '../services/conversationNames'
+import { isOnlyTags } from '../utils/conversationTitle'
 
 /**
  * A reply on its way into a conversation. Whoever sends the request gets this
@@ -402,6 +404,25 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     return result
   }
 
+  // nopy used to save whatever a model answered as a name, even "<title>". Give
+  // those conversations a real one. Returns the names by conversation, and
+  // nothing in a journal where every name is fine.
+  const replaceEmptyNames = async (metas: ChatSessionMeta[], stale: () => boolean) => {
+    const names = new Map<string, string>()
+    for (const { id, title } of metas) {
+      if (!isOnlyTags(title)) continue
+      const session = await get<ChatSession>(`chat:session:${id}`)
+      if (stale()) break
+      if (!session || session.namedByWriter) continue
+      const name = isOnlyTags(session.title)
+        ? nameFromConversation(session, useJournalStore.getState().entries) ?? UNNAMED
+        : session.title // replaced before, but nopy closed before the list was saved
+      if (name !== session.title) await patchSession(id, { title: name })
+      names.set(id, name)
+    }
+    return names
+  }
+
   const readSessionList = async (path: string, stale: () => boolean) => {
     // Only possible when a page loaded the list part-way through a journal
     // switch. The cached conversations belong to the journal being left.
@@ -421,8 +442,15 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     }
     if (stale()) return
     console.log('[chatStore] loadSessionList: loaded', metas.length, 'sessions')
+    const names = await replaceEmptyNames(metas, stale)
+    if (stale()) return
     cachedPath = path
-    setState({ sessions: metas, loaded: true })
+    setState({ sessions: metas.map((s) => (names.has(s.id) ? { ...s, title: names.get(s.id)! } : s)), loaded: true })
+    // Through `saving`, so that a change of journal waits for it.
+    if (names.size > 0) saveInTurn(async () => {
+      await set('chat:meta', getState().sessions)
+      await _persistToDisk(getState())
+    })
     await ensureLinked()
   }
 
@@ -639,7 +667,7 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
   },
 
   updateSessionTitle: async (id, title) => {
-    await patchSession(id, { title })
+    await patchSession(id, { title, namedByWriter: true })
     const sessions = getState().sessions.map((s) =>
       s.id === id ? { ...s, title } : s,
     )

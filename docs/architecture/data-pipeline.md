@@ -162,7 +162,7 @@ Every [store mutation](#journalstore) that changes an entry, including indexing 
 - A file is named from the entry's title. With no title it is named from the entry's own date: `2026-12-23.md`.
 - If the name is taken, a number is added: `2026-12-23-2.md`. An entry never writes over another entry's file, and the writer is not asked anything.
 - An entry keeps its file name, number included, while its title (or, with no title, its date) stays the same. When that changes, the new file is written before the old one is removed.
-- An empty title is saved as empty and loads back as empty. On screen and in prompts, `entryTitle()` (`src/utils/entryTitle.ts`) uses the date instead.
+- An empty title is saved as empty and loads back as empty. On screen and in prompts, `entryTitle()` (`src/utils/entryTitle.ts`) uses the date instead. In a sentence, `entryInWords()` says "today’s entry", also for an entry whose title is only the date in its file name.
 
 **When the editor saves**
 
@@ -359,7 +359,7 @@ Chat sessions are persisted to `{journalPath}/chat.ndjson` so conversations surv
 
 Each non-empty line is one `ChatSession` (after `stripForDisk` filtering). The loader parses line-by-line and skips malformed lines with a warning, so a single corrupt session cannot lose every other one. Skipped lines are remembered and written back unchanged by every save, so they stay recoverable by hand. Writes still rewrite the whole file — this is one-session-per-line for **read tolerance**, not append-only. An empty session list writes a zero-byte file (preserving "user deleted everything" intent on next load).
 
-`entryContext` (the full journal entry text) is **not** stored. Instead, `entryId` names the linked entry and `entryContextRef` holds its filename. This keeps the file small and avoids stale duplicates — the entry content is already on disk as a `.md` file.
+`entryContext` (the full journal entry text) is **not** stored. Instead, `entryId` names the linked entry and `entryContextRef` holds its filename. `namedByWriter` is `true` when the writer typed the title. This keeps the file small and avoids stale duplicates — the entry content is already on disk as a `.md` file.
 
 ### Migration from legacy `chat.json`
 

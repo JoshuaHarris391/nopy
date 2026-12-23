@@ -51,7 +51,7 @@ export function LocalOnboardingCard({ status, loadedModels = [], onRefresh, refr
       style={{
         borderLeft: `3px solid ${status === 'not-running' ? 'var(--soft-coral)' : 'var(--amber)'}`,
         background: 'var(--warm-cream)',
-        borderRadius: 'var(--radius-surface)',
+        borderRadius: '0 var(--radius-surface) var(--radius-surface) 0',
         padding: '14px 18px',
         margin: '12px 0 16px',
       }}

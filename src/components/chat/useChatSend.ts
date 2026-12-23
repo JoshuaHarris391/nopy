@@ -8,7 +8,9 @@ import { streamChatResponse, sendMessage, LlmError, LLM_ERROR_MESSAGES, type Llm
 import { TOKEN_LIMITS } from '../../services/models'
 import { currentSources, promptFor } from './companionPrompt'
 import type { LocalModel } from '../../hooks/useLocalModels'
-import { conversationTitle } from '../../utils/conversationTitle'
+import { nameFromConversation } from '../../services/conversationNames'
+import { useJournalStore } from '../../stores/journalStore'
+import { conversationTitle, generatedName } from '../../utils/conversationTitle'
 import type { ChatMessage, ChatUsage } from '../../types/chat'
 
 /**
@@ -71,7 +73,7 @@ export function useChatSend({
       if (signal.aborted || !session || session.title !== UNNAMED || session.messages.length < 2) return
       setGeneratingTitleId(sessionId)
       const snippet = session.messages.slice(0, 4).map((m) => `${m.role}: ${m.content.slice(0, 200)}`).join('\n')
-      const title = await sendMessage(
+      const answer = await sendMessage(
         llmConfig,
         'lightweight',
         'You generate short titles for conversations. Respond with ONLY the title, nothing else.',
@@ -79,8 +81,7 @@ export function useChatSend({
         TOKEN_LIMITS.titleGeneration,
         signal,
       )
-      // Some models add the date anyway.
-      const name = conversationTitle(title.trim())
+      const name = generatedName(answer) || nameFromConversation(session, useJournalStore.getState().entries)
       if (name && !signal.aborted) await suggestSessionTitle(sessionId, name)
     } catch (e) {
       if (!signal.aborted) console.error('Title generation failed:', e)

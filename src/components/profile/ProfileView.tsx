@@ -158,7 +158,7 @@ export function ProfileView() {
         .profile-markdown p { margin: 0 0 14px; }
         .profile-markdown ul, .profile-markdown ol { margin: 0 0 14px; padding-left: 24px; }
         .profile-markdown li { margin-bottom: 4px; }
-        .profile-markdown blockquote { border-left: 3px solid var(--amber); padding: 8px 16px; margin: 16px 0; color: var(--bark-text); font-style: italic; background: var(--warm-cream); border-radius: var(--radius-surface); }
+        .profile-markdown blockquote { border-left: 3px solid var(--amber); padding: 8px 16px; margin: 16px 0; color: var(--bark-text); font-style: italic; background: var(--warm-cream); border-radius: 0 var(--radius-surface) var(--radius-surface) 0; }
         .profile-markdown strong { font-weight: 600; color: var(--ink); }
         .profile-markdown hr { border: none; border-top: 1px solid var(--stone); margin: 24px 0; }
       `}</style>

@@ -11,6 +11,8 @@ const pill: React.CSSProperties = {
   background: 'var(--warm-cream)', border: '1px solid var(--stone)', color: 'var(--bark-text)', whiteSpace: 'nowrap',
 }
 
+const BOTTOM_CORNERS = '0 0 var(--radius-surface) var(--radius-surface)'
+
 function versionLabel(v: ProfileVersionMeta, all: ProfileVersionMeta[]): string {
   if (!v.isRevision) return 'Started fresh'
   const base = v.basedOn ? all.find((x) => x.id === v.basedOn) : null
@@ -63,7 +65,9 @@ export function ProfileHistoryPanel({ onRemoveLast }: { onRemoveLast: () => void
         aria-expanded={open}
         style={{
           width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-surface)',
+          background: 'var(--warm-cream)', border: '1px solid var(--stone)',
+          // Open, the list hangs from it, and the two are one panel.
+          borderRadius: open ? 'var(--radius-surface) var(--radius-surface) 0 0' : 'var(--radius-surface)',
           padding: '8px 12px', cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--ink)',
         }}
       >
@@ -75,8 +79,8 @@ export function ProfileHistoryPanel({ onRemoveLast }: { onRemoveLast: () => void
       </button>
 
       {open && (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, border: '1px solid var(--stone)', borderTop: 'none', borderRadius: 'var(--radius-surface)' }}>
-          {versions.map((v) => {
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, border: '1px solid var(--stone)', borderTop: 'none', borderRadius: BOTTOM_CORNERS }}>
+          {versions.map((v, i) => {
             const selected = v.id === selectedId
             return (
               <li
@@ -88,6 +92,7 @@ export function ProfileHistoryPanel({ onRemoveLast }: { onRemoveLast: () => void
                 className="nopy-focus flex flex-wrap items-center gap-2"
                 style={{
                   padding: '10px 12px', borderTop: '1px solid var(--stone)',
+                  borderRadius: i === versions.length - 1 ? BOTTOM_CORNERS : undefined,
                   background: selected ? 'rgba(91, 127, 94, 0.08)' : 'transparent',
                   fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--manuscript)',
                 }}
