@@ -6,9 +6,9 @@
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. Inside a conversation: the box, sent words, larger replies | [ ] | |
-| 2. The list: what the writer last said, order, groups | [ ] | |
-| 3. The page: title, the box that starts a conversation | [ ] | |
+| 1. Inside a conversation: the box, sent words, larger replies | [x] | `e848ca7` |
+| 2. The list: what the writer last said, order, groups | [x] | `aba0b7c` |
+| 3. The page: title, the box that starts a conversation | [x] | `18c6864` |
 
 Each step stands alone: everything works and is tested after it.
 
@@ -134,3 +134,66 @@ Someone who opens the page for the first time knows at once that these are their
 
 ## Hand-over
 
+Branch `feat/conversations`, cut from `77a85b4`. The code ends at `18c6864`; the commit after it only fills in this file.
+
+### What changed for the person using nopy
+
+- The companion's page is called Conversations and begins with a box. Write, press Enter, and you are in a new conversation with a reply on its way.
+- Under it is every conversation in one list, by when you last wrote in it, with what you said last.
+- In a conversation your words are in round boxes, smaller and quieter, and the replies are larger.
+- New names avoid words such as journal and reflection.
+
+### Different from the spec
+
+- **A conversation about an entry says "About yesterday's entry" or "About the entry of 22 December"**, as the head of a conversation already did, not "your entry of".
+- **The way back from What nopy reads says "Conversations" too.** That is in `ContextView.tsx`, which the spec does not list.
+- **The paper and the menu of a row follow `useShownRow`**, so the keyboard shows them as well as the pointer.
+- **The placeholder keeps its straight apostrophe.** The approved picture has a curly one. Many tests find the box by it.
+
+### Chosen where the spec was silent
+
+- When nothing goes with the words, the line on the page says "Reads only what you write". "Reads only this conversation" would speak of one that does not exist.
+- When a conversation cannot be started, the words stay in the box and the reason goes to the console. The writer sees no notice.
+- When private mode is turned on in the moment between Enter and the new conversation, nothing is sent and the words stay.
+- Someone who goes to another page in that same moment is not brought back. The message is sent, as they asked.
+- After the last row is deleted, the cursor goes to the box.
+- Below 640px the box is 16px wider on both sides, not 24px, because there is no more room.
+- An old conversation that began with an entry nopy cannot find, and in which the writer said nothing, has an empty second line.
+- `CompanionPage.tsx` keeps its name. `ConversationsPage` would be one letter away from `ConversationPage`.
+
+### Tests whose expectation changed
+
+- `whereLeftOff.test.ts` is gone with its code. `lastSaid.test.ts` is new.
+- `contrast`: also the ink of sent words, and that it is quieter than a reply. `styleScan`: only its explanation (ten text sizes).
+- `chatStore`: the list keeps what the writer last said, not a preview of the last message. `dayInWords`: one new test.
+- `conversationList`: the card is now the first conversation in the list; a row that is shown has paper.
+- `companion`: the new title, a fixed clock, one list instead of card and list; no "New conversation" button. Three tests for the box are new, and five for the list, two of them in the place of old ones.
+- `conversationLinks`: "The New conversation button" is now "The box that starts a conversation"; the list says "About Monday" where the card quoted the companion.
+- `replies`, `quietRoom`, `chatStreamRender`, `journalToChat`: they start or open a conversation the new way, with the new names.
+- `sidebarWork`: the link to What nopy reads is in the header only without a provider; with one, the line leads there.
+- `noRequestsOfItsOwn`: the name of the heading, nothing else. `aiTextRender`, `privateMode` and `stopSending` are untouched. The test about hostile text now guards the writer's words in the list.
+
+### Checks
+
+At `18c6864`: 748 tests in 99 files pass; `tsc`, `eslint` and the build are clean. `aba0b7c` passes all 745 of its tests. `e848ca7` was only run against the tests near it.
+
+### Looked at and measured
+
+WebKit and Chromium, 1200 x 800 and 800 x 600, dark and light, all eight:
+
+- Box on the page: 62px high, 16px above and 16px below the line of text. Title, text in the box, line under it and names start at the same pixel (347.5 or 350.5 at 1200, 108 at 800). Times end where the column ends. The page does not move sideways, and the cursor is in the box on arrival.
+
+Pictures of every state in the list above were made in all eight and looked at in part: WebKit dark and light at both sizes, Chromium dark at 1200 and light at 800. Also WebKit at 560 x 700. They match the approved ones.
+
+In WebKit dark 800, light 1200 and dark 560, and Chromium light 800: Enter twice made one request; coming back from the last row put the list where it was, with focus on that row.
+
+A conversation (WebKit and Chromium, dark 1200 and light 800): box 62px, 16 and 16; a long message stops at 30% of the window, and its scrollbar stays clear of the button.
+
+The scroll of spec 24: one run each time, first line at 48.4, then 47.9 for the second reply (WebKit 1200 x 800); one run, 48.4 (Chromium 800 x 600). The wheel stops it, and there is no movement when scrolled up before.
+
+Not tried: the packaged Mac app, a real provider (so also not whether models follow the new request for a name), a touch screen, a screen reader.
+
+### Found and not fixed
+
+- `conversationForEntry` still picks the newest conversation by `updatedAt`, which a rename or a late reply can change.
+- `assets/img/chat.png` in the README was not taken again.
