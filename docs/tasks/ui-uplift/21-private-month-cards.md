@@ -1,6 +1,6 @@
 # 21 Month cards in private mode
 
-**Status:** built by the director, because it is one condition. **Wave 7**, branch `feat/private-month-cards`. Beside spec 22, which touches no file of this one.
+**Status:** built by the director, because it is one condition, and merged into `ui-uplift` on 23 December 2026. **Wave 7**, branch `feat/private-month-cards`. Beside spec 22, which touches no file of this one.
 
 ## Why
 
