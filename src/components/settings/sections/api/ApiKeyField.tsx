@@ -34,6 +34,7 @@ export function ApiKeyField({
       <div className="relative">
         <input
           type={showKey ? 'text' : 'password'}
+          aria-label={label}
           value={keyInput}
           onChange={(e) => setKeyInput(e.target.value)}
           onBlur={() => onCommit(keyInput.trim())}
@@ -48,7 +49,9 @@ export function ApiKeyField({
           onFocus={(e) => (e.target.style.borderColor = 'var(--bark)')}
         />
         <button
+          type="button"
           onClick={() => setShowKey(!showKey)}
+          aria-label={showKey ? 'Hide key' : 'Show key'}
           className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
           style={{ background: 'none', border: 'none', color: 'var(--sage)' }}
         >

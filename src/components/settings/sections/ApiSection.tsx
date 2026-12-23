@@ -7,6 +7,7 @@ import { AnthropicBlock } from './api/AnthropicBlock'
 import { LocalBlock } from './api/LocalBlock'
 import { OpenaiBlock } from './api/OpenaiBlock'
 import { VeniceBlock } from './api/VeniceBlock'
+import { textDestination } from './api/textDestination'
 import { selectStyle } from './styles'
 
 /**
@@ -17,6 +18,7 @@ import { selectStyle } from './styles'
  */
 export function ApiSection() {
   const provider = useSettingsStore((s) => s.provider)
+  const localBaseUrl = useSettingsStore((s) => s.localBaseUrl)
   const maxOutputTokens = useSettingsStore((s) => s.maxOutputTokens)
   const setMaxOutputTokens = useSettingsStore((s) => s.setMaxOutputTokens)
   const contextBudget = useSettingsStore((s) => s.contextBudget)
@@ -24,10 +26,15 @@ export function ApiSection() {
   const journalIndexLimit = useSettingsStore((s) => s.journalIndexLimit)
   const setJournalIndexLimit = useSettingsStore((s) => s.setJournalIndexLimit)
 
+  const destination = textDestination(provider, localBaseUrl)
+
   return (
-    <SettingsSection id="provider" title="AI Provider">
+    <SettingsSection id="provider" title="Provider">
       <div style={{ marginBottom: 12 }}>
         <ProviderToggle />
+        <p data-testid="text-destination" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--manuscript)', marginTop: 8, overflowWrap: 'anywhere' }}>
+          {destination ? `Sends text to ${destination}` : 'Runs on this computer'}
+        </p>
       </div>
 
       {provider === 'anthropic' ? <AnthropicBlock />
@@ -46,7 +53,7 @@ export function ApiSection() {
         </select>
       </SettingsRow>
 
-      <SettingsRow label="Max Conversation History" description="Upper bound on chat history sent per message. The Context tab caps the total to the model's window (default: 500,000).">
+      <SettingsRow label="Max Conversation History" description="The most to send with each message, in tokens, counting what the companion reads. Long conversations lose their oldest messages first (default: 500,000).">
         <select value={contextBudget} onChange={(e) => setContextBudget(Number(e.target.value))} style={selectStyle}>
           <option value={8000}>8,000</option>
           <option value={30000}>30,000</option>
@@ -58,7 +65,7 @@ export function ApiSection() {
         </select>
       </SettingsRow>
 
-      <SettingsRow label="Journal Index Entries" description="How many recent journal entries the Journal Index card adds to the companion's context. Toggle All to include every indexed entry (default: 30).">
+      <SettingsRow label="Recent entries to read" description="How many of your latest entries the companion reads a summary of. All means every entry that has insights (default: 30).">
         <IndexLimitInput value={journalIndexLimit} onChange={setJournalIndexLimit} />
       </SettingsRow>
     </SettingsSection>

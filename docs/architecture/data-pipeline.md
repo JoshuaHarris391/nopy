@@ -72,7 +72,7 @@ Each file has a frontmatter block between `---` fences followed by the body. The
 
 **When the user types in the editor** → the EntryEditor saves 1.5 seconds after a pause, at least every 3 seconds while typing, and whenever the entry is left. A save calls `updateEntry()`, which updates in-memory state at once, then writes IndexedDB and the markdown file. See [Writing entries](#writing-entries).
 
-**When the user clicks "Re-index Un-indexed" in Settings** → entries that were never indexed, have no usable record, or were rewritten since are sent to the lightweight model one at a time, oldest first. Each response is parsed by a tolerant Zod schema, then checked locally (closed vocabularies, verbatim quotes, roster leakage, confidence floor) and repaired through up to three retries before the structured record is written into the entry's frontmatter. See [AI entry processing](#ai-entry-processing).
+**When the user clicks "Update insights" on Insights** → entries that were never indexed, have no usable record, or were rewritten since are sent to the lightweight model one at a time, oldest first. Each response is parsed by a tolerant Zod schema, then checked locally (closed vocabularies, verbatim quotes, roster leakage, confidence floor) and repaired through up to three retries before the structured record is written into the entry's frontmatter. See [AI entry processing](#ai-entry-processing).
 
 **When the user clicks "Generate Profile"** → the entries in the chosen **scope** run through a [six-phase pipeline](#profile-generation): index any never-indexed ones, compute local stats, compute a corpus report from the records, generate a summary profile (lightweight model), generate or revise the full clinical document (main model) from records only, then keep the result as a new version and select it. Raw entry text is never sent to the profile steps.
 
@@ -276,7 +276,7 @@ Disk wins on timestamp ties. External edits to a `.md` file are picked up on the
 
 ### AI entry processing
 
-When the user clicks one of the two buttons in Settings, or "Update insights for this entry" in an entry's menu, the [selected entries](#which-entries-an-update-covers) are sent to the lightweight model one at a time, oldest first:
+When the user clicks "Update insights" on Insights, "Rebuild all insights" in Settings (which asks first), or "Update insights for this entry" in an entry's menu, the [selected entries](#which-entries-an-update-covers) are sent to the lightweight model one at a time, oldest first:
 
 ```
 journalStore.processEntries(config, mode, onProgress, signal)
@@ -308,9 +308,9 @@ Updating is always something the writer asks for. The mode decides which entries
 
 | Mode | Entries | Used by |
 |---|---|---|
-| `needed` | Every entry for which `needsInsight(entry)` is true | "Update insights" on Insights, "Re-index Un-indexed" in Settings |
+| `needed` | Every entry for which `needsInsight(entry)` is true | "Update insights" on Insights |
 | `unindexed` | Entries that were never indexed | Nothing at present |
-| `all` | Everything | "Force Update Index" in Settings |
+| `all` | Everything | "Rebuild all insights" in Settings |
 
 `needsInsight()` (`src/services/entryRecords.ts`) is true for an entry that has text and was never indexed, has a stale record (`isStaleIndex()`), or was rewritten since (`isInsightOutdated()`). Until such an entry is read again, its old record stays visible and in use.
 

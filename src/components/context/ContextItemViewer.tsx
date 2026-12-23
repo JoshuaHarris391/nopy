@@ -1,44 +1,62 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { Button } from '../ui/Button'
 import { useKeyboardShortcut } from '../../hooks/useKeyboardShortcut'
+import { keepTabInside } from '../../utils/keepTabInside'
 import { renderMarkdown } from '../../utils/renderMarkdown'
 
 interface ContextItemViewerProps {
   /** Card title, shown as the modal heading. */
   title: string
-  /** The rendered markdown block this card injects into the prompt. */
+  /** The text this card adds to the prompt, exactly as it is sent. */
   markdown: string
-  /** Label for the button that opens the card's full page (e.g. "Open Profile page"). */
+  /** Label for the button that opens the card's full page (e.g. "All entries"). */
   fullPageLabel: string
-  /** Optional control rendered in the header beside the title (e.g. the index entry-count picker). */
+  /** Optional control rendered in the header beside the title (e.g. how many entries to read). */
   control?: React.ReactNode
   onOpenFull: () => void
   onClose: () => void
 }
 
+/** How far each key moves the text, as a share of its height. */
+const SCROLL_KEYS: Record<string, number> = { ArrowDown: 0.15, ArrowUp: -0.15, PageDown: 0.9, PageUp: -0.9 }
+
 /**
- * Read-only modal that shows the exact markdown a system context card (the
- * psychological profile or the journal index) contributes to the companion's
- * prompt. Mirrors `ContextNoteEditor`'s viewing experience for notes, but the
- * content is system-generated so it cannot be edited here — instead a button
- * jumps to the card's full page (Profile / Index), which owns generation.
+ * Shows the exact text that the profile or the recent entries add to the
+ * companion's prompt. It cannot be edited here, so a button leads to the page
+ * where it comes from.
  */
 export function ContextItemViewer({ title, markdown, fullPageLabel, control, onOpenFull, onClose }: ContextItemViewerProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const textRef = useRef<HTMLDivElement>(null)
 
-  // Focus the close button on open so Escape/Enter work without a click first.
-  useEffect(() => { closeRef.current?.focus() }, [])
+  // Focus the close button on open, and hand focus back to the card on close.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    closeRef.current?.focus()
+    return () => { opener?.focus() }
+  }, [])
 
   useKeyboardShortcut('escape', onClose)
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    keepTabInside(e)
+    // Tab goes from control to control, so the text itself never has focus to scroll with.
+    const share = SCROLL_KEYS[e.key]
+    if (!share || !textRef.current || (e.target as HTMLElement).matches('input')) return
+    e.preventDefault()
+    textRef.current.scrollTop += share * textRef.current.clientHeight
+  }
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      tabIndex={-1}
       className="fixed inset-0 flex items-center justify-center z-50"
-      style={{ background: 'rgba(44, 62, 44, 0.3)', padding: 24 }}
+      style={{ background: 'rgba(44, 62, 44, 0.3)', padding: 24, outline: 'none' }}
       onClick={onClose}
+      onKeyDown={onKeyDown}
     >
       <style>{`
         .context-markdown h1 { font-family: var(--font-display); font-size: var(--text-h2); font-weight: 600; color: var(--ink); margin: 24px 0 14px; line-height: 1.3; }
@@ -73,6 +91,7 @@ export function ContextItemViewer({ title, markdown, fullPageLabel, control, onO
         </div>
 
         <div
+          ref={textRef}
           className="context-markdown flex-1 overflow-y-auto"
           style={{
             fontFamily: 'var(--font-body)',

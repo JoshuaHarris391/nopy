@@ -5,7 +5,6 @@ import {
   closestCorners,
   pointerWithin,
   PointerSensor,
-  KeyboardSensor,
   useSensor,
   useSensors,
   MeasuringStrategy,
@@ -14,21 +13,25 @@ import {
   type DragOverEvent,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { arrayMove } from '@dnd-kit/sortable'
 import { useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { MainHeader } from '../ui/MainHeader'
+import { PageBody } from '../ui/PageBody'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { ContextBudgetBar } from './ContextBudgetBar'
-import { ContextShelf, ShelfCardView } from './ContextShelf'
+import { ContextShelf } from './ContextShelf'
 import { ContextGrid } from './ContextGrid'
-import { GridCardView } from './ContextCard'
+import { ContextCard, type CardActions } from './ContextCard'
+import { NEW_NOTE } from './cardGrid'
 import { ContextNoteEditor } from './ContextNoteEditor'
 import { ContextItemViewer } from './ContextItemViewer'
+import { fitPrompt } from './promptFit'
 import { IndexLimitInput } from '../ui/IndexLimitInput'
 import { useContextStore } from '../../stores/contextStore'
 import { useRememberedScroll } from '../../hooks/usePageMemory'
 import { useModelCatalogStore } from '../../stores/modelCatalogStore'
+import { useNavigationStore, selectPrevious, ROOT_STATE } from '../../stores/navigationStore'
 import { useProfileStore } from '../../stores/profileStore'
 import { useJournalStore } from '../../stores/journalStore'
 import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
@@ -37,7 +40,6 @@ import { resolveContextItems } from '../../services/contextResolver'
 import { renderProfileBlock, renderIndexBlock } from '../../services/contextAssembler'
 import { getModelContextWindow, resolveHostedModelId } from '../../services/models'
 import { getTherapyPrompt } from '../../services/prompts/therapists'
-import { estimateTokens } from '../../utils/tokenEstimator'
 import type { ContextNote, ResolvedContextItem } from '../../types/context'
 
 const sectionLabelStyle: React.CSSProperties = {
@@ -50,12 +52,25 @@ type Containers = { shelf: string[]; grid: string[] }
 /**
  * Pointer-first collision detection: the drop target is whatever the cursor is
  * over, so dragging a card between the shelf and the grid follows the pointer
- * in both directions. Falls back to closestCorners for the keyboard sensor
- * (which has no pointer coordinates).
+ * in both directions. Over neither, the pointer still chooses the group, the
+ * one it is nearer to, and the card only its place in there. Were the card to
+ * choose both, each move would shift the cards under it, the nearest one would
+ * be in the other group, and it would go back and forth until React gave up.
  */
 const collisionDetection: CollisionDetection = (args) => {
-  const pointer = pointerWithin(args)
-  return pointer.length > 0 ? pointer : closestCorners(args)
+  const over = pointerWithin(args)
+  const pointer = args.pointerCoordinates
+  if (over.length > 0 || !pointer) return over
+
+  const distanceTo = (group: keyof Containers) => {
+    const rect = args.droppableRects.get(group)
+    return rect ? Math.max(rect.top - pointer.y, pointer.y - rect.bottom, 0) : Infinity
+  }
+  const group = distanceTo('shelf') <= distanceTo('grid') ? 'shelf' : 'grid'
+  return closestCorners({
+    ...args,
+    droppableContainers: args.droppableContainers.filter((c) => c.id === group || c.data.current?.sortable?.containerId === group),
+  })
 }
 
 export function ContextView() {
@@ -67,7 +82,6 @@ export function ContextView() {
   const addNote = useContextStore((s) => s.addNote)
   const updateNote = useContextStore((s) => s.updateNote)
   const deleteNote = useContextStore((s) => s.deleteNote)
-  const setInjected = useContextStore((s) => s.setInjected)
   const applyShelf = useContextStore((s) => s.applyShelf)
 
   const profile = useProfileStore((s) => s.profile)
@@ -91,7 +105,7 @@ export function ContextView() {
 
   const [editorOpen, setEditorOpen] = useState(false)
   const [editingNote, setEditingNote] = useState<ContextNote | null>(null)
-  const [viewingItem, setViewingItem] = useState<ResolvedContextItem | null>(null)
+  const [viewingId, setViewingId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
 
   useEffect(() => { if (!loaded) loadContext() }, [loaded, loadContext])
@@ -133,13 +147,12 @@ export function ContextView() {
     () => getModelContextWindow(llmConfig, localModels, windowOverride, catalogWindow),
     [llmConfig, localModels, windowOverride, catalogWindow],
   )
-  const baseTokens = useMemo(() => estimateTokens(getTherapyPrompt(therapyType)), [therapyType])
-  const injectedTokens = useMemo(() => injectedItems.reduce((sum, i) => sum + i.tokenEstimate, 0), [injectedItems])
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  const fit = useMemo(
+    () => fitPrompt({ resolved, profile, entries, systemPrompt: getTherapyPrompt(therapyType), window: window.tokens, maxOutputTokens, journalIndexLimit }),
+    [resolved, profile, entries, therapyType, window, maxOutputTokens, journalIndexLimit],
   )
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   const findContainer = (id: string): keyof Containers | null =>
     id === 'shelf' || id === 'grid' ? (id as keyof Containers)
@@ -211,75 +224,116 @@ export function ContextView() {
     setEditingNote(null)
   }
 
+  /** Where focus goes once the page has been drawn again, because the control that had it may be gone. */
+  const focusNextRef = useRef<{ card: string; control: string } | null>(null)
+  /** What a button just did, for a screen reader. */
+  const [said, setSaid] = useState('')
+  useEffect(() => {
+    const next = focusNextRef.current
+    if (!next) return
+    focusNextRef.current = null
+    const controls = [...document.querySelectorAll<HTMLElement>(`[data-control="${next.control}"]`)]
+    controls.find((el) => el.closest<HTMLElement>('[data-card]')?.dataset.card === next.card)?.focus()
+  })
+
+  const titleOf = (id: string) => byId.get(id)?.title ?? ''
+  /** The buttons on the cards end here, in the same store action as a drag. */
+  const commit = (shelf: string[], card: string, control: string, words: string) => {
+    focusNextRef.current = { card, control }
+    setSaid(words)
+    void applyShelf(shelf)
+  }
+  const actions: CardActions = {
+    onOpen: (id) => {
+      const note = notes.find((n) => n.id === id)
+      if (note) openEdit(note)
+      else setViewingId(id)
+    },
+    onRead: (id) => {
+      const shelf = [...derived.shelf, id]
+      commit(shelf, id, 'toggle', `${titleOf(id)} is now read, number ${shelf.length}.`)
+    },
+    onStopReading: (id) => {
+      commit(derived.shelf.filter((x) => x !== id), id, 'toggle', `${titleOf(id)} is no longer read.`)
+    },
+    onMove: (id, by) => {
+      const from = derived.shelf.indexOf(id)
+      const to = from + by
+      commit(arrayMove(derived.shelf, from, to), id, by < 0 ? 'earlier' : 'later', `${titleOf(id)} is now number ${to + 1} of ${derived.shelf.length}.`)
+    },
+    onDelete: setDeleteId,
+  }
+
+  const confirmDelete = () => {
+    if (!deleteId) return
+    const at = derived.grid.indexOf(deleteId)
+    focusNextRef.current = { card: derived.grid[at + 1] ?? derived.grid[at - 1] ?? NEW_NOTE, control: 'open' }
+    setSaid(`${titleOf(deleteId)} was deleted.`)
+    void deleteNote(deleteId)
+    setDeleteId(null)
+  }
+
+  // Straight back when that is where the reader came from, so it is as they left it.
+  const previous = useNavigationStore(selectPrevious)
+  const toCompanion = () => {
+    if (previous?.pathname === '/chat') navigate(-1)
+    else navigate('/chat', { state: ROOT_STATE })
+  }
+
+  const itemsFor = (ids: string[]) => ids.map((id) => byId.get(id)).filter((x): x is ResolvedContextItem => !!x)
   const activeItem = activeId ? byId.get(activeId) : null
+  const viewing = viewingId ? byId.get(viewingId) : null
   const scrollRef = useRef<HTMLDivElement>(null)
   const { onScroll } = useRememberedScroll(scrollRef, loaded)
 
   return (
     <>
-      <MainHeader title="Context">
+      <MainHeader width="wide" title="What nopy reads" back={{ label: 'the companion', onBack: toCompanion }}>
         <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
           {notes.length} {notes.length === 1 ? 'note' : 'notes'}
         </span>
       </MainHeader>
 
-      <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto" style={{ padding: '24px 44px 48px' }}>
-        <div style={{ maxWidth: 1000, margin: '0 auto' }}>
-          <ContextBudgetBar
-            baseTokens={baseTokens}
-            injectedTokens={injectedTokens}
-            window={window.tokens}
-            windowSource={window.source}
-            outputReserve={maxOutputTokens}
-          />
+      <PageBody width="wide" scrollRef={scrollRef} onScroll={onScroll}>
+        <p style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', color: 'var(--manuscript)', marginBottom: 20 }}>
+          The companion reads these before it replies, in this order.
+        </p>
+        <ContextBudgetBar
+          fit={fit}
+          leftOut={injectedItems.filter((i) => fit.leftOut.has(i.id)).map((i) => i.title)}
+          estimated={window.source === 'default'}
+        />
 
-          <DndContext
-            sensors={sensors}
-            collisionDetection={collisionDetection}
-            measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-            onDragStart={handleDragStart}
-            onDragOver={handleDragOver}
-            onDragEnd={handleDragEnd}
-            onDragCancel={reset}
-          >
-            <div style={{ marginTop: 24 }}>
-              <div style={sectionLabelStyle}>Shelf — injected, in order</div>
-              <ContextShelf
-                ids={containers.shelf}
-                byId={byId}
-                onRemove={(id) => setInjected(id, false)}
-                onEdit={(id) => { const n = notes.find((x) => x.id === id); if (n) openEdit(n) }}
-                onView={(id) => { const it = byId.get(id); if (it) setViewingItem(it) }}
-              />
-            </div>
+        <p role="status" className="sr-only">{said}</p>
 
-            <div style={{ marginTop: 28 }}>
-              <div style={sectionLabelStyle}>Available</div>
-              <ContextGrid
-                draggable={containers.grid.map((id) => byId.get(id)).filter((x): x is ResolvedContextItem => !!x)}
-                staticItems={staticItems}
-                onNewNote={openNew}
-                onAdd={(id) => setInjected(id, true)}
-                onEdit={(id) => { const n = notes.find((x) => x.id === id); if (n) openEdit(n) }}
-                onView={(id) => { const it = byId.get(id); if (it) setViewingItem(it) }}
-                onDelete={(id) => setDeleteId(id)}
-              />
-            </div>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={collisionDetection}
+          measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
+          onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
+          onDragEnd={handleDragEnd}
+          onDragCancel={reset}
+        >
+          <section aria-labelledby="context-reads" style={{ marginTop: 20 }}>
+            <h3 id="context-reads" style={sectionLabelStyle}>Reads</h3>
+            <ContextShelf items={itemsFor(containers.shelf)} leftOut={fit.leftOut} actions={actions} />
+          </section>
 
-            <DragOverlay>
-              {activeItem && activeOrigin === 'shelf' ? (
-                <div style={{ width: 168, cursor: 'grabbing' }}>
-                  <ShelfCardView item={activeItem} order={containers.shelf.indexOf(activeItem.id) + 1} dragging />
-                </div>
-              ) : activeItem ? (
-                <div style={{ width: 180, cursor: 'grabbing' }}>
-                  <GridCardView item={activeItem} dragging />
-                </div>
-              ) : null}
-            </DragOverlay>
-          </DndContext>
-        </div>
-      </div>
+          <section aria-labelledby="context-not-read" style={{ marginTop: 28 }}>
+            <h3 id="context-not-read" style={sectionLabelStyle}>Not read</h3>
+            <ContextGrid draggable={itemsFor(containers.grid)} staticItems={staticItems} onNewNote={openNew} actions={actions} />
+          </section>
+
+          <DragOverlay>
+            {activeItem && (
+              <div style={{ cursor: 'grabbing' }}>
+                <ContextCard item={activeItem} place={activeOrigin === 'shelf' ? containers.shelf.indexOf(activeItem.id) + 1 : undefined} />
+              </div>
+            )}
+          </DragOverlay>
+        </DndContext>
+      </PageBody>
 
       {editorOpen && (
         <ContextNoteEditor
@@ -290,29 +344,23 @@ export function ContextView() {
         />
       )}
 
-      {viewingItem && (() => {
-        // Re-read from the live resolved map so the heading's entry count stays
-        // in sync when the index limit changes from inside the modal.
-        const item = byId.get(viewingItem.id) ?? viewingItem
-        const isIndex = item.kind === 'index'
-        return (
-          <ContextItemViewer
-            title={item.title}
-            markdown={isIndex ? renderIndexBlock(entries, journalIndexLimit) : renderProfileBlock(profile)}
-            fullPageLabel={isIndex ? 'Open Index page' : 'Open Profile page'}
-            control={isIndex ? <IndexLimitInput value={journalIndexLimit} onChange={setJournalIndexLimit} /> : undefined}
-            onOpenFull={() => navigate(isIndex ? '/index' : '/profile')}
-            onClose={() => setViewingItem(null)}
-          />
-        )
-      })()}
+      {viewing && (
+        <ContextItemViewer
+          title={viewing.title}
+          markdown={viewing.kind === 'index' ? renderIndexBlock(entries, journalIndexLimit) : renderProfileBlock(profile)}
+          fullPageLabel={viewing.kind === 'index' ? 'All entries' : 'Open Profile'}
+          control={viewing.kind === 'index' ? <IndexLimitInput value={journalIndexLimit} onChange={setJournalIndexLimit} /> : undefined}
+          onOpenFull={() => navigate(viewing.kind === 'index' ? '/journal/list' : '/profile')}
+          onClose={() => setViewingId(null)}
+        />
+      )}
 
       <ConfirmDialog
         open={deleteId !== null}
         title="Delete note?"
         body="This permanently removes the note and its file on disk. This cannot be undone."
         confirmLabel="Delete"
-        onConfirm={() => { if (deleteId) deleteNote(deleteId); setDeleteId(null) }}
+        onConfirm={confirmDelete}
         onCancel={() => setDeleteId(null)}
       />
     </>

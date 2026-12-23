@@ -11,12 +11,19 @@ import {
 import type { PsychologicalProfile } from '../types/profile'
 import type { JournalEntry } from '../types/journal'
 
+/** The recent entries card in words. `count` is how many summaries the prompt will hold. */
+function describeRecent(count: number, capped: boolean): string {
+  if (count === 0) return 'No entries have insights yet.'
+  if (count === 1) return capped ? 'A summary of your last entry.' : 'A summary of 1 entry.'
+  return capped ? `Summaries of your last ${count} entries.` : `Summaries of ${count} entries.`
+}
+
 /**
  * Merge notes + the two system items with the injection map into view-ready
  * `ResolvedContextItem`s. Token estimates come from the same renderers the
  * assembler uses, so the budget bar matches the real prompt. Sorted injected
  * first (by order), then available (by title). `indexLimit` caps the journal
- * index (0 = all) so the card title and estimate match the real prompt.
+ * index (0 = all) so the card's words and estimate match the real prompt.
  */
 export function resolveContextItems(
   notes: ContextNote[],
@@ -35,8 +42,9 @@ export function resolveContextItems(
   items.push({
     id: SYSTEM_PROFILE_ID,
     kind: 'profile',
-    title: 'Psychological Profile',
+    title: 'Profile',
     content: '',
+    description: profileBlock.length > 0 ? 'The profile in use, with its recurring themes.' : 'No profile yet.',
     tags: [],
     injected: profileInj.injected,
     order: profileInj.order,
@@ -53,8 +61,9 @@ export function resolveContextItems(
   items.push({
     id: SYSTEM_INDEX_ID,
     kind: 'index',
-    title: indexedCount > 0 ? `Journal Index (${shownCount} entries)` : 'Journal Index',
+    title: 'Recent entries',
     content: '',
+    description: describeRecent(shownCount, shownCount < indexedCount),
     tags: [],
     injected: indexInj.injected,
     order: indexInj.order,
@@ -72,6 +81,7 @@ export function resolveContextItems(
       kind: 'note',
       title,
       content: note.content,
+      description: note.content,
       tags: note.tags,
       injected: n.injected,
       order: n.order,

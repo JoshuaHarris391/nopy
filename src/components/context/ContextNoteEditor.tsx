@@ -79,7 +79,7 @@ export function ContextNoteEditor({ note, onSave, onClose }: ContextNoteEditorPr
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={note ? 'Edit context note' : 'New context note'}
+        aria-label={note ? 'Edit note' : 'New note'}
         tabIndex={-1}
         className="fixed inset-0 flex items-center justify-center z-50"
         style={{ background: 'rgba(44, 62, 44, 0.3)', padding: 24, outline: 'none' }}
@@ -98,13 +98,14 @@ export function ContextNoteEditor({ note, onSave, onClose }: ContextNoteEditorPr
           onClick={(e) => e.stopPropagation()}
         >
           <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-body)', fontWeight: 600, color: 'var(--ink)' }}>
-            {note ? 'Edit note' : 'New context note'}
+            {note ? 'Edit note' : 'New note'}
           </h3>
 
           <input
             ref={titleRef}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            aria-label="Title"
             placeholder="Title (e.g. My relationship with Dad)"
             style={fieldStyle}
           />
@@ -112,6 +113,7 @@ export function ContextNoteEditor({ note, onSave, onClose }: ContextNoteEditorPr
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
+            aria-label="Note"
             placeholder="Write anything you want your companion to know — past relationships, childhood, breakthroughs, values…"
             style={{ ...fieldStyle, minHeight: 220, resize: 'vertical', fontFamily: 'var(--font-body)', lineHeight: 1.6 }}
           />
@@ -119,6 +121,7 @@ export function ContextNoteEditor({ note, onSave, onClose }: ContextNoteEditorPr
           <input
             value={tagsInput}
             onChange={(e) => setTagsInput(e.target.value)}
+            aria-label="Tags"
             placeholder="Tags, comma-separated (optional) — childhood, relationships"
             style={fieldStyle}
           />

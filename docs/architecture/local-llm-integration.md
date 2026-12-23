@@ -56,12 +56,12 @@ If you prefer to skip the in-app onboarding card, here's what it walks you throu
    `![placeholder: LM Studio Developer tab Start Server]`
 3. **Search for and load a model.** In LM Studio, search "Gemma 4 E4B", click **Download** (one-time, ~5 GB), then **Load** in the right-hand pane.
    `![placeholder: LM Studio model search + Load button]`
-4. **In nopy → Settings → AI Provider, click Local.** The status indicator will go green ("Ready") once your loaded model id appears in the autocomplete.
+4. **In nopy → Settings → Provider, click Local.** The status indicator will go green ("Ready") once your loaded model id appears in the autocomplete.
    `![placeholder: nopy Settings with Local toggle and green Ready indicator]`
 5. **Type the model id into the Model field.** Either paste from LM Studio or pick from the autocomplete suggestions populated by `GET /v1/models`. Common ids look like `google/gemma-4-e4b` or `lmstudio-community/Gemma-2-2B-it-GGUF`. The exact string LM Studio reports is what the API expects.
    `![placeholder: nopy model input with autocomplete]`
 
-That's it. Send a chat message; it streams from your local model. Run "Re-index Un-indexed" in Settings; entries get summarised by the same model.
+That's it. Send a chat message; it streams from your local model. Press "Update insights" on Insights; entries get summarised by the same model.
 
 ## The surface area it touches
 
@@ -148,7 +148,7 @@ The Anthropic SDK module (`services/anthropic.ts`) is still imported by `service
 Open Chrome DevTools (or the WKWebView equivalent in a Tauri build) → **Network** tab. Then:
 
 1. **In Local mode, send a chat message.** You should see a `POST` to `http://localhost:1234/v1/chat/completions` and zero requests to `api.anthropic.com`.
-2. **Run "Re-index Un-indexed" in Settings.** Same — only `localhost:1234` requests; nothing goes to Anthropic.
+2. **Press "Update insights" on Insights.** Same — only `localhost:1234` requests; nothing goes to Anthropic.
 3. **Generate a profile in `ProfileView`.** Multiple `POST`s to `localhost:1234`, one per phase (entry processing → narrative → full profile). Still zero Anthropic.
 4. **Toggle back to Anthropic and repeat.** Now you'll see `api.anthropic.com` traffic and zero `localhost:1234` traffic.
 

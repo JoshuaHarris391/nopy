@@ -97,7 +97,7 @@ export function renderInjectedItem(
 }
 
 /** Headroom kept for the live conversation, proportional to the window. */
-function conversationReserve(window: number): number {
+export function conversationReserve(window: number): number {
   return Math.min(Math.max(Math.round(0.2 * window), 2_000), 50_000)
 }
 

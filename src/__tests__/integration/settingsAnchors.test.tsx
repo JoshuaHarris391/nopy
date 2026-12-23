@@ -43,7 +43,7 @@ function renderAt(address: string) {
 const press = (name: string) => fireEvent.click(screen.getByText(name))
 const heading = (name: string) => screen.getByRole('heading', { name })
 /** The scrolling element: the sections' column is its only child. */
-const pane = () => heading('Appearance').closest<HTMLElement>('.overflow-y-auto')!
+const pane = () => heading('Appearance').closest<HTMLElement>('.page-body')!
 
 beforeEach(() => {
   usePageMemoryStore.getState().clear()
@@ -60,10 +60,10 @@ describe('Links that lead to one section of Settings', () => {
      * than from the top of a long page.
      * Input: open /settings#provider from outside. Then, still on Settings,
      * follow a link to another section, which changes only the address.
-     * Expected: focus on "AI Provider", then on "Private mode".
+     * Expected: focus on "Provider", then on "Private mode".
      */
     renderAt('/settings#provider')
-    expect(heading('AI Provider')).toHaveFocus()
+    expect(heading('Provider')).toHaveFocus()
 
     press('To private mode')
     expect(heading('Private mode')).toHaveFocus()
@@ -85,7 +85,7 @@ describe('Links that lead to one section of Settings', () => {
     press('Back')
 
     expect(pane().scrollTop).toBe(420)
-    expect(heading('AI Provider')).not.toHaveFocus()
+    expect(heading('Provider')).not.toHaveFocus()
   })
 
   it('open the page at the top when their section is hidden', () => {
@@ -100,6 +100,6 @@ describe('Links that lead to one section of Settings', () => {
     pane().scrollTop = 420
     press('To the provider')
     expect(pane().scrollTop).toBe(0)
-    expect(screen.queryByRole('heading', { name: 'AI Provider' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Provider' })).toBeNull()
   })
 })

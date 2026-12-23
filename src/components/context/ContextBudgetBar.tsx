@@ -1,77 +1,77 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import type { PromptFit } from './promptFit'
+
 interface ContextBudgetBarProps {
-  baseTokens: number
-  injectedTokens: number
-  window: number
-  windowSource: 'detected' | 'default' | 'manual'
-  outputReserve: number
+  fit: PromptFit
+  /** Titles of what is left out, in reading order. */
+  leftOut: string[]
+  /** The model did not say how much it can take, so the limit is a guess. */
+  estimated: boolean
 }
 
-const SOURCE_LABEL: Record<ContextBudgetBarProps['windowSource'], string> = {
-  detected: 'detected',
-  default: 'estimated',
-  manual: 'manual',
-}
-
-function conversationReserve(window: number): number {
-  return Math.min(Math.max(Math.round(0.2 * window), 2_000), 50_000)
-}
+/** From this share of the room on, the meter says it is getting full. */
+const NEARLY_FULL = 0.8
 
 /**
- * The segmented indicator bar. Shows how the fixed base prompt + the injected
- * context consume the model's context window, with a threshold marker for the
- * headroom reserved for the live conversation + the model's reply.
+ * How much of the model's room the chosen items take. Words first; the numbers
+ * appear on hover and focus, and a screen reader always has them.
  */
-export function ContextBudgetBar({ baseTokens, injectedTokens, window, windowSource, outputReserve }: ContextBudgetBarProps) {
-  const used = baseTokens + injectedTokens
-  const threshold = Math.max(window - outputReserve - conversationReserve(window), 0)
+export function ContextBudgetBar({ fit, leftOut, estimated }: ContextBudgetBarProps) {
+  const [near, setNear] = useState(false)
+  const { base, wanted, limit } = fit
+  // The companion's own instructions take it all, so nothing here can be read.
+  const noRoom = base >= limit
+  const over = noRoom || leftOut.length > 0
+  const nearly = !over && wanted >= limit * NEARLY_FULL
 
-  const overWindow = used > window
-  const overThreshold = used > threshold
-  const accent = overWindow ? 'var(--soft-coral)' : overThreshold ? 'var(--amber)' : 'var(--forest)'
-  const accentText = overWindow ? 'var(--coral-text)' : overThreshold ? 'var(--bark-text)' : 'var(--forest-text)'
+  const words = noRoom && leftOut.length === 0 ? 'Too full: anything you add will be left out'
+    : over ? 'Too full: some items will be left out'
+      : nearly ? 'Getting full'
+        : 'Plenty of room'
+  const numbers = `About ${wanted.toLocaleString()} of ${limit.toLocaleString()} tokens, of which ${base.toLocaleString()} are the companion’s own instructions.${estimated ? ' The limit is an estimate.' : ''}`
 
-  const pct = (n: number) => `${Math.min(100, Math.max(0, (n / window) * 100))}%`
-
-  const status = overWindow
-    ? "Over the model's window — the chat will fail. Remove cards or raise the window."
-    : overThreshold
-      ? 'Getting full — the live conversation will start dropping older messages sooner.'
-      : 'Plenty of room for the conversation.'
+  const fill = over ? 'var(--soft-coral)' : nearly ? 'var(--amber)' : 'var(--forest)'
+  const text = over ? 'var(--coral-text)' : nearly ? 'var(--bark-text)' : 'var(--forest-text)'
+  const share = (n: number) => (limit > 0 ? Math.min(100, (n / limit) * 100) : 100)
 
   return (
-    <div className="flex flex-col" style={{ gap: 6 }}>
-      <div className="flex items-center justify-between" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)' }}>
-        <span>
-          Context window · <span style={{ color: 'var(--manuscript)' }}>{window.toLocaleString()}</span> tokens
-          <span> ({SOURCE_LABEL[windowSource]})</span>
-        </span>
-        <span style={{ color: accentText, fontWeight: 500 }}>{used.toLocaleString()} used</span>
-      </div>
-
-      {/* Track */}
+    <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)' }}>
+      {/* Announced when it changes, e.g. after a card is moved. */}
+      <p role="status" style={{ color: text, fontWeight: 500, marginBottom: 6 }}>{words}</p>
       <div
-        className="relative w-full overflow-hidden"
-        style={{ height: 10, background: 'var(--warm-cream)', borderRadius: 5, border: '1px solid rgba(212, 201, 184, 0.5)' }}
+        role="meter"
+        tabIndex={0}
+        aria-label="Room for what the companion reads"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(share(wanted))}
+        aria-valuetext={`${words}. ${numbers}`}
+        className="nopy-focus"
+        onMouseEnter={() => setNear(true)}
+        onMouseLeave={() => setNear(false)}
+        onFocus={() => setNear(true)}
+        onBlur={() => setNear(false)}
       >
-        {/* base segment */}
-        <div className="absolute top-0 bottom-0 left-0" style={{ width: pct(baseTokens), background: 'var(--sage)', opacity: 0.5 }} />
-        {/* injected segment */}
-        <div
-          className="absolute top-0 bottom-0"
-          style={{ left: pct(baseTokens), width: pct(injectedTokens), background: accent, transition: 'width 200ms ease-out, background 200ms ease-out' }}
-        />
-        {/* threshold marker */}
-        <div
-          className="absolute top-0 bottom-0"
-          style={{ left: pct(threshold), width: 2, background: 'var(--bark)', opacity: 0.6 }}
-          title="Conversation headroom starts here"
-        />
+        <div className="flex overflow-hidden" style={{ height: 8, background: 'var(--warm-cream)', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)' }}>
+          <div style={{ width: `${share(base)}%`, flexShrink: 0, background: over ? fill : 'var(--sage)', opacity: 0.5 }} />
+          <div style={{ width: `${share(wanted) - share(base)}%`, flexShrink: 0, background: fill, transition: 'width var(--transition-gentle)' }} />
+        </div>
+        <p style={{ fontSize: 'var(--text-meta)', color: 'var(--sage-text)', marginTop: 4, opacity: near ? 1 : 0, transition: 'opacity var(--transition-fast)' }}>
+          {numbers}
+        </p>
       </div>
-
-      <div className="flex items-center justify-between" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: overThreshold ? accentText : 'var(--sage-text)' }}>
-        <span>{status}</span>
-        <span>base {baseTokens.toLocaleString()} · context {injectedTokens.toLocaleString()}</span>
-      </div>
+      {over && (
+        <p style={{ color: 'var(--manuscript)', marginTop: 4, overflowWrap: 'anywhere' }}>
+          {leftOut.length > 0 && `Left out: ${leftOut.join(', ')}. `}
+          {noRoom && (
+            <>
+              The companion’s own instructions fill what this model can take.{' '}
+              <Link to="/settings#provider" style={{ color: 'var(--bark-text)', textDecoration: 'underline' }}>Choose a larger model</Link>
+            </>
+          )}
+        </p>
+      )}
     </div>
   )
 }

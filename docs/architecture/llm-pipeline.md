@@ -26,7 +26,7 @@ The guiding split is **instrument versus analyst**:
 
 | Operation | Model slot | Trigger | Reads | Writes |
 |---|---|---|---|---|
-| Entry indexing | lightweight | Settings "Re-index Un-indexed", "Update insights for this entry" in an entry's menu, or profile generation (for entries in scope that were never indexed) | one entry's raw text + hints | mood, domains, summary and the `insight` record in the entry's frontmatter |
+| Entry indexing | lightweight | "Update insights" on Insights, "Rebuild all insights" in Settings, or "Update insights for this entry" in an entry's menu | one entry's raw text + hints | mood, domains, summary and the `insight` record in the entry's frontmatter |
 | Summary profile | lightweight | profile generation | corpus report + brief records | themes, patterns, strengths, growth areas, trends (JSON) |
 | Full profile | main | profile generation | corpus report + standard/digest records (+ the selected prior profile in incremental mode) | a 2000–3500 word clinical markdown document |
 | Chat | main | each message | assembled context (below) | streamed reply |
@@ -133,7 +133,7 @@ Three entry failures in a row (`MAX_CONSECUTIVE_INDEX_FAILURES`) also stop the r
 - "Already up to date" appears only when no entry needed indexing.
 - A run with failures shows "N indexed, M failed" next to the button and a notification naming up to three failed entries and the first reason. The Index page marks those rows "not indexed", with the reason as the tooltip.
 - A run that indexed nothing ends in the error state with the reason.
-- There is one run at a time for the whole app. `job` records which button started it: in Settings, only that button shows progress, Stop and the outcome, and the other waits.
+- There is one run at a time for the whole app. `job` records which button started it: Settings shows the outcome only of a rebuild it started, and offers Stop for any run that is going.
 
 ### Reading the provider's answer
 
@@ -159,7 +159,7 @@ The streaming calls (chat, profile generation) are not retried; a rejected cap t
 
 ### Versions and re-indexing
 
-`CURRENT_INDEX_VERSION` bumps whenever the schema or the prompt changes. An entry is **stale** when it is indexed under an older version or its stored record could not be read back. Stale entries are never re-read automatically; Settings → "Re-index un-indexed entries (N)" lists and reprocesses them (together with never-indexed entries), the Index page marks them `legacy`, and the Insights page explains which charts they are missing from.
+`CURRENT_INDEX_VERSION` bumps whenever the schema or the prompt changes. An entry is **stale** when it is indexed under an older version or its stored record could not be read back. Stale entries are never re-read automatically; "Update insights" on Insights reads them (together with never-indexed and rewritten entries), the list of all entries marks them `legacy`, and the Insights page explains which charts they are missing from.
 
 ---
 
@@ -213,6 +213,8 @@ New work is refused in the stores: `startReply`, `reindexEntry`, `processEntries
 
 The function has explicit **token budgeting** — it estimates token usage and drops the oldest messages first when the history exceeds the budget. The token estimator is at `src/utils/tokenEstimator.ts`.
 
+**What is left out.** The items the writer chose on "What nopy reads" (`/context`) go in after the base prompt, in their order there. Room for them is the model's window less the longest reply (`maxOutputTokens`) and a share kept for the conversation (`conversationReserve()`). An item that would go past it is skipped, and the ones after it are still tried. The page's meter does not work this out for itself: `fitPrompt()` (`components/context/promptFit.ts`) calls `assembleContext()` with an empty conversation and reads from the result which items are in it.
+
 This function is well-tested (`src/__tests__/services/contextAssembler.test.ts`). Don't split it up — it is a single logical operation.
 
 ---
@@ -256,7 +258,7 @@ Strips markdown fences and trailing prose, `JSON.parse`s, pipes through `schema.
 
 `TOKEN_LIMITS` holds the output caps per operation (`entryMetadata: 8000`, `profileNarrative: 4000`, `fullProfile: 10000`, `titleGeneration: 1024`). They are ceilings, not spend; the two short tasks leave room for the thinking that current models do by default. `getModelContextWindow()` resolves the active model's context window (manual override → LM Studio's reported window → provider-reported window → LiteLLM catalog → static map → provider default); the profile steps use it to decide how many records fit.
 
-The provider-reported layer matters for Venice: its `/models` response carries each text model's real usable window at `model_spec.availableContextTokens` (e.g. 1M for the Kimi models), which LiteLLM doesn't index under Venice's ids. `useVeniceModels` records those windows into `modelCatalogStore` on fetch, so the Context budget bar and message budgeting use the true number instead of the conservative Venice default.
+The provider-reported layer matters for Venice: its `/models` response carries each text model's real usable window at `model_spec.availableContextTokens` (e.g. 1M for the Kimi models), which LiteLLM doesn't index under Venice's ids. `useVeniceModels` records those windows into `modelCatalogStore` on fetch, so the meter on "What nopy reads" and message budgeting use the true number instead of the conservative Venice default.
 
 ### Prompt templates
 
