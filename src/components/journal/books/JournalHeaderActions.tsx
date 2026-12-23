@@ -5,7 +5,10 @@ import { Button } from '../../ui/Button'
 import { useJournalStore } from '../../../stores/journalStore'
 import { useSettingsStore } from '../../../stores/settingsStore'
 import { hasFileSystem } from '../../../services/fs'
+import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { SEARCH_STATE } from '../../index/searchState'
+
+const iconOnly: React.CSSProperties = { width: 34, height: 34, padding: 0, justifyContent: 'center' }
 
 /** Sync, Search and New Entry, shared by the shelf and the open book. */
 export function JournalHeaderActions() {
@@ -15,6 +18,8 @@ export function JournalHeaderActions() {
   const journalPath = useSettingsStore((s) => s.journalPath)
   const [syncResult, setSyncResult] = useState<string | null>(null)
   const canSync = hasFileSystem() && !!journalPath
+  // Beside an open sidebar in a small window, the word would cost the trail its first step.
+  const wide = useMediaQuery('(min-width: 1024px)')
 
   const handleSync = async () => {
     if (syncing) return
@@ -48,15 +53,19 @@ export function JournalHeaderActions() {
             aria-disabled={syncing}
             aria-label={syncing ? 'Syncing' : 'Sync'}
             title={syncing ? 'Syncing...' : 'Sync with your journal folder'}
-            style={{ width: 34, height: 34, padding: 0, justifyContent: 'center' }}
+            style={iconOnly}
           >
             <RefreshCw size={14} strokeWidth={2} className={syncing ? 'animate-spin' : ''} />
           </Button>
         </>
       )}
-      <Button variant="secondary" onClick={() => navigate('/journal/list', { state: SEARCH_STATE })}>
+      <Button
+        variant="secondary"
+        onClick={() => navigate('/journal/list', { state: SEARCH_STATE })}
+        {...(!wide && { 'aria-label': 'Search', title: 'Search', style: iconOnly })}
+      >
         <Search size={14} strokeWidth={2} />
-        Search
+        {wide && 'Search'}
       </Button>
       <Button variant="primary" onClick={() => navigate('/journal/new')}>
         <Plus size={14} strokeWidth={2} />

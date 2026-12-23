@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { monthLabel, type MonthBucket } from '../../../services/journalBooks'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -30,6 +31,19 @@ export function MonthTabs({ year, months, selected, today, orientation, onSelect
   const countByMonth = new Map(months.map((m) => [m.month, m.count]))
   const enabled = MONTHS.map((_, i) => i + 1).filter((m) => (countByMonth.get(m) ?? 0) > 0)
 
+  // The row scrolls sideways and starts at January, so the open month may be past its edge,
+  // also after the sidebar opens beside it.
+  const rowRef = useRef<HTMLDivElement>(null)
+  const selectedRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (vertical || !rowRef.current) return
+    const show = () => selectedRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    show()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(show)
+    observer?.observe(rowRef.current)
+    return () => observer?.disconnect()
+  }, [vertical, selected])
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (enabled.length === 0) return
     const next = vertical ? 'ArrowDown' : 'ArrowRight'
@@ -48,6 +62,7 @@ export function MonthTabs({ year, months, selected, today, orientation, onSelect
 
   return (
     <div
+      ref={rowRef}
       role="tablist"
       aria-label={`Months of ${year}`}
       aria-orientation={orientation}
@@ -67,6 +82,7 @@ export function MonthTabs({ year, months, selected, today, orientation, onSelect
         return (
           <button
             key={month}
+            ref={active ? selectedRef : undefined}
             role="tab"
             type="button"
             id={`month-tab-${month}`}
