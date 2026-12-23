@@ -6,11 +6,11 @@
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. Settings: frame, order, providers | [ ] | |
-| 2. Settings: insights and profile | [ ] | |
-| 3. What nopy reads: words, meter, cards | [ ] | |
-| 4. What nopy reads: everything by button and keyboard | [ ] | |
-| Docs updated | [ ] | |
+| 1. Settings: frame, order, providers | [x] | b08181f |
+| 2. Settings: insights and profile | [x] | 923b9cc |
+| 3. What nopy reads: words, meter, cards | [x] | a24ab8e, d794b36 |
+| 4. What nopy reads: everything by button and keyboard | [x] | 89776fe |
+| Docs updated | [x] | with each step |
 
 ## Read first
 
@@ -70,7 +70,37 @@ No page says "tok", "inject" or "Shelf" outside the journal, and Settings lines 
 
 ## Hand-over
 
-Filled in by the builder: choices made, checks run, what was not tried, and anything found outside this spec.
+**Choices**
+- The meter says "Getting full" from 80% of the room. It asks `assembleContext()` what is left out (`components/context/promptFit.ts`) and names the items. When the companion's own instructions fill the model, it says so and links to the provider. That is the case with a small local window.
+- "Reads" wraps in the same grid as "Not read", where it used to scroll sideways.
+- Buttons replace dnd-kit's keyboard dragging, which took Enter from every button on a card. Mouse and touch dragging are unchanged in what they do.
+- With wrapping cards, a drag that stopped between the two groups sent the card back and forth until React gave up and the page went blank. The pointer now decides the group, in `collisionDetection`.
+- A local address other than this computer's own is named as another machine in "where text goes".
+- The token usage text now names Venice as well as Anthropic. Labels "Approach" and "Folder" are new.
+- The mark beside a section heading also shows when the heading is clicked.
+
+**Edited outside the files listed above**
+- `services/contextAssembler.ts`: `conversationReserve` is exported, nothing else.
+- `services/contextResolver.ts` and `types/context.ts`: card titles, and a `description`.
+- `services/routeLabels.ts`: the page's name.
+
+**Existing tests changed**
+- `settingsAnchors`: heading "AI Provider" is "Provider", and the scrolling pane is found by `.page-body`.
+- `contextNoteDiscard`: the dialog is named "New note" or "Edit note".
+- `contextResolver`: two tests on the title "Journal Index (n entries)" now check "Recent entries" and its description.
+- `MaintenanceSection`: rewritten. The two tests of the removed button for entries without insights are gone.
+
+**Not tried**
+- The packaged app, a real provider, a real screen reader, and a local server that answers.
+- No automated test covers dragging. It was compared with the old page in Chromium.
+
+**Found, not fixed**
+- `EntryInsightPanel` links "Re-index" to `/settings#insights`. That button now lives on `/insights`.
+- The sidebar still says "Context" (spec 13).
+- The indexing store and some Settings text still say "indexed" or "indexing".
+- `docs/features/context-workspace.md` describes the page as first proposed.
+- A comment in `ProfileBuildControl` still names "Settings, Maintenance".
+- The packaged app only allows local AI addresses on this computer, so one elsewhere on the network would be refused.
 
 
 ## Settled
