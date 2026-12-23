@@ -187,7 +187,13 @@ Cards and untitled rows show the start of an entry through `plainText(markdown, 
 
 When the last word has settled the page holds exactly what `renderMarkdown()` gives and nothing runs. Everything is there at once when a reply fails, is stopped or is followed by another message, and when its conversation is opened again.
 
-`useChatScroll` opens a conversation at its end and glides along as the page gets longer, until the writer scrolls up. It watches the height of the page and not the store, because words appear later than they arrive. Only scrolling up stops it. It also keeps the place when the message box grows or a long name arrives above, because WebKit does not.
+**Where a conversation is scrolled to** is decided by `ConversationScroll` (`conversationScroll.ts`), and only there. `useChatScroll` ties it to the conversation that is open.
+
+- A conversation opens at its end. While a reply fits, nothing moves. When it grows out of view, and the last line was in view until then, the page travels once, until the first line of the reply is at the top. The numbers are in `src/config/replyScroll.ts`. After that nothing moves for this reply. Any scrolling by the writer ends the travelling where it is.
+- It goes by the height of the words on the page and not by the store, because words appear later than they arrive.
+- The room below a short reply is `.conversation-scroll::after`: an empty element beside the words, from `--room` down, as high as the view. So the page can be scrolled at least as far as `--room` and nothing in it moves. "The end" is always the end of the words. Do not use `scrollHeight` for it: that counts the room.
+- When the next message is sent, the page keeps its position if the dots are in view there, and the room is set to that position. Otherwise it goes to the end.
+- Each time something changes size, it compares the page with how it was: whether the end was in view, and which message was at the top. That is how it keeps the place when the message box grows, a long name arrives or the window changes, because WebKit does not.
 
 ### An open entry
 

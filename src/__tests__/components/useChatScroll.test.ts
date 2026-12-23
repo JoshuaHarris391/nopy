@@ -17,9 +17,10 @@ const talk = (...messages: ReturnType<typeof message>[]) => ({ id: 'a', messages
  * An open conversation, in a view 400 pixels high. jsdom has no layout, so the
  * sizes are given here: a title of 100 pixels and messages below each other.
  * Like a browser, the page stops at its end and tells a ResizeObserver when it
- * gets longer. Time is run by hand.
+ * gets longer. Time is run by hand. `earlier` is how long the message is that is
+ * there already, which can be a reply that is still arriving.
  */
-function conversation(earlier: number) {
+function conversation(earlier: number, stillArriving = false) {
   const view = document.createElement('div')
   const column = view.appendChild(document.createElement('div'))
   const head = column.appendChild(document.createElement('div'))
@@ -30,24 +31,22 @@ function conversation(earlier: number) {
     return top
   }
   const words = () => [...heights.values()].reduce((sum, height) => sum + height, 0)
-  let top = 0
-  /** Every position the page has had. */
+  const furthest = () => Math.max(0, words() + SPACE - VIEW, parseFloat(view.style.getPropertyValue('--room')) || 0)
+  let at = 0
+  /** Every position the page was moved to. */
   const positions: number[] = []
+  const fromTop = (row: Element) => topOf(row) - view.scrollTop
   const box = (y: number, height: number) => () => ({ top: y, height }) as DOMRect
   Object.defineProperties(view, {
     clientHeight: { value: VIEW }, clientWidth: { value: 720 },
     scrollTop: {
-      get: () => top,
-      set: (to: number) => {
-        const room = parseFloat(view.style.getPropertyValue('--room')) || 0
-        top = Math.max(0, Math.min(Math.max(words() + SPACE - VIEW, room), Math.trunc(to)))
-        positions.push(top)
-      },
+      get: () => Math.min(at, furthest()),
+      set: (to: number) => { positions.push(at = Math.max(0, Math.min(furthest(), Math.trunc(to)))) },
     },
   })
   Object.defineProperty(head, 'offsetHeight', { value: TITLE })
   view.getBoundingClientRect = box(0, VIEW)
-  column.getBoundingClientRect = () => box(-top, words() + SPACE)()
+  column.getBoundingClientRect = () => box(-view.scrollTop, words() + SPACE)()
 
   let tell = () => {}
   vi.stubGlobal('ResizeObserver', class {
@@ -63,25 +62,23 @@ function conversation(earlier: number) {
   const say = (height: number) => {
     const row = column.appendChild(document.createElement('div'))
     heights.set(row, height)
-    row.getBoundingClientRect = () => box(topOf(row) - top, heights.get(row)!)()
+    row.getBoundingClientRect = () => box(fromTop(row), heights.get(row)!)()
     lastMessageRef.current = row
   }
   say(earlier)
-  rerender({ session: talk(message('1', 'assistant')) })
+  rerender({ session: talk(message('1', 'assistant', stillArriving)) })
   positions.length = 0
 
   return {
     positions,
-    get top() { return top },
-    /** The writer sends a message of one line. The dots of the reply stand below it. */
+    get top() { return view.scrollTop },
+    /** The writer sends a message of one line. The dots of the reply stand below it. Returns where the page moved. */
     send(id: string) {
       say(50)
       say(30)
       rerender({ session: talk(message('1', 'assistant'), message(`${id}?`, 'user'), message(id, 'assistant', true)) })
-      result.current.snapToBottom()
-      vi.advanceTimersByTime(20)
       tell()
-      positions.length = 0
+      return positions.splice(0)
     },
     /** The last message is so long by now. */
     grow(height: number) {
@@ -89,11 +86,11 @@ function conversation(earlier: number) {
       tell()
     },
     /** From the top of the view to the first line of the last message. */
-    firstLine: () => topOf(lastMessageRef.current!) - top,
+    firstLine: () => fromTop(lastMessageRef.current!),
     /** The writer's hand on the wheel. */
     wheel(by: number) {
       view.dispatchEvent(new WheelEvent('wheel', { deltaY: by }))
-      view.scrollTop = top + by
+      view.scrollTop += by
       result.current.handleScroll()
       positions.length = 0
     },
@@ -217,5 +214,53 @@ describe('The one scroll for a reply', () => {
 
     expect(page.positions).toHaveLength(1)
     expect(page.firstLine()).toBe(FIRST_LINE)
+  })
+
+  it('does not jump back when the next message is sent below a short reply', () => {
+    /**
+     * After the one scroll there is empty paper below a short reply. Without
+     * it the first line could not be at the top. The next message is written on
+     * that paper, so nothing has to move. If the paper simply went away, the
+     * page would be too short for where it is, and would jump up.
+     *
+     * Input: a reply of 90 pixels that made its one scroll. The writer sends
+     * the next message.
+     * Expected: the page does not move, and the dots of the next reply are in
+     * view. That reply then has its own scroll.
+     */
+    const page = conversation(1000)
+    page.send('reply')
+    page.grow(90)
+    page.wait(3000)
+    const before = page.top
+    page.positions.length = 0
+
+    expect(page.send('next')).toEqual([])
+    expect(page.top).toBe(before)
+    expect(page.firstLine()).toBeGreaterThan(FIRST_LINE)
+    expect(page.firstLine()).toBeLessThan(VIEW - 100)
+
+    page.grow(900)
+    page.wait(3000)
+    expect(page.top).toBeGreaterThan(before)
+    expect(page.firstLine()).toBe(FIRST_LINE)
+  })
+
+  it('opens at the first line of a reply that is still arriving and no longer fits', () => {
+    /**
+     * The writer can leave a conversation and come back while its reply is
+     * still coming in. A conversation opens at its end, but the end of an
+     * unfinished reply is no place to begin to read.
+     *
+     * Input: a reply that is already longer than the view, and goes on growing.
+     * Expected: its first line is at the top, and stays there.
+     */
+    const page = conversation(600, true)
+    expect(page.firstLine()).toBe(FIRST_LINE)
+
+    page.grow(900)
+    page.wait(3000)
+
+    expect(page.positions).toEqual([])
   })
 })

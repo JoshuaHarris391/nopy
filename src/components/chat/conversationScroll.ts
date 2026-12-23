@@ -45,7 +45,7 @@ export class ConversationScroll {
   private reply: { scrolled: boolean } | null = null
   /** The page can be scrolled at least this far, onto empty paper below the words (`--room`). */
   private room = 0
-  private travel: { from: number; start: number; top: number; frame: number } | null = null
+  private travel: { way: number; start: number; top: number; frame: number } | null = null
   private view: HTMLElement
   private head: HTMLElement | null
   private lastMessage: () => HTMLElement | null
@@ -57,18 +57,31 @@ export class ConversationScroll {
     this.look = this.measure()
   }
 
-  /** A conversation opens at its end, where the writer left off, without travelling there. */
-  open() {
-    this.stop()
-    this.reply = null
-    this.moveTo(this.endOfPage(), 0)
+  /**
+   * A conversation opens at its end, where the writer left off, without
+   * travelling there. `arriving`: its last message is a reply that is still
+   * coming in. If that is too long for the view, it has had its scroll.
+   */
+  open(arriving: boolean) {
+    const end = this.endOfPage()
+    const top = arriving ? Math.min(end, this.topOfReply()) : end
+    this.reply = arriving ? { scrolled: top < end } : null
+    this.moveTo(top, 0)
   }
 
-  /** The writer sent a message, and a reply to it begins. */
+  /**
+   * The writer sent a message or asked again, and there are dots where the
+   * reply will come. If those are in view nothing moves, although the room
+   * below the reply before, or that reply itself, has gone.
+   */
   replyBegins() {
     this.stop()
     this.reply = { scrolled: false }
-    this.moveTo(this.endOfPage(), 0)
+    // From before: a page that got shorter has been pulled back by now.
+    const { top } = this.look
+    const end = this.endOfPage()
+    const stays = top <= this.topOfReply() && showsEnd({ ...this.measure(), top })
+    this.moveTo(stays ? top : end, stays && top > end ? top : 0)
   }
 
   /** The words, the title above them or the view got another size. Called before that is drawn. */
@@ -134,7 +147,7 @@ export class ConversationScroll {
       this.moveTo(to, to)
       return
     }
-    this.travel = { from, start: performance.now(), top: from, frame: requestAnimationFrame(this.tick) }
+    this.travel = { way: to - from, start: performance.now(), top: from, frame: requestAnimationFrame(this.tick) }
   }
 
   private tick = (now: number) => {
@@ -147,9 +160,10 @@ export class ConversationScroll {
     const travel = this.travel!
     cancelAnimationFrame(travel.frame)
     const time = Math.min(1, Math.max(0, (now - travel.start) / replyScroll.travel_ms))
-    // Asked again each time, because a name can still arrive above it.
+    // Counted back from the end, and that is asked again each time: a name that
+    // arrives above moves the page along with the words, and nobody sees it.
     const to = this.topOfReply()
-    this.moveTo(travel.from + (to - travel.from) * eased(time), to)
+    this.moveTo(to - travel.way * (1 - eased(time)), to)
     travel.top = this.view.scrollTop
     if (time < 1) travel.frame = requestAnimationFrame(this.tick)
     else this.travel = null
@@ -175,7 +189,11 @@ export class ConversationScroll {
       // Lines of another width break elsewhere, but as far into a message are about the same words.
       top = row.top - LANDING + (place.into > 0 ? place.into / place.of * row.height : place.into)
     }
-    if (!atReply && showsEnd(was) && !(this.room && showsEnd({ ...this.measure(), top }))) top = this.endOfPage()
+    if (!atReply && showsEnd(was)) {
+      const end = this.endOfPage()
+      // On the room below the words, the end can be in view without being at the bottom.
+      top = this.room ? Math.max(top, end) : end
+    }
     this.moveTo(top, scrolled ? this.topOfReply() : this.room && top)
   }
 

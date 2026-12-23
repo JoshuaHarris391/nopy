@@ -10,12 +10,22 @@ export function useChatScroll(session: ChatSession | null) {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const lastMessageRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<ConversationScroll | null>(null)
+  const last = session?.messages.at(-1)
+  const arrivingId = last?.streaming ? last.id : undefined
+  const arrivingRef = useRef<string | undefined>(undefined)
+
+  // Before the page is drawn with the new message, so that nothing jumps.
+  useLayoutEffect(() => {
+    const isNew = arrivingId !== arrivingRef.current
+    arrivingRef.current = arrivingId
+    if (arrivingId && isNew) scrollRef.current?.replyBegins()
+  }, [arrivingId])
 
   useLayoutEffect(() => {
     const view = scrollContainerRef.current
     if (!sessionId || !view) return
     const scroll = scrollRef.current = new ConversationScroll(view, headRef.current, () => lastMessageRef.current)
-    scroll.open()
+    scroll.open(!!arrivingRef.current)
     const stopListening = scroll.listen()
     // By the height of the page and not the store: words appear later than they arrive.
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => scroll.resized())
@@ -30,10 +40,5 @@ export function useChatScroll(session: ChatSession | null) {
 
   const handleScroll = useCallback(() => scrollRef.current?.scrolled(), [])
 
-  const snapToBottom = useCallback(() => {
-    // Once the new messages are on the page.
-    requestAnimationFrame(() => scrollRef.current?.replyBegins())
-  }, [])
-
-  return { scrollContainerRef, headRef, lastMessageRef, handleScroll, snapToBottom }
+  return { scrollContainerRef, headRef, lastMessageRef, handleScroll }
 }
