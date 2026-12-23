@@ -67,7 +67,7 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 6 | [19 The quiet room](19-quiet-room.md) | `feat/quiet-room` | 4 | Merged; owner to talk in the real app |
 | 6 | [20 What goes with your words](20-reading-line.md) | `feat/reading-line` | 4 | Merged |
 | 7 | [21 Month cards in private mode](21-private-month-cards.md) | `feat/private-month-cards` | 3 | Merged |
-| 7 | [22 No requests of its own](22-no-requests-of-its-own.md) | `feat/no-requests-of-its-own` | 1 | Building |
+| 7 | [22 No requests of its own](22-no-requests-of-its-own.md) | `feat/no-requests-of-its-own` | 1 | Merged; owner to try a packaged build |
 | 8 | [23 Words that appear like ink](23-words-like-ink.md) | `feat/words-like-ink` | 4 | Building |
 
 ## Plan log
@@ -131,7 +131,6 @@ Found and not fixed yet, each with where it will be dealt with.
 
 | Item | Where |
 |---|---|
-| nopy loads its typefaces from Google at every start, and a public list of model sizes from GitHub at most weekly. Neither carries anything written. The typefaces could be part of the app, and the list fetched only for a hosted provider | Spec 22 |
 | That a notice is read out once rests on how the page is built. Nobody has listened to it | Owner, with a screen reader, before release |
 | "Open Link" in the Mac's own right-click menu has not been tried. It might open a page inside nopy's window | Owner to try, before release |
 | A local AI on another computer cannot be reached by the packaged app. Settings says so | Not planned |
@@ -192,6 +191,7 @@ Packages rely on these across branches. Changing one means updating this table a
 | `/chat` is the companion's page and `/chat/:id` one conversation, on one route so the page stays mounted between them | 18 | 19, 20 |
 | `ConversationMenu` in `components/chat/`: rename and delete, for a row and for a conversation's own page | 18 | 19 |
 | `src/utils/dayInWords.ts`: "this afternoon", "Yesterday", "17 December" | 18 | 19 |
+| `src/fonts.css`: the typefaces, in Google's order and weights. `ensure()` in `modelCatalogStore` alone decides whether the list of model sizes may be fetched | 22 | everything after |
 | `isOpeningByNopy(session)` in `services/conversationLinks.ts`: the first message is the one nopy wrote. It is saved and sent, never shown or quoted | 19 | 20 |
 | `Sidebar` with `away`: the notices stay on the page, everything else of the sidebar leaves it | 19 | everything after |
 

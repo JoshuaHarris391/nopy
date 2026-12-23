@@ -1,6 +1,6 @@
 # 22 No requests of its own
 
-**Status:** built, to be checked and merged. **Wave 7**, branch `feat/no-requests-of-its-own`. Beside spec 21, which owns `EntryCard.tsx`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 7**, branch `feat/no-requests-of-its-own`. Beside spec 21, which owns `EntryCard.tsx`.
 
 ## Progress
 
