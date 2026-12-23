@@ -16,7 +16,7 @@ import { formatUsage, usageBreakdown } from '../../utils/formatUsage'
 import { ChatInput } from './ChatInput'
 import { ChatSessionPanel } from './ChatSessionPanel'
 import { ChatMessageList } from './ChatMessageList'
-import { CompanionSetup, SetupLine } from './CompanionSetup'
+import { CompanionSetup, ReadsLink, SetupLine } from './CompanionSetup'
 import { ReadingStrip } from './ReadingStrip'
 import { useArrival } from './useArrival'
 import { useChatScroll } from './useChatScroll'
@@ -138,7 +138,10 @@ export function ChatView() {
               <EmptyState
                 title="Start a conversation"
                 description="The companion replies to what you write."
-                action={<Button onClick={handleNewSession}>New conversation</Button>}
+                action={<>
+                  <Button onClick={handleNewSession}>New conversation</Button>
+                  <p style={{ marginTop: 20 }}><ReadsLink /></p>
+                </>}
               />
             )}
           onRetry={retry}

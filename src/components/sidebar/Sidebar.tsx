@@ -1,48 +1,46 @@
 import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
-import { BookOpen, MessageCircle, Layers, Target, List, BarChart3, Settings, ChevronsLeft, ChevronsRight, Lock } from 'lucide-react'
+import { Settings, ChevronsLeft, ChevronsRight, Lock } from 'lucide-react'
 import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
 import { ROOT_STATE } from '../../stores/navigationStore'
 import { isLlmConfigured } from '../../services/llm'
 import type { LlmProvider } from '../../types/settings'
 import { useFold } from '../../hooks/useFold'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
-import nopyLogo from '../../assets/nopy_logo_v2_detail.png'
-import nopyLogoDark from '../../assets/nopy_logo_v2_detail_white.png'
+import { NoticeStack } from '../../app/NoticeStack'
+import { NopyMark } from '../ui/NopyMark'
+import { RunningWorkCards, RunningWorkRings, RunningWorkRows } from './RunningWorkList'
+import { isCurrent, navGroups, type NavItem as Item } from './navItems'
+import { useRunningWork } from './useRunningWork'
 
-const navItems = [
-  { to: '/journal', icon: BookOpen, label: 'Journal', section: 'Reflect' },
-  { to: '/chat', icon: MessageCircle, label: 'Chat', section: 'Understand' },
-  { to: '/context', icon: Layers, label: 'Context', section: 'Understand' },
-  { to: '/profile', icon: Target, label: 'Profile', section: 'Understand' },
-  { to: '/insights', icon: BarChart3, label: 'Insights', section: 'Understand' },
-  { to: '/index', icon: List, label: 'Index', section: 'Understand' },
-]
+/** Under this width there is a bar at the bottom of the window and no sidebar. The same as `md:` and `.sidebar`. */
+const NO_SIDEBAR = '(max-width: 767px)'
 
-const sections = ['Reflect', 'Understand']
-
+/**
+ * The pages, what nopy has to say, what it is doing, and what the companion
+ * runs on. It is rendered at every width: under 768px only its notices show.
+ */
 export function Sidebar() {
   const rememberedCollapsed = useSettingsStore((s) => s.sidebarCollapsed)
   const setSidebarCollapsed = useSettingsStore((s) => s.setSidebarCollapsed)
   const { folded: collapsed, setFolded } = useFold(rememberedCollapsed, setSidebarCollapsed)
   const toggleSidebar = () => setFolded(!collapsed)
   const privateMode = useSettingsStore((s) => s.privateMode)
-  const theme = useSettingsStore((s) => s.theme)
-  const systemDark = useMediaQuery('(prefers-color-scheme: dark)')
-  const isDark = theme === 'dark' || (theme === 'system' && systemDark)
+  const { pathname } = useLocation()
+  const noSidebar = useMediaQuery(NO_SIDEBAR)
+  const work = useRunningWork()
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 
   const transition = reducedMotion ? 'none' : 'width 300ms ease-in-out, min-width 300ms ease-in-out'
 
   return (
     <aside
-      className="hidden md:flex flex-col flex-shrink-0 border-r z-10"
+      className="sidebar"
+      tabIndex={-1}
       style={{
         width: collapsed ? 64 : 'var(--sidebar-width)',
         minWidth: collapsed ? 64 : 'var(--sidebar-width)',
-        background: 'var(--warm-cream)',
-        borderColor: 'var(--stone)',
         transition,
       }}
     >
@@ -57,26 +55,10 @@ export function Sidebar() {
         }}
       >
         {collapsed ? (
-          <img
-            src={isDark ? nopyLogoDark : nopyLogo}
-            alt="nopy"
-            style={{
-              width: 28,
-              height: 28,
-              objectFit: 'contain',
-            }}
-          />
+          <NopyMark size={28} />
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <img
-              src={isDark ? nopyLogoDark : nopyLogo}
-              alt="nopy"
-              style={{
-                width: 28,
-                height: 28,
-                objectFit: 'contain',
-              }}
-            />
+            <NopyMark size={28} />
             <h1
               style={{
                 fontFamily: 'var(--font-title)',
@@ -95,69 +77,44 @@ export function Sidebar() {
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 overflow-y-auto overflow-x-hidden" style={{ padding: '8px 0' }}>
-        {sections.map((section, sectionIndex) => {
-          // Private mode keeps only the Reflect section; the Understand section
-          // and its divider drop out via the empty check below.
-          const items = navItems.filter(
-            (item) => item.section === section && (!privateMode || item.section === 'Reflect'),
-          )
-          if (items.length === 0) return null
-          return (
-            <div key={section}>
-              {/* Section divider (not first) */}
-              {sectionIndex > 0 && (
-                <div
-                  style={{
-                    height: 1,
-                    background: 'var(--stone)',
-                    margin: '16px 16px',
-                  }}
-                />
-              )}
-
-              {/* Section label */}
-              {!collapsed && (
-                <div
-                  style={{
-                    fontFamily: 'var(--font-ui)',
-                    fontSize: 'var(--text-meta)',
-                    fontWeight: 500,
-                    letterSpacing: '1.5px',
-                    textTransform: 'uppercase',
-                    color: 'var(--sage-text)',
-                    padding: '0 16px 8px',
-                  }}
-                >
-                  {section}
-                </div>
-              )}
-
-              {/* Items */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: collapsed ? '0 8px' : '0 8px' }}>
-                {items.map((item) => {
-                  const Icon = item.icon
-                  return (
-                    <NavItem
-                      key={item.to}
-                      to={item.to}
-                      icon={Icon}
-                      label={item.label}
-                      collapsed={collapsed}
-                      reducedMotion={reducedMotion}
-                    />
-                  )
-                })}
+      <nav className="sidebar-pages">
+        {navGroups(privateMode).map((group, i) => (
+          <div key={group.name}>
+            {i > 0 && <div className="sidebar-divider" />}
+            {!collapsed && (
+              <div
+                className="sidebar-group-name"
+                style={{
+                  fontFamily: 'var(--font-ui)',
+                  fontSize: 'var(--text-meta)',
+                  fontWeight: 500,
+                  letterSpacing: '1.5px',
+                  textTransform: 'uppercase',
+                  color: 'var(--sage-text)',
+                }}
+              >
+                {group.name}
               </div>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '0 8px' }}>
+              {group.items.map((item) => (
+                <NavItem key={item.to} {...item} current={isCurrent(item.to, pathname)} collapsed={collapsed} reducedMotion={reducedMotion} />
+              ))}
             </div>
-          )
-        })}
+          </div>
+        ))}
       </nav>
+
+      <NoticeStack inSidebar={!collapsed && !noSidebar}>
+        {noSidebar && <RunningWorkCards work={work} />}
+      </NoticeStack>
+      {!noSidebar && (collapsed ? <RunningWorkRings work={work} /> : <RunningWorkRows work={work} />)}
 
       {/* Footer */}
       <div
         className="border-t flex"
         style={{
+          flexShrink: 0,
           padding: '16px',
           borderColor: 'var(--stone)',
           flexDirection: collapsed ? 'column' : 'row',
@@ -235,55 +192,46 @@ function NavItem({
   to,
   icon: Icon,
   label,
+  current,
   collapsed,
   reducedMotion,
-}: {
-  to: string
-  icon: React.ElementType
-  label: string
-  collapsed: boolean
-  reducedMotion: boolean
-}) {
+}: Item & { current: boolean; collapsed: boolean; reducedMotion: boolean }) {
   const [hovered, setHovered] = useState(false)
-  const hoverTransition = reducedMotion ? 'none' : 'background 200ms ease-out, color 200ms ease-out'
 
   return (
-    <NavLink
+    <Link
       to={to}
       state={ROOT_STATE}
-      end={to === '/'}
-      className="flex items-center no-underline select-none cursor-pointer"
-      style={({ isActive }) => ({
+      aria-current={current ? 'page' : undefined}
+      aria-label={collapsed ? label : undefined}
+      title={collapsed ? label : undefined}
+      className="sidebar-item flex items-center no-underline select-none cursor-pointer"
+      style={{
         gap: collapsed ? 0 : 12,
         justifyContent: collapsed ? 'center' : 'flex-start',
-        padding: '8px 16px',
         borderRadius: 'var(--radius-sm)',
-        borderLeft: `3px solid ${isActive ? 'var(--forest)' : 'transparent'}`,
-        background: isActive || hovered ? 'var(--parchment)' : 'transparent',
+        borderLeft: `3px solid ${current ? 'var(--forest)' : 'transparent'}`,
+        background: current || hovered ? 'var(--parchment)' : 'transparent',
         fontFamily: 'var(--font-ui)',
         fontSize: 'var(--text-ui)',
-        color: isActive ? 'var(--ink)' : 'var(--manuscript)',
-        fontWeight: isActive ? 500 : 400,
-        transition: hoverTransition,
-      })}
+        color: current ? 'var(--ink)' : 'var(--manuscript)',
+        fontWeight: current ? 500 : 400,
+        transition: reducedMotion ? 'none' : 'background 200ms ease-out, color 200ms ease-out',
+      }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {({ isActive }) => (
-        <>
-          <Icon
-            size={20}
-            strokeWidth={1.5}
-            style={{
-              flexShrink: 0,
-              color: isActive || hovered ? 'var(--forest)' : 'var(--sage)',
-              transition: reducedMotion ? 'none' : 'color 200ms ease-out',
-            }}
-          />
-          {!collapsed && <span>{label}</span>}
-        </>
-      )}
-    </NavLink>
+      <Icon
+        size={20}
+        strokeWidth={1.5}
+        style={{
+          flexShrink: 0,
+          color: current || hovered ? 'var(--forest)' : 'var(--sage)',
+          transition: reducedMotion ? 'none' : 'color 200ms ease-out',
+        }}
+      />
+      {!collapsed && <span>{label}</span>}
+    </Link>
   )
 }
 

@@ -6,14 +6,14 @@
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. Every journal that is opened is remembered | [ ] | |
-| 2. Launch: straight into the only journal | [ ] | |
-| 3. Sidebar groups, names and bottom bar | [ ] | |
-| 4. Running work and notices in the sidebar | [ ] | |
-| 5. Words | [ ] | |
-| Docs updated | [ ] | |
-| "Done when" checked line by line | [ ] | |
-| Hand-over written | [ ] | |
+| 1. Every journal that is opened is remembered | [x] | 917769d (failing test), 37f9b04 |
+| 2. Launch: straight into the only journal | [x] | da3ffcc |
+| 3. Sidebar groups, names and bottom bar | [x] | 023606f |
+| 4. Running work and notices in the sidebar | [x] | 023606f |
+| 5. Words | [x] | bcba1a4 |
+| Docs updated | [x] | with each step |
+| "Done when" checked line by line | [x] | |
+| Hand-over written | [x] | |
 
 ## Read first
 
@@ -127,4 +127,45 @@ After going somewhere, wait for the page and not for its address. The address ch
 
 ## Hand-over
 
-Filled in by the builder: choices made, checks run, what was not tried, and anything found outside this spec.
+### Choices to check
+
+- **No page exists until a journal is open.** The launcher used to lie on top of the pages, which were already loading. Now nothing is rendered under it, or under the mark.
+- **A folder is checked before anything is cleared.** `switchJournal` first asks to list the folder. This protects the launcher and both buttons in Settings too. The journal joins the recent ones in the same function, once it is open.
+- **The launcher shows its errors.** They were only shown while creating a journal. Settings also says when a folder could not be opened, where it used to say nothing.
+- **People who changed journal in Settings before this** have a list without the journal they use now. nopy asks, as the spec says, but the launcher offers only the old one. They have to choose theirs with "Open other folder…" once. Listing it would change the launcher, which is out of scope.
+- **The notices stay in the sidebar's part of the document at every width.** Only styles change when it folds. Under 768px the sidebar keeps an empty box for this.
+- **Low windows** (700px and less) have less space between the pages in the sidebar, so that all four show with three notices up. With two kinds of work running as well, the pages scroll.
+- **A finished profile raises a notice,** and so does one whose full text failed. There was none before. This is more than words in `profileStore`. The look-up of model names went with the names.
+- **An entry that fails after its page was left** raises a notice. One that succeeds, or a stopped profile, does not.
+- **Focus** goes to the sidebar itself after Stop or a ring, because the control pressed disappears.
+- **Words beyond the list,** needed for "no text on screen says index": the reasons an entry could not be read, "View raw details", "Read by an older version of nopy", the mood chart's "Inferred by the AI", the empty month, and the launcher's sentence about what is sent.
+
+### Files changed outside the list
+
+Links and words only: `ChatView.tsx` (its empty state), `EntryInsightPanel.tsx`, `InsightsSections.tsx`, `MonthScroll.tsx`, `journalStore.ts`, `entryProcessor.ts`, `PrivateModeSection.tsx`. New: `ui/NopyMark.tsx`, which replaces two copies of the same lines. `App.tsx` did not need to change.
+
+### Tests whose expectation changed
+
+- `privateMode`: the names, as the spec says. The bar at the bottom is now also checked with private mode off first. The "Understand" label became "Talk" and "Look back".
+- `chatStreamRender`: it replaced the sidebar with a stub. The notices are in the sidebar now, so it uses the real one. With the stub, its check that no notice appears could never have failed.
+- `notices`: the example notice has its new words. `profilePage`, `IndexInsight`, `indexingStore`, `MaintenanceSection`: new words only.
+- `sidebarStatus`, `sidebarFold`, `stopSending` and `JournalLauncher`: not changed, and they pass.
+
+### Checks
+
+- 658 tests in 90 files pass. `tsc` and `eslint` report nothing.
+- The caret in the editor at 1200 × 800, sidebar open: top 339.578px and left 350.470px before, with an error, with a result as well, and with two kinds of work running as well. The text stayed focused. `--notice-space` is not set. With the sidebar folded the two notices push the caret to 511.578px, as spec 04 has it.
+- Folding and unfolding with two notices up: no node was added to or removed from either live region.
+- At 800 × 600 with three notices: the pages need 277px and have 277px. The notices take 198px and scroll.
+- Launch with none, one, two, and one whose folder is gone. With the disk held back: the mark, no link, button or text box, and "Still opening everyday…" after three seconds. The folder was listed twice in the whole launch: once to check it, once to read it. With the folder gone, the 50 entries in nopy's own storage were still there.
+- "Pages end above the bar" at 700 × 600: the page ends at 544px, where the bar starts.
+
+### Not tried
+
+The desktop app, a screen reader, a real slow or disconnected disk, and Windows. That a notice is not read out twice rests on the page's structure, not on listening to it.
+
+### Found and not fixed
+
+- "Journal Entry Index" can still be read on What nopy reads, in the full view of Recent entries. It is the text sent to the model, word for word. The raw details of an entry show field names such as `indexVersion`.
+- An update of insights that is running when the journal is changed is not stopped, although a profile is.
+- Pressing the button that folds the sidebar loses keyboard focus, as it did before.

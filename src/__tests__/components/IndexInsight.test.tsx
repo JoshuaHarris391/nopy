@@ -52,7 +52,7 @@ describe('All entries: markers and detail', () => {
      * next run; the detail shows it until the entry has a usable record.
      *
      * Input: an unindexed entry, and a failure recorded against its id.
-     * Expected: its detail shows a "not indexed" marker whose tooltip is the
+     * Expected: its detail shows a "not included" marker whose tooltip is the
      * reason; the detail of an indexed entry has its own markers instead.
      */
     useJournalStore.setState({
@@ -67,7 +67,7 @@ describe('All entries: markers and detail', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show details for A hard one' }))
     const marker = screen.getByTestId('marker-index-failed')
-    expect(marker).toHaveTextContent('not indexed')
+    expect(marker).toHaveTextContent('not included')
     expect(marker).toHaveAttribute('title', 'The model did not return valid JSON.')
 
     fireEvent.click(screen.getByRole('button', { name: 'Show details for Sunday, again' }))
@@ -80,14 +80,14 @@ describe('All entries: markers and detail', () => {
      * The list is where the writer sees what the instrument recorded about
      * each entry. The row stays quiet: date, title, mood, tags, summary. The
      * detail starts with the markers (a safety flag first, the strongest
-     * emotion, who was there), then shows every section; and "View raw index"
+     * emotion, who was there), then shows every section; and "View raw details"
      * exposes the exact JSON stored, for anyone who wants to check the instrument.
      *
      * Input: one v2-indexed entry flagged "monitor" and one legacy entry.
      * Expected: no markers in the rows. Expanding the v2 row shows a
      * "monitor" safety marker, "anxious 8", Maya and the quote; clicking
-     * "View raw index" reveals JSON containing indexVersion 2 and the quote text. Expanding the legacy row shows a
-     * "legacy" pill and the older-format note instead.
+     * "View raw details" reveals JSON containing indexVersion 2 and the quote text. Expanding the legacy row shows a
+     * "legacy" pill and the note about the older version instead.
      */
     render(<MemoryRouter><IndexView /></MemoryRouter>)
 
@@ -103,7 +103,7 @@ describe('All entries: markers and detail', () => {
     expect(screen.getByText('Focal event')).toBeInTheDocument()
     expect(screen.queryByTestId('raw-index')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'View raw index' }))
+    fireEvent.click(screen.getByRole('button', { name: 'View raw details' }))
     const raw = screen.getByTestId('raw-index')
     expect(raw).toHaveTextContent('"indexVersion": 2')
     expect(raw).toHaveTextContent('checking someones face first')
@@ -111,7 +111,7 @@ describe('All entries: markers and detail', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show details for An older day' }))
     expect(screen.getByTestId('marker-legacy')).toHaveTextContent('legacy')
-    expect(screen.getByTestId('legacy-note')).toHaveTextContent('Indexed with an older format')
+    expect(screen.getByTestId('legacy-note')).toHaveTextContent('Read by an older version of nopy')
     expect(screen.getAllByText('A summary from the old index.').length).toBe(2) // row cell plus panel
   })
 })

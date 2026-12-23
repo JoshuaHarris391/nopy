@@ -53,7 +53,7 @@ export function MoodTimeline({ buckets, window, range }: ChartProps) {
   const inferred = data.points.filter((p) => p.source === 'inferred')
   const series: Series[] = [
     { id: 'writer', label: 'Writer-rated', color: 'var(--forest)', points: writer, line: data.means, pointColor: (p) => (p as typeof writer[number]).color },
-    { id: 'inferred', label: 'Inferred by the index', color: 'var(--sage)', points: inferred, pointShape: 'hollow', pointColor: (p) => (p as typeof inferred[number]).color },
+    { id: 'inferred', label: 'Inferred by the AI', color: 'var(--sage)', points: inferred, pointShape: 'hollow', pointColor: (p) => (p as typeof inferred[number]).color },
   ]
   const avg = data.points.length ? (data.points.reduce((s, p) => s + p.value, 0) / data.points.length).toFixed(1) : '–'
   return (

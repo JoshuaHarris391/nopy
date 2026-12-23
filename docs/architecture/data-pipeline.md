@@ -415,7 +415,7 @@ The LLM has no persistent memory. `contextAssembler.ts` sends the full message h
 
 ### Journal switching
 
-Pointing nopy at a different directory (via `SettingsView`) is a hard reset:
+Pointing nopy at a different directory (at launch or in Settings) is a hard reset. `switchJournal()` first checks that it can read the new folder, and stops before anything is cleared if it cannot:
 
 1. `flushChatSave()` persists any pending chat writes to the old journal.
 2. `chatStore.clear()`, `journalStore.clear()`, and `profileStore.clear()` wipe all caches.
@@ -423,6 +423,7 @@ Pointing nopy at a different directory (via `SettingsView`) is a hard reset:
 4. [`loadEntries()`](#loadentries) runs against the now-empty cache and returns `[]`.
 5. [`syncFromDisk()`](#sync-and-reconciliation) hydrates entries from the new directory.
 6. `loadSessionList()` loads `chat.ndjson` from the new directory (see [Chat persistence](#chat-persistence)).
+7. `recordJournal(newPath)` adds the journal to the recent ones, however it was opened.
 
 There is no merge between old and new journals, and no confirmation beyond the UI prompt. The old journal's `.md` files and `chat.ndjson` on disk are untouched.
 

@@ -74,7 +74,7 @@ export function EntryInsightPanel({ entry }: { entry: JournalEntry }) {
 
       {!structured && entry.indexed && isStaleIndex(entry) && (
         <div data-testid="legacy-note" style={{ ...bodyStyle, fontSize: 'var(--text-label)', color: 'var(--sage-text)', marginBottom: 14 }}>
-          Indexed with an older format. <Link to="/insights" style={{ color: 'var(--bark-text)', textDecoration: 'underline' }}>Update insights</Link> to see full detail.
+          Read by an older version of nopy. <Link to="/insights" style={{ color: 'var(--bark-text)', textDecoration: 'underline' }}>Update insights</Link> to see full detail.
         </div>
       )}
 
@@ -170,7 +170,7 @@ export function EntryInsightPanel({ entry }: { entry: JournalEntry }) {
               onClick={() => setShowRaw((v) => !v)}
               style={{ background: 'none', border: '1px solid var(--stone)', borderRadius: 'var(--radius-sm)', cursor: 'pointer', padding: '4px 10px', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--bark-text)', display: 'inline-flex', alignItems: 'center', gap: 5 }}
             >
-              <Code size={12} strokeWidth={2} />{showRaw ? 'Hide raw index' : 'View raw index'}
+              <Code size={12} strokeWidth={2} />{showRaw ? 'Hide raw details' : 'View raw details'}
             </button>
             {showRaw && (
               <button

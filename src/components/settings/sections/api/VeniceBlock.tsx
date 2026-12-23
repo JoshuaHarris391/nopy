@@ -43,7 +43,7 @@ export function VeniceBlock() {
         />
       </SettingsRow>
 
-      <SettingsRow label="Lightweight model" description="Used for entry indexing, summary profiles, and chat titles. Leave blank to reuse the main model.">
+      <SettingsRow label="Lightweight model" description="Used for insights, summary profiles, and chat titles. Leave blank to reuse the main model.">
         <ModelSelect
           value={lightweightModel}
           onChange={setLightweightModel}

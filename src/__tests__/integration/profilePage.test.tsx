@@ -184,7 +184,7 @@ describe('While a profile is being written', () => {
      */
     openPage()
     fireEvent.click(button('Write my profile')!)
-    expect(await screen.findByText(/^Step 2\/4/)).toBeInTheDocument()
+    expect(await screen.findByText('Finding what recurs')).toBeInTheDocument()
     expect(screen.getByTestId('game')).toBeInTheDocument()
     expect(button('Stop')).toHaveFocus()
 

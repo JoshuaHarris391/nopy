@@ -31,6 +31,7 @@ All shared presentational components live in `src/components/ui/`. These are sma
 | `Popover` | `Popover.tsx` | `label`, `trigger: (button) => ReactNode`, `align?`, `clearOfWriting?`, `onOpenChange?`, `style?`, `children: (close) => ReactNode` | Small panel that opens from a button. See [Popover](#popover) |
 | `SettingsRow` | `SettingsRow.tsx` | `label`, `description?`, `children` | Label and description with the control on the right; below 800px the control goes under them |
 | `SettingsSection` | `SettingsSection.tsx` | `id`, `title`, `children` | Section wrapper with heading for settings. `/settings#id` lands on it, and a line in the margin marks it while the heading has focus |
+| `NopyMark` | `NopyMark.tsx` | `size: number`, `style?` | The nopy mark, in the version that suits the theme |
 | `RunButton` | `RunButton.tsx` | `running`, `idleLabel`, `icon`, `sizes?`, `variant?`, `disabled?`, `onRun`, `onStop` | Button for work that takes a while. It reads "Stop" for as long as the work runs |
 | `CancellableActionButton` | `CancellableActionButton.tsx` | `state`, `result`, `error`, `idleLabel`, `icon`, `onRun`, `onAbort` | `RunButton` with its outcome beside it |
 | `SteadyLabel` | `SteadyLabel.tsx` | `children: string`, `sizes: string[]`, `icon?` | The changing words on a button, laid out so that the button keeps one width |
@@ -71,7 +72,11 @@ const { onScroll } = useRememberedScroll(scrollRef, loaded)
 - A page that needs its content to fill the height passes `style={{ display: 'flex', flexDirection: 'column' }}` and `columnStyle={{ flex: 1 }}`.
 - Without `width`, both keep the older layout: fixed 44px sides and no column. This is only for pages that have not moved over yet.
 
-**Notices** (`app/NoticeStack.tsx`) sit at the top right, under the header. The stack writes its height to `--notice-space`, and `MainHeader` leaves that much room beneath itself, so notices push the page down and never cover it. Every page needs a `MainHeader` for this to work. Errors are announced at once (`role="alert"`), everything else when the screen reader is free (`role="status"`).
+**Notices** (`app/NoticeStack.tsx`) are results and errors. `Sidebar` renders the stack in one place at every width, and only its styles change:
+
+- With the sidebar open they are in it, above running work and the status line. `--notice-space` is not set, so nothing on the page moves.
+- With the sidebar folded, or under 768px, they are at the top right under the header. The stack then writes its height to `--notice-space`, and `MainHeader` leaves that much room beneath itself, so notices push the page down and never cover it. Every page needs a `MainHeader` for this to work.
+- Errors are announced at once (`role="alert"`), everything else when the screen reader is free (`role="status"`). The regions are never taken off the page, because putting one back announces everything in it again. This is why the sidebar keeps an empty box under 768px. Do not render the stack twice or move it when the layout changes.
 
 **Colours and sizes** are tokens in `src/index.css`. For text use `--sage-text`, `--bark-text`, `--coral-text` and `--green-text`; the plain Sage, Bark, Coral and Gentle Green are for lines and icons. `--on-accent` is text on Forest, and `--on-danger` is text on `--danger-fill`. `__tests__/design/contrast.test.ts` holds them all to 4.5:1.
 
@@ -117,7 +122,22 @@ View components are page-level components rendered by the router. Each lives in 
 | What nopy reads (`/context`) | `components/context/` | `ContextView.tsx`, `ContextShelf.tsx` ("Reads"), `ContextGrid.tsx` ("Not read"), `ContextCard.tsx`, `ContextBudgetBar.tsx` (the meter), `promptFit.ts`, `ContextNoteEditor.tsx`, `ContextItemViewer.tsx` |
 | Settings | `components/settings/` | `SettingsView.tsx`, `sections/AppearanceSection.tsx`, `sections/ApiSection.tsx`, `sections/DataPrivacySection.tsx`, `sections/MaintenanceSection.tsx` ("Insights and profile"; `InsightsPausedSection.tsx` stands in for it in private mode) |
 | All entries (`/journal/list`) | `components/index/` | `IndexView.tsx`, `EntryRow.tsx`, `EntryInsightPanel.tsx` (the row's detail), `useOptionalColumns.ts` |
-| Sidebar | `components/sidebar/` | `Sidebar.tsx`, `BottomNav.tsx` |
+| Sidebar | `components/sidebar/` | `Sidebar.tsx`, `BottomNav.tsx` (under 768px), `navItems.ts` (the pages of both), `useRunningWork.ts`, `RunningWorkList.tsx` |
+| Launch | `components/launcher/` | `Launch.tsx`, `JournalLauncher.tsx` |
+
+### Sidebar
+
+`navItems.ts` holds the groups Write, Talk and Look back for the sidebar and the bottom bar, and `isCurrent()` decides which item a page belongs to: `/context` counts as Companion. Private mode leaves Write. All entries and What nopy reads are reached from the journal and the companion's page.
+
+**Running work is told once.** Insights, Profile and an entry's page each show their own work with Stop. `useRunningWork()` returns the work that the page being shown says nothing about. The open sidebar shows it as rows, the folded one as rings that lead to its page, and under 768px it is a card among the notices. It is not in a live region, because the writer started it. If one entry fails after its page was left, the hook raises a notice.
+
+### Launch
+
+`AppShell` renders `Launch` until a journal is open (desktop only), and no page before that. Opening clears every store, so a page could otherwise show an earlier journal or take words that are then lost.
+
+- One recent journal that is also `journalPath`: opened without asking, once. The nopy mark shows meanwhile, with "Still opening" after three seconds.
+- None, several, or the two disagree: `JournalLauncher` asks.
+- The folder is missing or cannot be read: `JournalLauncher` with the reason. Nothing has been cleared. `switchJournal()` checks that it can read the folder before it clears anything, and adds the journal to `recentJournals` once it is open.
 
 ### All entries
 

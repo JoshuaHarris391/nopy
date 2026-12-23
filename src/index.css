@@ -60,6 +60,7 @@
   --font-agent: 'p22-mackinac-pro', 'Lora', Georgia, serif;
 
   --sidebar-width: 221px;
+  --bottom-bar: 56px;
   --font-title: 'freight-text-pro', 'Lora', Georgia, serif;
 
   /* The page frame (MainHeader and PageBody): reading and wide columns. */
@@ -292,12 +293,51 @@ body::before {
   }
 }
 
+/* ── Sidebar ── */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden; /* while it opens and folds */
+  outline: none;
+  border-right: 1px solid var(--stone);
+  background: var(--warm-cream);
+  z-index: 40; /* the notices in it can lie over the page, under dialogs */
+}
+.sidebar-pages {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 8px 0;
+}
+.sidebar-divider {
+  height: 1px;
+  margin: 16px;
+  background: var(--stone);
+}
+.sidebar-group-name { padding: 0 16px 8px; }
+.sidebar-item { padding: 8px 16px; }
+/* In a low window the pages move together, so that three notices fit under them. */
+@media (max-height: 700px) {
+  .sidebar-divider { margin: 8px 16px; }
+  .sidebar-group-name { padding-bottom: 4px; }
+  .sidebar-item { padding-block: 6px; }
+}
+/* No sidebar: the bar at the bottom has the pages, and only the notices are left of it.
+   It keeps its box, because taking it away would take the live regions with it. */
+@media (max-width: 767px) {
+  .sidebar { width: 0 !important; min-width: 0 !important; border: none; }
+  .sidebar > :not(.notice-stack) { display: none !important; }
+  .app-main { padding-bottom: var(--bottom-bar); }
+}
+
 /* ── Notices (NoticeStack) ── */
+/* At the top right, when the sidebar is folded or there is none. */
 .notice-stack {
   position: fixed;
   top: 64px;
   right: 8px;
-  z-index: 40; /* over the page, under dialogs */
+  z-index: 40;
   /* Cards are at most 320px wide; the padding keeps their shadows from being cut off. */
   width: min(336px, calc(100vw - 16px));
   padding: 0 8px;
@@ -306,6 +346,15 @@ body::before {
   overflow-y: auto;
 }
 .notice-stack > * > * { margin-top: 12px; }
+/* In the open sidebar, above running work and the status line. The width does not
+   follow the sidebar while it opens, so the words do not wrap again on the way. */
+.notice-stack--sidebar {
+  position: static;
+  flex-shrink: 0;
+  width: calc(var(--sidebar-width) - 1px);
+  max-height: 33vh;
+}
+.notice-stack--sidebar > * > * { margin: 0 0 10px; }
 .notice-space { flex-shrink: 0; height: var(--notice-space, 0px); }
 
 @keyframes pulse {

@@ -200,7 +200,7 @@ export function LocalBlock() {
           <span className="flex items-center">
             Lightweight model
             <HelpTooltip label="Help: lightweight model">
-              Used for entry indexing, summary profiles, and chat titles.
+              Used for insights, summary profiles, and chat titles.
               Most local setups leave this on "Use main model" because
               LM Studio only loads one model at a time.
             </HelpTooltip>

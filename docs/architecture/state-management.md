@@ -125,7 +125,7 @@ Session-only mirror of the router's history, so the UI can tell whether history 
 | `entries` | `{ key, pathname, root }[]` | One per history entry the session has seen |
 | `index` | `number` | Position of the current page in `entries` |
 
-`root` marks a page chosen from the Sidebar or BottomNav (their `NavLink`s navigate with `ROOT_STATE`) or the page the session started on; a redirect (`REPLACE`) inherits it. A root page never shows the back arrow. Selectors: `selectCanGoBack`, `selectPrevious`. A `PUSH` after a Back discards the forward entries and their page memory, like the browser does. `clear()` (on journal switch) keeps only the current page, as a root.
+`root` marks a page chosen from the Sidebar or BottomNav (their links navigate with `ROOT_STATE`) or the page the session started on; a redirect (`REPLACE`) inherits it. A root page never shows the back arrow. Selectors: `selectCanGoBack`, `selectPrevious`. A `PUSH` after a Back discards the forward entries and their page memory, like the browser does. `clear()` (on journal switch) keeps only the current page, as a root.
 
 ### `pageMemoryStore`
 

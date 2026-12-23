@@ -18,7 +18,7 @@ const SAFETY_STYLE: Record<'monitor' | 'concern', React.CSSProperties> = {
  * then the strongest emotion, who was there, recurring phrases, and dots
  * for a focal event or a prediction. Renders nothing for unindexed entries
  * and a single "legacy" pill for entries indexed with the old shape. An
- * entry the latest indexing run could not index shows a "not indexed" pill
+ * entry the latest indexing run could not index shows a "not included" pill
  * with the reason as its tooltip.
  */
 export function InsightMarkers({ entry }: { entry: JournalEntry }) {
@@ -28,14 +28,14 @@ export function InsightMarkers({ entry }: { entry: JournalEntry }) {
   if (failure && !hasStructuredIndex(entry)) {
     return (
       <span data-testid="marker-index-failed" style={{ ...pill, ...SAFETY_STYLE.concern }} title={failure}>
-        <AlertTriangle size={11} strokeWidth={2} />not indexed
+        <AlertTriangle size={11} strokeWidth={2} />not included
       </span>
     )
   }
   if (!entry.indexed) return null
   if (!hasStructuredIndex(entry)) {
     return isStaleIndex(entry)
-      ? <span data-testid="marker-legacy" style={{ ...pill, background: 'var(--warm-cream)', color: 'var(--sage-text)', border: '1px solid rgba(212, 201, 184, 0.5)' }} title="Indexed with an older format">legacy</span>
+      ? <span data-testid="marker-legacy" style={{ ...pill, background: 'var(--warm-cream)', color: 'var(--sage-text)', border: '1px solid rgba(212, 201, 184, 0.5)' }} title="Read by an older version of nopy">legacy</span>
       : null
   }
   const ins = entry.insight

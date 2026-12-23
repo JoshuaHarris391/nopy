@@ -302,7 +302,7 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
         const msg = e instanceof Error ? e.message : String(e)
         console.warn('[journalStore] Index record not written for', entry.sourceFilename, e)
         writeErrors[id] = msg
-        setState({ lastError: `Indexed "${entryTitle(entry)}" but could not write its file: ${msg}` })
+        setState({ lastError: `Insights for "${entryTitle(entry)}" are updated, but its file could not be written: ${msg}` })
       }
     }
     return writeErrors
@@ -318,7 +318,7 @@ export const useJournalStore = create<JournalState>()((setState, getState) => ({
     const { attempted, indexed, failed } = await processAllEntries(entries, config, mode, onProgress, signal, {
       onRecord: async (id, record) => {
         const writeErrors = await getState().applyProcessedMetadata(new Map([[id, record]]))
-        if (writeErrors[id]) throw new Error(`Indexed, but its file could not be written: ${writeErrors[id]}`)
+        if (writeErrors[id]) throw new Error(`Read, but its file could not be written: ${writeErrors[id]}`)
       },
     })
     return { attempted, indexed, failed }

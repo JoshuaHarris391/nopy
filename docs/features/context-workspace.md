@@ -67,7 +67,7 @@ order they're placed into the prompt (leftmost goes in first).
 
 ## The Context view
 
-Open **Context** from the sidebar. You'll see a **shelf** of injected cards on top and a
+Open **What nopy reads** from the companion's page. You'll see a **shelf** of injected cards on top and a
 **grid** of square note tiles below:
 
 ```

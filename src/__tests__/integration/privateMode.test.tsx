@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, fireEvent, screen, waitFor, act, cleanup } from '@testing-library/react'
+import { render, fireEvent, screen, waitFor, act, cleanup, within } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom'
 
 /**
@@ -97,13 +97,13 @@ describe('Private mode: the Settings toggle', () => {
 describe('Private mode: navigation', () => {
   it('the sidebar keeps only Journal and the settings cog, and shows a Private badge', () => {
     /**
-     * The "Understand" half of the sidebar (Chat, Context, Profile, Insights, Index) is
-     * exactly what private mode removes. The footer's provider status is
+     * The "Talk" and "Look back" groups of the sidebar (Companion, Insights,
+     * Profile) are exactly what private mode removes. The footer's provider status is
      * also LLM information, so it is replaced by a small "Private" marker.
      *
      * Input: render the expanded sidebar with private mode off, then on.
-     * Expected: six links and "Companion not set up" first; then only the Journal link,
-     * no "Understand" label, the Settings cog still there, and "Private".
+     * Expected: four links and "Companion not set up" first; then only the Journal link,
+     * no "Talk" or "Look back" label, the Settings cog still there, and "Private".
      */
     render(
       <MemoryRouter>
@@ -111,19 +111,20 @@ describe('Private mode: navigation', () => {
       </MemoryRouter>,
     )
 
-    for (const label of ['Journal', 'Chat', 'Context', 'Profile', 'Insights', 'Index']) {
+    for (const label of ['Journal', 'Companion', 'Insights', 'Profile']) {
       expect(screen.getByRole('link', { name: label })).toBeInTheDocument()
     }
-    expect(screen.getByText('Understand')).toBeInTheDocument()
+    for (const group of ['Talk', 'Look back']) expect(screen.getByText(group)).toBeInTheDocument()
     expect(screen.getByText('Companion not set up')).toBeInTheDocument()
 
     act(() => useSettingsStore.setState({ privateMode: true }))
 
     expect(screen.getByRole('link', { name: 'Journal' })).toBeInTheDocument()
-    for (const label of ['Chat', 'Context', 'Profile', 'Insights', 'Index']) {
+    for (const label of ['Companion', 'Insights', 'Profile']) {
       expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument()
     }
-    expect(screen.queryByText('Understand')).not.toBeInTheDocument()
+    for (const group of ['Talk', 'Look back']) expect(screen.queryByText(group)).not.toBeInTheDocument()
+    expect(within(screen.getByRole('navigation')).getAllByRole('link').map((a) => a.textContent)).toEqual(['Journal'])
     expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument()
     expect(screen.getByText('Private')).toBeInTheDocument()
     expect(screen.queryByText('Companion not set up')).not.toBeInTheDocument()
@@ -134,19 +135,23 @@ describe('Private mode: navigation', () => {
      * Phones use the bottom tab bar instead of the sidebar, so it must shrink
      * the same way or the hidden screens would still be one tap away.
      *
-     * Input: render BottomNav with private mode on.
-     * Expected: Journal and Settings links only.
+     * Input: render BottomNav with private mode off, then on.
+     * Expected: all five links, then Journal and Settings only.
      */
-    useSettingsStore.setState({ privateMode: true })
     render(
       <MemoryRouter>
         <BottomNav />
       </MemoryRouter>,
     )
+    const names = () => screen.getAllByRole('link').map((a) => a.textContent)
+    expect(names()).toEqual(['Journal', 'Companion', 'Insights', 'Profile', 'Settings'])
+
+    act(() => useSettingsStore.setState({ privateMode: true }))
+    expect(names()).toEqual(['Journal', 'Settings'])
 
     expect(screen.getByRole('link', { name: 'Journal' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument()
-    for (const label of ['Chat', 'Context', 'Profile', 'Insights', 'Index']) {
+    for (const label of ['Companion', 'Insights', 'Profile']) {
       expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument()
     }
   })
@@ -201,7 +206,7 @@ describe('Private mode: navigation', () => {
   it('the Insights route is guarded like every other AI-derived surface', async () => {
     /**
      * Insights is computed locally, but only from records an LLM produced,
-     * so private mode treats it as part of the "Understand" half.
+     * so private mode treats it as one of the pages that use AI.
      * Input: open /insights with private mode on.
      * Expected: path becomes /journal.
      */

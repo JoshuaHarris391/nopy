@@ -142,7 +142,7 @@ For **Venice**, [Venice's privacy architecture](https://venice.ai/privacy#privac
 - **AI psychologist chat** — conversational agent with streaming responses and session continuity, in selectable therapy modes (CBT, ACT, or breakup support)
 - **Multiple AI providers** — use Anthropic, OpenAI, Venice, or a local model via LM Studio — or none at all
 - **Context Workspace** — curate exactly what gets injected into the AI prompt (profile, index, and custom notes) with a live context-window budget
-- **Journal Launcher** — open a recent journal or create a new one on every app start
+- **Journal Launcher** — nopy opens your journal by itself when you have one, and asks when you have several
 - **Psychological profile** — a clinical-style formulation generated from your index records, with a scope selector (all entries, newest N, or last N months), incremental revisions, and a version history in which nothing is overwritten
 - **Insights** — mood, inferred states, emotions, sleep, body and domain charts computed locally from the index, no AI calls
 - **Entry indexing** — one structured record per entry (mood, states, emotions, people, verbatim quotes, coping, body, safety) stored in the entry's own frontmatter, with a searchable index page

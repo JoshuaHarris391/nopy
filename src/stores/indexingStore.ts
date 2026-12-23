@@ -47,13 +47,13 @@ const entries = (n: number) => `${n} ${n === 1 ? 'entry' : 'entries'}`
 
 /**
  * The one-line outcome shown next to the button. "Already up to date" means
- * exactly that nothing needed indexing; a run that tried and saved nothing
+ * exactly that nothing needed updating; a run that tried and saved nothing
  * is reported as a failure by the store, never with this text.
  */
 export function describeIndexRun(summary: IndexRunSummary): string {
   if (summary.attempted === 0) return 'Already up to date'
-  if (summary.failed.length === 0) return `${entries(summary.indexed)} indexed`
-  return `${summary.indexed} indexed, ${summary.failed.length} failed`
+  if (summary.failed.length === 0) return `${entries(summary.indexed)} read`
+  return `${summary.indexed} read, ${summary.failed.length} could not be read`
 }
 
 /** Up to three failed titles, then the first reason: enough to act on without opening the console. */
@@ -95,9 +95,8 @@ export const useIndexingStore = create<IndexingStore>()((set, get) => ({
       set({ state: 'error', error: message, failures: failureMap(failed) })
       resultTimer = setTimeout(() => { set({ state: 'idle', error: null }); resultTimer = null }, RESULT_TTL_MS)
       // The inline text next to the button is gone in 3s and is off-screen
-      // if the writer navigated away, so every failure also lands in the
-      // stack of notices under the header.
-      notify({ kind: 'error', title: 'Indexing failed', message, ttlMs: FAILURE_NOTICE_TTL_MS })
+      // if the writer navigated away, so every failure is also a notice.
+      notify({ kind: 'error', title: 'Insights could not be updated', message, ttlMs: FAILURE_NOTICE_TTL_MS })
     }
 
     try {
@@ -110,10 +109,10 @@ export const useIndexingStore = create<IndexingStore>()((set, get) => ({
         // already saved, so say how much that was.
         set({ state: 'idle', failures: failureMap(summary.failed) })
         if (summary.indexed > 0) {
-          notify({ kind: 'info', title: 'Indexing stopped', message: `${entries(summary.indexed)} indexed before it was stopped.` })
+          notify({ kind: 'info', title: 'Insights stopped', message: `${entries(summary.indexed)} read before the update was stopped.` })
         }
       } else if (summary.attempted > 0 && summary.indexed === 0) {
-        fail(`No entries were indexed. ${describeFailures(summary.failed)}`, summary.failed)
+        fail(`No entries could be read. ${describeFailures(summary.failed)}`, summary.failed)
       } else {
         const result = describeIndexRun(summary)
         set({ state: 'done', result, failures: failureMap(summary.failed) })
@@ -121,12 +120,12 @@ export const useIndexingStore = create<IndexingStore>()((set, get) => ({
         if (summary.failed.length > 0) {
           notify({
             kind: 'error',
-            title: `${entries(summary.failed.length)} not indexed`,
-            message: `${entries(summary.indexed)} indexed. Not indexed: ${describeFailures(summary.failed)}`,
+            title: `${entries(summary.failed.length)} could not be read`,
+            message: `${entries(summary.indexed)} read. Not read: ${describeFailures(summary.failed)}`,
             ttlMs: FAILURE_NOTICE_TTL_MS,
           })
         } else if (summary.indexed > 0) {
-          notify({ kind: 'success', title: 'Indexing complete', message: result })
+          notify({ kind: 'success', title: 'Insights updated', message: `${result}.` })
         }
       }
     } catch (e) {
