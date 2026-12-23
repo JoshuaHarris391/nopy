@@ -27,7 +27,6 @@ type View = 'picker' | 'create-name' | 'create-location'
 export function JournalLauncher({ onChosen }: JournalLauncherProps) {
   const recentJournals = useSettingsStore((s) => s.recentJournals)
   const journalPath = useSettingsStore((s) => s.journalPath)
-  const recordJournal = useSettingsStore((s) => s.recordJournal)
   const removeRecentJournal = useSettingsStore((s) => s.removeRecentJournal)
   const theme = useSettingsStore((s) => s.theme)
 
@@ -108,13 +107,8 @@ export function JournalLauncher({ onChosen }: JournalLauncherProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const finish = (path: string) => {
-    recordJournal(path)
-    onChosen()
-  }
-
   // Open an existing journal (a recent row or a browsed folder). Verifies the
-  // folder is still there, switches the whole app into it, then records it.
+  // folder is still there, then switches the whole app into it.
   const handleOpen = async (path: string) => {
     if (busy) return
     setBusy(true)
@@ -130,7 +124,7 @@ export function JournalLauncher({ onChosen }: JournalLauncherProps) {
         return
       }
       await runJournalSwitch(path)
-      finish(path) // overlay unmounts on the next render; leave busy = true
+      onChosen() // overlay unmounts on the next render; leave busy = true
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not open the journal.')
       setBusy(false)
@@ -169,7 +163,7 @@ export function JournalLauncher({ onChosen }: JournalLauncherProps) {
       await createJournalFolder(newPath)
       await grantFsScope(newPath)
       await runJournalSwitch(newPath)
-      finish(newPath)
+      onChosen()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not create the journal folder.')
       setBusy(false)

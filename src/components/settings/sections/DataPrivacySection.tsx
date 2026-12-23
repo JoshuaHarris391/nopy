@@ -17,16 +17,23 @@ const buttonStyle: React.CSSProperties = {
 export function DataPrivacySection() {
   const journalPath = useSettingsStore((s) => s.journalPath)
   const canPickDirectory = hasFileSystem()
-  const [status, setStatus] = useState<string | null>(null)
+  const [status, setStatus] = useState<{ text: string; failed: boolean } | null>(null)
   const [showCreate, setShowCreate] = useState(false)
 
-  const flashStatus = useCallback((msg: string) => {
-    setStatus(msg)
-    setTimeout(() => setStatus(null), 4000)
+  const flashStatus = useCallback((text: string, failed = false) => {
+    setStatus({ text, failed })
+    if (!failed) setTimeout(() => setStatus(null), 4000)
   }, [])
 
   const switchJournal = useCallback(async (path: string, label = 'Journal switched') => {
-    const { added, profileLoaded, contextNotes } = await runJournalSwitch(path)
+    let result
+    try {
+      result = await runJournalSwitch(path)
+    } catch (e) {
+      flashStatus(e instanceof Error ? e.message : 'Could not open the journal.', true)
+      return
+    }
+    const { added, profileLoaded, contextNotes } = result
 
     const bits = [`${added} entries`]
     if (contextNotes > 0) bits.push(`${contextNotes} notes for the companion`)
@@ -89,8 +96,8 @@ export function DataPrivacySection() {
       )}
 
       {status && (
-        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--green-text)', padding: '8px 0' }}>
-          {status}
+        <div style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: status.failed ? 'var(--coral-text)' : 'var(--green-text)', padding: '8px 0', overflowWrap: 'break-word' }}>
+          {status.text}
         </div>
       )}
 
