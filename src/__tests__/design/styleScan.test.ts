@@ -52,7 +52,7 @@ function findings({ pattern, allowed }: Rule): string[] {
 describe('Component styles', () => {
   it.each(RULES)('no component has $name', (rule) => {
     /**
-     * nopy has one scale of eight text sizes and a set of text colours that
+     * nopy has one scale of ten text sizes and a set of text colours that
      * are checked to be readable, all named in index.css. Before they existed
      * the components held 21 different sizes, and chat times were pale beige
      * on cream. A size or colour typed straight into a component looks fine

@@ -13,11 +13,21 @@ const light = tokensIn(':root')
 // Dark mode restates only what differs, so the rest comes from light, as in the browser.
 const themes = { light, dark: { ...light, ...tokensIn('[data-theme="dark"]') } }
 
-/** The hex colour a token ends up as, following `var(--other)`. */
+/** Two hex colours mixed as `color-mix(in srgb, a share, b)` does it. */
+function mix(a: string, share: number, b: string): string {
+  return '#' + [1, 3, 5].map((i) => {
+    const [x, y] = [a, b].map((hex) => parseInt(hex.slice(i, i + 2), 16))
+    return Math.round(x * share + y * (1 - share)).toString(16).padStart(2, '0')
+  }).join('')
+}
+
+/** The hex colour a token ends up as, following `var(--other)` and a mix of two tokens. */
 function hexOf(tokens: Record<string, string>, name: string): string {
   const value = tokens[name]
   const alias = /^var\(--([\w-]+)\)$/.exec(value ?? '')
   if (alias) return hexOf(tokens, alias[1])
+  const mixed = /^color-mix\(in srgb, var\(--([\w-]+)\) (\d+)%, var\(--([\w-]+)\)\)$/.exec(value ?? '')
+  if (mixed) return mix(hexOf(tokens, mixed[1]), Number(mixed[2]) / 100, hexOf(tokens, mixed[3]))
   if (!/^#[0-9a-f]{6}$/i.test(value ?? '')) throw new Error(`--${name} is not a six-digit hex colour: ${value}`)
   return value
 }
@@ -47,6 +57,8 @@ const PAIRS: [text: string, backgrounds: string[]][] = [
   ...['ink', 'manuscript', 'forest-text', 'sage-text', 'bark-text', 'coral-text', 'green-text'].map(
     (text): [string, string[]] => [text, ['parchment', 'warm-cream']],
   ),
+  // What the writer said: in the list of conversations, and on its paper in one.
+  ['said-ink', ['parchment', 'warm-cream']],
   // Beside the message box, what there is no room for is said without a marker's fill.
   ['monitor-text', ['parchment']],
   ['on-accent', ['forest', 'bark-fill']],
@@ -108,12 +120,22 @@ describe('Text contrast', () => {
     const share = Number(rule.exec(css)?.[1]) / 100
     const paper = hexOf(themes[theme], 'warm-cream')
     const ink = hexOf(themes[theme], 'ink')
-    const mixed = '#' + [1, 3, 5].map((i) => {
-      const [a, b] = [ink, paper].map((hex) => parseInt(hex.slice(i, i + 2), 16))
-      return Math.round(a * share + b * (1 - share)).toString(16).padStart(2, '0')
-    }).join('')
+    const mixed = mix(ink, share, paper)
     expect(contrast(mixed, paper)).toBeGreaterThanOrEqual(4.5)
     expect(contrast(mixed, paper)).toBeLessThan(contrast(ink, paper))
+  })
+
+  it.each(['light', 'dark'] as const)('what the writer has sent is quieter than a reply in the %s theme', (theme) => {
+    /**
+     * Someone in a conversation reads the companion's words first, and their
+     * own when they look for them. So sent words have less contrast than a
+     * reply. That they can still be read is checked with the pairs above.
+     *
+     * Input: the ink of sent words on their paper, and of a reply on the page.
+     * Expected: sent words have clearly less contrast.
+     */
+    const on = (ink: string, paper: string) => contrast(hexOf(themes[theme], ink), hexOf(themes[theme], paper))
+    expect(on('said-ink', 'warm-cream')).toBeLessThan(on('manuscript', 'parchment') * 0.75)
   })
 
   it.each(['light', 'dark'] as const)('the chosen day in the date picker can be read in the %s theme', (theme) => {

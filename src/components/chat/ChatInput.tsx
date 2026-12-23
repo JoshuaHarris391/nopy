@@ -55,7 +55,6 @@ export function ChatInput({ inputRef: textareaRef, conversationId, value, onChan
       <textarea
         ref={textareaRef}
         aria-label="Your message"
-        className="writer-words"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -63,29 +62,8 @@ export function ChatInput({ inputRef: textareaRef, conversationId, value, onChan
         disabled={disabled}
         rows={1}
       />
-      {/* In the paper's margin, so the words end where they will once they are sent. */}
-      <button
-        onClick={handleSend}
-        aria-label="Send"
-        disabled={disabled || !hasText}
-        className="nopy-focus flex items-center justify-center cursor-pointer"
-        style={{
-          position: 'absolute',
-          bottom: 20,
-          right: 3, // clear of the scrollbar of a long message
-          width: 24,
-          height: 32,
-          padding: 0,
-          borderRadius: 'var(--radius-sm)',
-          outlineOffset: -2,
-          background: 'transparent',
-          border: 'none',
-          color: 'var(--forest)',
-          opacity: hasText && !disabled ? 1 : 0,
-          pointerEvents: hasText && !disabled ? 'auto' : 'none',
-        }}
-      >
-        <ArrowUp size={16} strokeWidth={2} />
+      <button onClick={handleSend} aria-label="Send" disabled={disabled || !hasText} className="message-send nopy-focus">
+        <ArrowUp size={18} strokeWidth={2} />
       </button>
     </div>
   )
