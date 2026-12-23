@@ -6,6 +6,7 @@ import { Popover } from '../ui/Popover'
 import { useIndexingStore } from '../../stores/indexingStore'
 import { hasFileSystem } from '../../services/fs'
 import { isInsightOutdated, needsInsight } from '../../services/entryRecords'
+import { isMac } from '../../utils/platform'
 import type { JournalEntry } from '../../types/journal'
 
 interface EntryMenuProps {
@@ -63,7 +64,7 @@ export function EntryMenu({ entry, content, aiReady, privateMode, onOpenChange, 
                   title={entry.sourceFilename ? undefined : 'This entry has no file yet'}
                 >
                   <FolderOpen size={15} strokeWidth={1.8} />
-                  Show in Finder
+                  {isMac() ? 'Show in Finder' : 'Show in folder'}
                 </MenuItem>
               )}
               <MenuItem onClick={() => { close(); onDelete() }} color="var(--coral-text)">
