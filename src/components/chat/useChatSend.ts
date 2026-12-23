@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSettingsStore } from '../../stores/settingsStore'
-import { useChatStore } from '../../stores/chatStore'
+import { useChatStore, UNNAMED } from '../../stores/chatStore'
 import { useProfileStore } from '../../stores/profileStore'
-import { useJournalStore } from '../../stores/journalStore'
 import { useContextStore } from '../../stores/contextStore'
-import { useModelCatalogStore } from '../../stores/modelCatalogStore'
 import { useNotificationStore } from '../../stores/notificationStore'
 import { streamChatResponse, sendMessage, LlmError, LLM_ERROR_MESSAGES, type LlmConfig } from '../../services/llm'
-import { TOKEN_LIMITS, getModelContextWindow, resolveHostedModelId } from '../../services/models'
-import { assembleContext } from '../../services/contextAssembler'
-import { resolveContextItems, toInjectedItems } from '../../services/contextResolver'
-import { useLocalModels } from '../../hooks/useLocalModels'
-import { getTherapyPrompt, type TherapyType } from '../../services/prompts/therapists'
+import { TOKEN_LIMITS } from '../../services/models'
+import { currentSources, promptFor } from './companionPrompt'
+import type { LocalModel } from '../../hooks/useLocalModels'
+import { conversationTitle } from '../../utils/conversationTitle'
 import type { ChatMessage, ChatUsage } from '../../types/chat'
 
 /**
@@ -21,7 +18,7 @@ import type { ChatMessage, ChatUsage } from '../../types/chat'
  */
 function renderErrorMessage(error: unknown): string {
   if (error instanceof LlmError) return error.message || LLM_ERROR_MESSAGES[error.code]
-  return `I'm sorry, I encountered an error: ${error instanceof Error ? error.message : String(error)}`
+  return `The reply didn’t arrive. ${error instanceof Error ? error.message : String(error)}`
 }
 
 type Turn = { role: 'user' | 'assistant'; content: string }
@@ -43,7 +40,7 @@ function joinTurns(messages: Turn[]): Turn[] {
 }
 
 /**
- * The chat send pipeline, extracted from ChatView: session bootstrap,
+ * The chat send pipeline, extracted from ChatView:
  * context assembly (profile + journal index + Context Workspace), streaming
  * with inline + toast error surfacing, and post-exchange title generation.
  * ChatView keeps only layout and navigation concerns.
@@ -51,23 +48,15 @@ function joinTurns(messages: Turn[]): Turn[] {
 export function useChatSend({
   llmConfig,
   ready,
-  maxOutputTokens,
-  contextBudget,
-  therapyType,
+  localModels,
   snapToBottom,
 }: {
   llmConfig: LlmConfig
   ready: boolean
-  maxOutputTokens: number
-  contextBudget: number
-  therapyType: TherapyType
+  localModels: LocalModel[]
   /** Called after the user/placeholder messages are appended so the view can scroll. */
   snapToBottom: () => void
 }) {
-  const localBaseUrl = useSettingsStore((s) => s.localBaseUrl)
-  // Probe LM Studio only in local mode so we can size the budget to the loaded
-  // window; in hosted modes we pass no models and fall back to the static map.
-  const { models: localModels } = useLocalModels(llmConfig.provider === 'local' ? localBaseUrl : '')
   const localModelsRef = useRef(localModels)
   useEffect(() => { localModelsRef.current = localModels }, [localModels])
 
@@ -75,22 +64,24 @@ export function useChatSend({
 
   /** Give a conversation a title after its first exchange. */
   const nameConversation = useCallback(async (sessionId: string) => {
-    const { getSession, startRequest, updateSessionTitle } = useChatStore.getState()
+    const { getSession, startRequest, suggestSessionTitle } = useChatStore.getState()
     const { signal, done } = startRequest(sessionId)
     try {
       const session = await getSession(sessionId)
-      if (signal.aborted || !session || session.title !== 'New conversation' || session.messages.length < 2) return
+      if (signal.aborted || !session || session.title !== UNNAMED || session.messages.length < 2) return
       setGeneratingTitleId(sessionId)
       const snippet = session.messages.slice(0, 4).map((m) => `${m.role}: ${m.content.slice(0, 200)}`).join('\n')
       const title = await sendMessage(
         llmConfig,
         'lightweight',
         'You generate short titles for conversations. Respond with ONLY the title, nothing else.',
-        [{ role: 'user', content: `Generate a short title for this conversation. Format: "YYYY-MM-DD — topic" where the date is ${new Date().toISOString().slice(0, 10)} and topic is 2-4 words.\n\nConversation:\n${snippet}` }],
+        [{ role: 'user', content: `Generate a short title for this conversation: the topic alone, in 2-4 words, with no date.\n\nConversation:\n${snippet}` }],
         TOKEN_LIMITS.titleGeneration,
         signal,
       )
-      if (title.trim() && !signal.aborted) await updateSessionTitle(sessionId, title.trim())
+      // Some models add the date anyway.
+      const name = conversationTitle(title.trim())
+      if (name && !signal.aborted) await suggestSessionTitle(sessionId, name)
     } catch (e) {
       if (!signal.aborted) console.error('Title generation failed:', e)
     } finally {
@@ -138,30 +129,7 @@ export function useChatSend({
       if (signal.aborted) return
       if (!session) throw new Error('This conversation could not be opened.')
 
-      const profile = useProfileStore.getState().profile
-      const entries = useJournalStore.getState().entries
-      const ctx = useContextStore.getState()
-      const journalIndexLimit = useSettingsStore.getState().journalIndexLimit
-      const resolved = resolveContextItems(ctx.notes, ctx.injection, profile, entries, journalIndexLimit)
-      const injectedItems = toInjectedItems(resolved)
-      const hostedId = resolveHostedModelId(llmConfig)
-      const catalogWindow = llmConfig.provider === 'local' ? undefined : useModelCatalogStore.getState().contextWindowFor(hostedId)
-      const { tokens: window } = getModelContextWindow(
-        llmConfig,
-        localModelsRef.current,
-        useSettingsStore.getState().modelContextWindowOverride,
-        catalogWindow,
-      )
-
-      const { system, messages } = assembleContext(
-        session,
-        profile,
-        entries,
-        getTherapyPrompt(therapyType),
-        contextBudget,
-        session.entryContext ?? undefined,
-        { injectedItems, window, maxOutputTokens, journalIndexLimit },
-      )
+      const { system, messages } = promptFor(session, currentSources(llmConfig, localModelsRef.current))
 
       const usage = await new Promise<ChatUsage | undefined>((resolve, reject) => {
         // A stopped reply reports nothing more, so stop waiting for it here.
@@ -171,7 +139,7 @@ export function useChatSend({
           'main',
           system,
           joinTurns(messages),
-          maxOutputTokens,
+          useSettingsStore.getState().maxOutputTokens,
           (fullText) => useChatStore.getState().updateStreamingMessage(reply, fullText),
           (_fullText, billed) => resolve(billed),
           reject,
@@ -190,27 +158,23 @@ export function useChatSend({
       // On the reply itself, so the conversation shows what happened in
       // context and offers to try again.
       await useChatStore.getState().failReply(reply, message)
-      // Plus a notice under the header so users can't miss an error
-      // that happens off-screen (e.g. they scrolled up). Title is
-      // intentionally generic — the actionable copy lives in `message`.
+      // Plus a notice when the writer is somewhere else. In front of the
+      // conversation, the line on the reply has already said it.
+      if (useChatStore.getState().visibleSessionId === sessionId) return
+      const title = (await useChatStore.getState().getSession(sessionId))?.title ?? UNNAMED
       useNotificationStore.getState().push({
         kind: 'error',
-        title: 'Chat error',
+        title: `No reply in “${conversationTitle(title)}”`,
         message,
       })
       return
     }
 
     await nameConversation(sessionId)
-  }, [llmConfig, maxOutputTokens, contextBudget, therapyType, snapToBottom, nameConversation])
+  }, [llmConfig, snapToBottom, nameConversation])
 
-  const handleSend = useCallback(async (content: string) => {
+  const handleSend = useCallback(async (sessionId: string, content: string) => {
     if (!ready) return
-    // Read activeSessionId from the store at call time, not from the
-    // useCallback closure. ChatView opens a conversation about an entry and
-    // sends its first message straight after, and the closure would still
-    // hold the conversation, if any, from the render before that.
-    const sessionId = useChatStore.getState().activeSessionId ?? await useChatStore.getState().createSession()
     await requestReply(sessionId, { id: crypto.randomUUID(), role: 'user', content, timestamp: new Date().toISOString() })
   }, [ready, requestReply])
 

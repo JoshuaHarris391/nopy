@@ -162,7 +162,8 @@ function renderApp() {
 /** Private mode can be switched from anywhere, so the tests do not go through a page. */
 const setPrivateMode = (on: boolean) => useSettingsStore.getState().setPrivateMode(on)
 const press = async (name: string | RegExp) => {
-  const button = await screen.findByRole('button', { name })
+  // An empty page has two "New conversation" buttons, which do the same.
+  const [button] = await screen.findAllByRole('button', { name })
   await act(async () => { fireEvent.click(button) })
 }
 /** Click a conversation in the list and wait until it is the one showing. */
@@ -399,7 +400,7 @@ describe('Turning on private mode', () => {
      */
     await openJournal(conversation('work', 'About work'))
     renderApp()
-    await press('Start a conversation')
+    await press('New conversation')
     const reply = await ask('I had a hard day.')
     const first = chat().activeSessionId!
     await then(() => { reply.say('Tell me more.'); reply.finish() })

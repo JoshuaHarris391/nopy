@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import type { ChatSession } from '../../types/chat'
 
 /**
  * Scroll behavior for the chat message area: momentum-scrolls toward the
  * bottom while streaming (as long as the user is near the bottom), stops
  * chasing when they scroll up to read, and snaps hard to the bottom when
- * they send a new message.
+ * they send a new message or open another conversation.
  */
-export function useChatScroll(messages: unknown) {
+export function useChatScroll(session: ChatSession | null) {
+  const messages = session?.messages
+  const sessionId = session?.id
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const isNearBottomRef = useRef(true)
@@ -37,6 +40,14 @@ export function useChatScroll(messages: unknown) {
     rafRef.current = requestAnimationFrame(tick)
   }, [])
 
+  // A conversation opens at its end, where the writer left off, without
+  // travelling there.
+  useLayoutEffect(() => {
+    isNearBottomRef.current = true
+    const el = scrollContainerRef.current
+    if (sessionId && el) el.scrollTop = el.scrollHeight
+  }, [sessionId])
+
   // Trigger smooth scroll on message updates if near bottom
   useEffect(() => {
     if (isNearBottomRef.current) {
@@ -48,19 +59,37 @@ export function useChatScroll(messages: unknown) {
   useEffect(() => {
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+      rafRef.current = null // or the next one would think it is still running
     }
   }, [])
 
+  const lastTopRef = useRef(0)
   const handleScroll = useCallback(() => {
     const el = scrollContainerRef.current
     if (!el) return
     const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
-    isNearBottomRef.current = distFromBottom < 80
-    // If user scrolled up manually, cancel the momentum animation
-    if (distFromBottom > 80 && rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
+    const goingUp = el.scrollTop < lastTopRef.current
+    lastTopRef.current = el.scrollTop
+    if (distFromBottom < 80) isNearBottomRef.current = true
+    // Only the writer scrolls up. On its way down to a long new message the
+    // page can still be far from the end, and must carry on.
+    else if (goingUp) {
+      isNearBottomRef.current = false
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
     }
+  }, [])
+
+  // The message box and the strip above grow and take room from the messages.
+  // Someone reading the end should still see the end.
+  useEffect(() => {
+    const el = scrollContainerRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => { if (isNearBottomRef.current) el.scrollTop = el.scrollHeight })
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [])
 
   // Hard snap used when the user sends a message: re-arm bottom-following,

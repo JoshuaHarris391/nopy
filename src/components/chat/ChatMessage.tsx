@@ -12,13 +12,13 @@ export function ChatMessage({ message }: ChatMessageProps) {
   return (
     <div style={{ animation: 'msgIn 350ms ease-out' }}>
       <div
-        className={isAgent ? 'chat-message-content' : undefined}
+        className="chat-message-content"
         style={
           isAgent
             ? {
-                fontFamily: 'var(--font-body)',
+                fontFamily: 'var(--font-agent)',
                 fontSize: 'var(--text-body)',
-                lineHeight: 1.8,
+                lineHeight: 1.7,
                 color: 'var(--manuscript)',
                 fontWeight: 400,
               }

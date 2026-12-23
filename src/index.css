@@ -352,12 +352,133 @@ body::before {
   transform: scale(0.95);
 }
 
-/* ── Chat Message Prose ── */
+/* ── Text from markdown: replies, profiles and context cards ── */
 .chat-message-content p {
   margin-bottom: 0.85em;
 }
 .chat-message-content p:last-child {
   margin-bottom: 0;
+}
+.chat-message-content :is(ul, ol) {
+  margin-bottom: 0.85em;
+  padding-left: 24px;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) {
+  overflow-wrap: break-word; /* a long address must not widen the page */
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) a {
+  color: var(--forest-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) ul { list-style: disc; }
+:is(.chat-message-content, .profile-markdown, .context-markdown) ol { list-style: decimal; }
+/* As wide as its words need, up to the page. Past that it scrolls inside itself. */
+:is(.chat-message-content, .profile-markdown, .context-markdown) table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 0 0 0.85em;
+  border-collapse: collapse;
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
+  line-height: 1.5;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) :is(th, td) {
+  min-width: 80px;
+  padding: 6px 10px;
+  border: 1px solid var(--stone);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) th {
+  background: var(--warm-cream);
+  color: var(--ink);
+  font-weight: 600;
+}
+:is(.chat-message-content, .profile-markdown, .context-markdown) table::-webkit-scrollbar { height: 6px; }
+
+/* ── The companion's page ── */
+/* The same column as a framed header and body, for what stands between and below them. */
+.chat-frame {
+  flex-shrink: 0;
+  padding: 0 calc(var(--page-gutter) + var(--scrollbar-room)) 0 var(--page-gutter);
+}
+.chat-list {
+  flex-shrink: 0;
+  width: 300px;
+  height: 100%;
+  outline: none;
+}
+.chat-list--over {
+  position: absolute;
+  top: 0;
+  left: 24px; /* beside its toggle */
+  z-index: 20;
+  max-width: calc(100% - 48px);
+  box-shadow: 6px 0 20px var(--shadow-warm-deep);
+  animation: appIn var(--transition-fast);
+}
+.chat-list-toggle {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  border-right: 1px solid var(--stone);
+  outline-offset: -2px !important;
+  background: var(--warm-cream);
+  color: var(--sage);
+  cursor: pointer;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+.chat-list-toggle:hover {
+  background: var(--parchment);
+  color: var(--forest);
+}
+
+/* ── What the companion reads (ReadingStrip) ── */
+.reading-strip {
+  min-height: 39px;
+  /* Many cards wrap onto more lines. Past about four they scroll, so the conversation keeps its room. */
+  max-height: 116px;
+  overflow-y: auto;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--stone);
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  line-height: 22px;
+  color: var(--sage-text);
+}
+.reading-strip-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-height: 22px;
+}
+.reading-strip-line + .reading-strip-line { margin-top: 4px; }
+.reading-strip-name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--manuscript);
+}
+.reading-strip-link {
+  padding: 0 7px;
+  border-radius: var(--radius-sm);
+  /* Drawn inside, so the focus ring and the border are not cut off by the strip. */
+  box-shadow: inset 0 0 0 1px var(--stone);
+  outline-offset: -2px !important;
+  text-decoration: none;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+.reading-strip-link:hover {
+  color: var(--forest-text);
+  background: var(--warm-cream);
 }
 
 /* ── Date Picker (DateTimePicker) ── */

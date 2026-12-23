@@ -1,25 +1,23 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, type RefObject } from 'react'
 import { ArrowUp } from 'lucide-react'
 
 interface ChatInputProps {
+  inputRef: RefObject<HTMLTextAreaElement | null>
+  conversationId: string
+  value: string
+  onChange: (value: string) => void
+  /** Called with the words to send. The caller clears `value`. */
   onSend: (content: string) => void
   disabled?: boolean
 }
 
-export function ChatInput({ onSend, disabled }: ChatInputProps) {
-  const [value, setValue] = useState('')
+export function ChatInput({ inputRef: textareaRef, conversationId, value, onChange, onSend, disabled }: ChatInputProps) {
   const [focused, setFocused] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  const handleSend = useCallback(() => {
+  const handleSend = () => {
     const trimmed = value.trim()
-    if (!trimmed || disabled) return
-    onSend(trimmed)
-    setValue('')
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto'
-    }
-  }, [value, disabled, onSend])
+    if (trimmed && !disabled) onSend(trimmed)
+  }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -28,23 +26,27 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
     }
   }
 
-  const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setValue(e.target.value)
-    const el = e.target
+  // As tall as its words, whether they were typed or were waiting here.
+  useLayoutEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
     // Measure desired height without visible reflow:
     // overflow hidden prevents the container from shifting during measurement
     el.style.overflow = 'hidden'
     el.style.height = '0'
-    const next = Math.max(el.scrollHeight, 60)
-    el.style.height = next + 'px'
+    el.style.height = `${Math.max(el.scrollHeight, 60)}px`
     el.style.overflow = ''
-  }
+  }, [value, textareaRef])
 
+  // Opening a conversation puts the cursor here. So does the end of a reply,
+  // unless the writer has gone to something else on the page meanwhile.
+  const focusedFor = useRef<string | null>(null)
   useEffect(() => {
-    if (!disabled) {
-      textareaRef.current?.focus()
-    }
-  }, [disabled])
+    if (disabled) return
+    const free = [document.body, textareaRef.current].includes(document.activeElement as HTMLElement)
+    if (free || focusedFor.current !== conversationId) textareaRef.current?.focus()
+    focusedFor.current = conversationId
+  }, [disabled, conversationId, textareaRef])
 
   const hasText = value.trim().length > 0
 
@@ -61,8 +63,9 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
     >
       <textarea
         ref={textareaRef}
+        aria-label="Your message"
         value={value}
-        onChange={handleInput}
+        onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
@@ -80,11 +83,15 @@ export function ChatInput({ onSend, disabled }: ChatInputProps) {
           outline: 'none',
           resize: 'none',
           minHeight: 60,
+          // A long message scrolls, so the conversation stays in view above it.
+          maxHeight: '30vh',
+          paddingRight: 40,
           caretColor: 'var(--forest)',
         }}
       />
       <button
         onClick={handleSend}
+        aria-label="Send"
         disabled={disabled || !hasText}
         className="flex items-center justify-center cursor-pointer"
         style={{

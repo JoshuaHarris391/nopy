@@ -122,9 +122,9 @@ What's **not** guaranteed:
 
 ## Errors you might see
 
-`services/llm.ts` exports a single `LlmError` class with stable codes. Errors surface in **two places**:
+`services/llm.ts` exports a single `LlmError` class with stable codes. A reply that fails says so **inline**. A **notice** is added only when its conversation is not on the page:
 1. **Inline** — under whatever had arrived of the reply, with "Try again" below it. The message is kept in the reply's `error` field, not in its text, so it is never sent to a model as something the companion said.
-2. **Notice under the page header** — same stack as the indexing / profile-generation progress cards (`NoticeStack` renders `NotificationCard` for each item in `useNotificationStore`). Coral left-border accent for errors. Auto-dismisses after 8 seconds; click `×` to dismiss earlier.
+2. **Notice under the page header** — names the conversation. Same stack as the indexing / profile-generation progress cards (`NoticeStack` renders `NotificationCard` for each item in `useNotificationStore`). Coral left-border accent for errors. Auto-dismisses after 8 seconds; click `×` to dismiss earlier.
 
 | Code | When it fires | What the UI says |
 |---|---|---|

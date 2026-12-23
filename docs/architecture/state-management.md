@@ -92,13 +92,17 @@ Deleting a conversation, `clear()`, and private mode abort those signals. After 
 
 Changes to a stored conversation (`changeSession` inside the store) run one at a time, together with `loadSession`, because a reply can now finish in a conversation while it is being opened.
 
+**Names and unsent words.** `updateSessionTitle` is the writer naming a conversation, and `suggestSessionTitle` is a generated name, which is ignored once there is one. `drafts` holds the words in the message box by conversation, so they are never sent in another. They last until nopy closes and are not saved. A generated name used to start with a date. `conversationTitle()` (`src/utils/`) hides it on screen; saved titles are not rewritten.
+
+**What is on the page.** `openMostRecent()` opens the conversation last written in when the writer comes to the companion and none is open. It changes nothing about it. `visibleSessionId` is the conversation in front of the writer, which `ChatView` keeps: a reply that fails there says so in the conversation, and one that fails anywhere else gets a notice.
+
 `chatStore` subscribes to `journalStore` for two things: matching older conversations once entries have loaded, and taking the text of a deleted entry out of its conversations. See [`data-pipeline.md`](data-pipeline.md#conversations-and-their-entries).
 
-To open the companion on an entry, a page saves it and calls `navigate('/chat', { state: { talkAbout: entryId } })`. `ChatView` does the rest.
+To open the companion on an entry, a page saves it and calls `navigate('/chat', { state: { talkAbout: entryId } })`. `useArrival` (`components/chat/`) does the rest. Starting an entry's conversation is the only thing the page sends without a press on it.
 
 ### `pendingEntryStore`
 
-Holds one field, `pendingEntryId`: the entry the writer asked to talk about, until `ChatView` can act on it. With a provider set up that is at once. Without one it stays until the companion is next open with a provider ready. `takePendingEntry()` reads and clears it in one step, so an entry is picked up once. Not persisted; cleared by `chatStore.clear()`.
+Holds one field, `pendingEntryId`: the entry the writer asked to talk about, until `useArrival` can act on it. With a provider set up that is at once. Without one it stays until the companion is next open with a provider ready, unless the entry already has a conversation, which can be read without one. `takePendingEntry()` reads and clears it in one step, so an entry is picked up once. Not persisted; cleared by `chatStore.clear()` and by private mode.
 
 ### `settingsStore`
 

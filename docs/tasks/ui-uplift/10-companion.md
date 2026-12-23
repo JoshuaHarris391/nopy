@@ -6,11 +6,11 @@
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. No provider: a way forward instead of a dead end | [ ] | |
-| 2. What it is reading | [ ] | |
-| 3. Words, faces, opening | [ ] | |
-| 4. Layout, and the list in narrow windows | [ ] | |
-| Docs updated | [ ] | |
+| 1. No provider: a way forward instead of a dead end | [x] | f2d7cf0 |
+| 2. What it is reading | [x] | 062e4a6 |
+| 3. Words, faces, opening | [x] | 519d3ed (names: b8636e2, 0cf5411) |
+| 4. Layout, and the list in narrow windows | [x] | 0ce458a |
+| Docs updated | [x] | with each step |
 
 ## Read first
 
@@ -103,4 +103,45 @@ No state of this page is a dead end, and a reader can tell what the companion kn
 
 ## Hand-over
 
-Filled in by the builder: choices made, checks run, what was not tried, and anything found outside this spec.
+### How it works
+
+- `buildSystemPrompt` and `fitMessages` in `contextAssembler.ts` hold the "what fits" decision. `companionPrompt.ts` gathers their input once, and both the send and the strip use it. The prompt's text and order did not change.
+- `useArrival.ts` decides what is showing: the entry the writer asked about, or the most recent conversation (`chatStore.openMostRecent`), which changes and saves nothing.
+- Unsent words are kept per conversation in `chatStore.drafts`. They come back when the conversation is opened again, and last until nopy closes.
+- Tables scroll inside themselves with CSS alone. `renderMarkdown.ts` and its tests are untouched. The rules use the class names that were already there, so `ProfileView.tsx` and `ContextItemViewer.tsx` are untouched too.
+
+### Choices made where the spec was silent
+
+- The strip names the entry first, as in the spec's example, though it is last in the prompt. The rest is in the prompt's order.
+- What does not fit is on its own line, "No room for:". A deleted entry is under "Deleted, so not read:".
+- Empty conversations are passed over when opening the most recent, unless there is nothing else. A conversation already open stays open on return. After a deletion no other one opens by itself.
+- Without a provider, an entry that already has a conversation opens it for reading.
+- The header says "Companion" when no conversation is showing, and leaves out the count at zero messages.
+- A message with no reply at all says "This message got no reply."
+- The input grows to 30% of the window's height, then scrolls.
+
+### Found and fixed on the way
+
+- The page stopped following a new message when it was tall, because its own scrolling counted as the writer's. In development it never followed at all, because an effect that ran twice left it waiting for a cancelled frame.
+
+### Checks
+
+- Full suite: 629 passed. Type check and lint: clean.
+- The two name and draft tests failed before their fix. The other tests were written with or after the code.
+- The prompt was compared with the old assembler over 3000 random inputs, and was identical. That comparison was temporary and is not in the repository.
+- Looked at in Chromium, 1200x800 and 800x600, light and dark, with a stand-in for the provider: no provider with and without conversations, an entry waiting, a reply arriving, failed and stopped replies, a long title, ten items in the strip, a deleted entry, empty and new. Also from an entry through setup and back: nothing sent by the setup, then one reply request and one title request.
+- One earlier run of part of the suite had a failure in `journalList.test.tsx` ("Cannot set properties of undefined (setting 'background-color')"). It passed alone and in the full run. The cause was not looked for.
+
+### Not tried
+
+- The desktop app itself (WebKit), a real provider, and a screen reader.
+
+### For the merge and later specs
+
+- `feat/context-and-settings` also edits `contextAssembler.ts` and `contextResolver.ts`, so expect a small conflict. Its `promptFit.ts` works out what fits by comparing text, and could use `buildSystemPrompt().parts`.
+- The sidebar and `routeLabels.ts` still say "Chat" (not files of this spec).
+- `toggleSessionPanel` in `settingsStore` now has no users outside its test.
+- Opening a conversation that was cut off mid-reply still saves its repair, as spec 16 made it. That is the one case where opening writes to disk.
+- Headings and quotes in replies have no style of their own.
+- `AgentAvatar.tsx` had no users left and was deleted.
+- A shell command that would have written `CompanionSetup.tsx` and `useArrival.ts` was refused by the guard ("this command touches secret material (private key file)"), apparently over the router's location `key` property. That approach was dropped for local state, and the two files, without that text, were created with the Write tool.

@@ -111,7 +111,7 @@ View components are page-level components rendered by the router. Each lives in 
 | View | Directory | Key files |
 |---|---|---|
 | Journal | `components/journal/` | `books/BookshelfView.tsx`, `books/BookView.tsx`, `books/MonthScroll.tsx`, `EntryEditor.tsx`, `EntryPage.tsx`, `PagePreview.tsx`, `EntryNav.tsx`, `EntryMenu.tsx`, `EntryCard.tsx`, `EditorToolbar.tsx` |
-| Chat | `components/chat/` | `ChatView.tsx`, `ChatMessage.tsx`, `ChatInput.tsx`, `ChatSessionList.tsx`, `AgentAvatar.tsx` |
+| Companion | `components/chat/` | `ChatView.tsx`, `useArrival.ts` (what is showing when the writer arrives), `useChatSend.ts`, `ReadingStrip.tsx` and `companionPrompt.ts` (what the next message carries), `CompanionSetup.tsx` (the page without a provider), `ChatMessage.tsx`, `ChatInput.tsx`, `ChatSessionPanel.tsx`, `ChatSessionList.tsx` |
 | Profile | `components/profile/` | `ProfileView.tsx`, `ProfileOverview.tsx` (the profile in short), `EmptyProfile.tsx` (what the page says before there is one), `NextProfile.tsx` (what the next one is written from), `ProfileHistoryPanel.tsx`, `LeafCatcherGame.tsx` |
 | Insights | `components/insights/` | `InsightsView.tsx`, `InsightsSections.tsx`, `InsightsUpdate.tsx` (the update button, its progress and what it left), `useInsightsUpdate.ts`, `charts/` |
 | What nopy reads (`/context`) | `components/context/` | `ContextView.tsx`, `ContextShelf.tsx` ("Reads"), `ContextGrid.tsx` ("Not read"), `ContextCard.tsx`, `ContextBudgetBar.tsx` (the meter), `promptFit.ts`, `ContextNoteEditor.tsx`, `ContextItemViewer.tsx` |
@@ -126,6 +126,14 @@ The list and search of every entry belongs to the journal, so its route sits out
 `useOptionalColumns` measures the table's own width, not the window's: Summary goes first, then Tags.
 
 Cards and untitled rows show the start of an entry through `plainText(markdown, length)` (`utils/plainText.ts`). It takes out the marks it is sure of and leaves the rest as typed, so it never hides words.
+
+### The companion
+
+The header, strip, messages and input share the `reading` frame. What stands between the header and the body uses `.chat-frame` and `pageColumn('reading')` to land on the same edges.
+
+`ChatSessionPanel` keeps its fold with `useFold`. Folded, the list is not rendered. Below 1024px it opens over the page as a layer: Escape, a press outside or choosing a conversation closes it, and focus returns to its toggle, or goes to the input after a choice. The question about deleting is a layer above it, so the panel ignores presses and Tab from there.
+
+`useChatScroll` opens a conversation at its end and follows new text until the writer scrolls up. Only scrolling up stops it.
 
 ### An open entry
 
@@ -152,6 +160,8 @@ Under the choice of provider, Settings says "Runs on this computer" or "Sends te
 ## Showing AI text
 
 Replies, profiles and context cards are markdown. `renderMarkdown()` in `src/utils/renderMarkdown.ts` is the only place where nopy turns text into HTML, and every component that shows markdown calls it. Only markdown's own formatting comes out: HTML in the text is shown as the characters typed, web and mail addresses become links that open outside nopy, and pictures are shown as their description, never loaded. `src/__tests__/utils/renderMarkdown.test.ts` fails if a file parses markdown or writes HTML any other way.
+
+How links, lists and tables look is one set of rules in `src/index.css`, for `.chat-message-content`, `.profile-markdown` and `.context-markdown` together. A table wider than its column scrolls inside itself.
 
 The packaged app also has a content security policy, in `src-tauri/tauri.conf.json`. It allows scripts from the app only, and connections only to the addresses nopy uses. It does not apply under `npm run dev` or `npm run tauri dev`, so check a change against it:
 

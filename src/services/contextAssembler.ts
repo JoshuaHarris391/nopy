@@ -3,11 +3,33 @@ import { entryTitle } from '../utils/entryTitle'
 import type { ChatSession, ChatEntryContext } from '../types/chat'
 import type { PsychologicalProfile } from '../types/profile'
 import type { JournalEntry } from '../types/journal'
-import type { InjectedContextItem } from '../types/context'
+import type { ContextItemKind, InjectedContextItem } from '../types/context'
+
+type Turn = { role: 'user' | 'assistant'; content: string }
+
+/** Something the prompt was asked to carry, and whether there was room for it. */
+export interface PromptPart {
+  kind: ContextItemKind
+  id: string
+  title: string
+  fits: boolean
+}
+
+interface SystemPrompt {
+  system: string
+  /** The chosen items that have something to say, in the prompt's order. */
+  parts: PromptPart[]
+}
+
+interface FittedMessages {
+  messages: Turn[]
+  /** How many of the oldest messages there was no room for. */
+  leftOut: number
+}
 
 interface AssembledContext {
   system: string
-  messages: { role: 'user' | 'assistant'; content: string }[]
+  messages: Turn[]
 }
 
 interface AssembleOptions {
@@ -51,16 +73,22 @@ export function renderProfileBlock(profile: PsychologicalProfile | null): string
   return s
 }
 
+/** The entries the index block lists: those with insights, newest first, at most `limit` of them (0 = all). */
+export function recentEntries(entries: JournalEntry[], limit: number): JournalEntry[] {
+  const sorted = entries
+    .filter((e) => e.indexed && e.summary)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+  return limit > 0 ? sorted.slice(0, limit) : sorted
+}
+
 /**
  * Journal index block: a markdown table of the most recent indexed entries.
  * `limit` caps how many are shown; `0` (or any value <= 0) means no cap — all
  * indexed entries are included.
  */
 export function renderIndexBlock(entries: JournalEntry[], limit: number = DEFAULT_JOURNAL_INDEX_LIMIT): string {
-  const indexed = entries.filter((e) => e.indexed && e.summary)
-  if (indexed.length === 0) return ''
-  const sorted = indexed.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-  const sortedEntries = limit > 0 ? sorted.slice(0, limit) : sorted
+  const sortedEntries = recentEntries(entries, limit)
+  if (sortedEntries.length === 0) return ''
   const table = sortedEntries
     .map((e) => {
       const date = e.createdAt.slice(0, 10)
@@ -101,24 +129,24 @@ export function conversationReserve(window: number): number {
   return Math.min(Math.max(Math.round(0.2 * window), 2_000), 50_000)
 }
 
-export function assembleContext(
-  session: ChatSession,
+/**
+ * The system prompt, and which of the chosen items are in it. The companion's
+ * page asks this too, to say what the next message will carry, so what it says
+ * cannot differ from what is sent.
+ *
+ * Providers reuse a prompt they have seen and charge less for it, so the text
+ * and its order must not change without a reason.
+ */
+export function buildSystemPrompt(
   profile: PsychologicalProfile | null,
   entries: JournalEntry[],
   systemPrompt: string,
-  contextBudget: number = 30000,
-  entryContext?: ChatEntryContext,
-  options: AssembleOptions = {},
-): AssembledContext {
-  const { injectedItems, window, maxOutputTokens = 0, journalIndexLimit = DEFAULT_JOURNAL_INDEX_LIMIT } = options
-
-  console.log('[contextAssembler] ========== ASSEMBLING CONTEXT ==========')
-  console.log('[contextAssembler] Session:', session.id, '| messages:', session.messages.length)
-  console.log('[contextAssembler] Budget:', contextBudget, '| window:', window ?? 'n/a', '| injection:',
-    injectedItems === undefined ? 'default (profile+index)' : `${injectedItems.length} item(s)`)
-
+  entryContext: ChatEntryContext | null | undefined,
+  { injectedItems, window, maxOutputTokens = 0, journalIndexLimit = DEFAULT_JOURNAL_INDEX_LIMIT }: AssembleOptions,
+): SystemPrompt {
   const today = new Date().toLocaleDateString('en-AU', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
   let system = systemPrompt + `\n\nToday's date: ${today}`
+  const parts: PromptPart[] = []
 
   if (injectedItems === undefined) {
     // Back-compat: no workspace selection supplied — inject profile + index.
@@ -127,20 +155,18 @@ export function assembleContext(
   } else {
     // Injection-driven: render the chosen items in order, stopping if the
     // running total would crowd out the live conversation (only when we know
-    // the window). Skips are logged — never silently truncated.
+    // the window). Skips are reported in `parts` — never silently truncated.
     const ceiling = window ? window - maxOutputTokens - conversationReserve(window) : Infinity
     let injectedTokens = estimateTokens(system)
     for (const item of injectedItems) {
       const block = renderInjectedItem(item, profile, entries, journalIndexLimit)
       if (!block) continue
       const blockTokens = estimateTokens(block)
-      if (window && injectedTokens + blockTokens > ceiling) {
-        console.log('[contextAssembler] ✗ Skipped injected item (over window):', item.kind, item.id, `(${blockTokens} tok)`)
-        continue
-      }
+      const fits = !window || injectedTokens + blockTokens <= ceiling
+      parts.push({ kind: item.kind, id: item.id, title: item.title, fits })
+      if (!fits) continue
       system += block
       injectedTokens += blockTokens
-      console.log('[contextAssembler] ✓ Injected:', item.kind, item.id, `(${blockTokens} tok)`)
     }
   }
 
@@ -148,13 +174,19 @@ export function assembleContext(
   if (entryContext) {
     const dateStr = entryContext.date ? new Date(entryContext.date).toLocaleDateString() : 'undated'
     system += `\n\n## Current Session Focus\nThis journal entry is the focus of the entire session. Reference its specific content throughout the conversation when relevant. Do not ask the user to share it — you have the full text below.\n\n**${entryContext.title}** (${dateStr})\n\n${entryContext.content}`
-    console.log('[contextAssembler] ✓ Injected entry context:', entryContext.content.length, 'chars')
   }
 
-  const systemTokens = estimateTokens(system)
-  console.log('[contextAssembler] System prompt:', system.length, 'chars |', systemTokens, 'tokens')
+  return { system, parts }
+}
 
-  const messages: { role: 'user' | 'assistant'; content: string }[] = []
+/** The part of a conversation that fits beside a system prompt of `systemTokens`: the newest messages. */
+export function fitMessages(
+  session: Pick<ChatSession, 'messages' | 'summary'>,
+  systemTokens: number,
+  contextBudget: number,
+  { window, maxOutputTokens = 0 }: AssembleOptions,
+): FittedMessages {
+  const messages: Turn[] = []
 
   // If session has a summary and many messages, inject it as context
   if (session.summary && session.messages.length > 20) {
@@ -166,20 +198,17 @@ export function assembleContext(
       role: 'assistant',
       content: "I remember our conversation. Let's continue from where we left off.",
     })
-    console.log('[contextAssembler] ✓ Injected session summary')
   }
 
   // Window-aware message budget: when we know the window, the whole prompt
   // (system + messages) must fit inside `window − maxOutputTokens`. Otherwise
   // fall back to the flat contextBudget (legacy behaviour).
   const effectiveBudget = window ? Math.min(contextBudget, window - maxOutputTokens) : contextBudget
+  const remainingBudget = effectiveBudget - systemTokens - estimateTokens(JSON.stringify(messages))
 
-  const usedTokens = systemTokens + estimateTokens(JSON.stringify(messages))
-  const remainingBudget = effectiveBudget - usedTokens
-  console.log('[contextAssembler] Effective budget:', effectiveBudget, '| remaining for messages:', remainingBudget)
-
-  const recentMessages: { role: 'user' | 'assistant'; content: string }[] = []
+  const recentMessages: Turn[] = []
   let tokenCount = 0
+  let leftOut = 0
 
   // Walk backwards through messages to get most recent that fit
   for (let i = session.messages.length - 1; i >= 0; i--) {
@@ -187,18 +216,34 @@ export function assembleContext(
     if (msg.streaming) continue
     const msgTokens = estimateTokens(msg.content) + 10 // overhead
     if (tokenCount + msgTokens > remainingBudget && recentMessages.length > 0) {
-      console.log('[contextAssembler] Hit token limit at message index', i, '- truncating older messages')
+      leftOut = session.messages.slice(0, i + 1).filter((m) => !m.streaming && m.content).length
       break
     }
     recentMessages.unshift({ role: msg.role, content: msg.content })
     tokenCount += msgTokens
   }
 
-  messages.push(...recentMessages)
+  return { messages: [...messages, ...recentMessages], leftOut }
+}
 
-  const totalTokens = systemTokens + tokenCount
-  console.log('[contextAssembler] Messages included:', recentMessages.length, 'of', session.messages.length)
-  console.log('[contextAssembler] ========== ASSEMBLED:', totalTokens, 'tokens ==========')
+export function assembleContext(
+  session: ChatSession,
+  profile: PsychologicalProfile | null,
+  entries: JournalEntry[],
+  systemPrompt: string,
+  contextBudget: number = 30000,
+  entryContext?: ChatEntryContext,
+  options: AssembleOptions = {},
+): AssembledContext {
+  const { system, parts } = buildSystemPrompt(profile, entries, systemPrompt, entryContext, options)
+  const systemTokens = estimateTokens(system)
+  const { messages, leftOut } = fitMessages(session, systemTokens, contextBudget, options)
 
+  console.log(
+    '[contextAssembler] Session:', session.id, '| system:', systemTokens, 'tokens | window:', options.window ?? 'n/a',
+    '| items:', parts.map((p) => `${p.fits ? '✓' : '✗'} ${p.id}`).join(', ') || 'default or none',
+    '| entry:', entryContext ? 'yes' : 'no', '| messages:', messages.length, 'of', session.messages.length,
+    leftOut > 0 ? `(${leftOut} oldest left out)` : '',
+  )
   return { system, messages }
 }

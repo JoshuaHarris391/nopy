@@ -2,13 +2,14 @@ import { useState, useRef, useEffect } from 'react'
 import { formatDistanceToNow } from 'date-fns'
 import { Plus, Pencil, Trash2, Loader2 } from 'lucide-react'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
+import { conversationTitle } from '../../utils/conversationTitle'
 import type { ChatSessionMeta } from '../../types/chat'
 
 interface ChatSessionListProps {
   sessions: ChatSessionMeta[]
   activeSessionId: string | null
   onSelect: (id: string) => void
-  onCreate: () => void
+  onCreate?: () => void
   onRename: (id: string, title: string) => void
   onDelete: (id: string) => void
   generatingTitleId: string | null
@@ -26,7 +27,10 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
   const [pendingDelete, setPendingDelete] = useState<ChatSessionMeta | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const newButtonRef = useRef<HTMLButtonElement>(null)
+  const headingRef = useRef<HTMLSpanElement>(null)
   const openButtonRefs = useRef(new Map<string, HTMLButtonElement>())
+  /** The name the rename field opened with. */
+  const renamedFrom = useRef('')
   /** The row to focus once its rename field has closed. */
   const focusAfterRename = useRef<string | null>(null)
   /** The conversation being deleted, and the row to focus once it has gone. */
@@ -49,17 +53,20 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
     focusAfterDelete.current = null
     if (document.activeElement !== document.body) return
     const next = target.nextId ? openButtonRefs.current.get(target.nextId) : undefined
-    ;(next ?? newButtonRef.current)?.focus()
+    ;(next ?? newButtonRef.current ?? headingRef.current)?.focus()
   }, [sessions])
 
   const startRename = (session: ChatSessionMeta) => {
     setEditingId(session.id)
-    setEditValue(session.title)
+    setEditValue(conversationTitle(session.title))
+    renamedFrom.current = conversationTitle(session.title)
   }
 
   const commitRename = (session: ChatSessionMeta) => {
     const title = editValue.trim()
-    if (title && title !== session.title) onRename(session.id, title)
+    // A generated name can arrive while the field is open. Only what the
+    // writer changed replaces it.
+    if (title && title !== renamedFrom.current) onRename(session.id, title)
     setEditingId(null)
   }
 
@@ -68,6 +75,8 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
     // Focus is about to move to the row's button, which would otherwise
     // receive the same Enter and open the conversation.
     e.preventDefault()
+    // Escape ends the renaming. It must not also close the list it is in.
+    e.stopPropagation()
     focusAfterRename.current = session.id
     if (e.key === 'Enter') commitRename(session)
     else setEditingId(null)
@@ -85,21 +94,22 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
   return (
     <div
       className="flex flex-col border-r overflow-hidden h-full"
-      style={{ width: 300, background: 'var(--warm-cream)', borderColor: 'var(--stone)' }}
+      style={{ width: '100%', background: 'var(--warm-cream)', borderColor: 'var(--stone)' }}
     >
       <div className="flex items-center justify-between border-b flex-shrink-0" style={{ height: 64, padding: '0 24px', borderColor: 'var(--stone)' }}>
-        <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-ui)', fontWeight: 600, color: 'var(--ink)' }}>
-          Sessions
+        <span ref={headingRef} tabIndex={-1} style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-ui)', fontWeight: 600, color: 'var(--ink)', outline: 'none' }}>
+          Conversations
         </span>
-        <button
+        {onCreate && <button
           ref={newButtonRef}
           onClick={onCreate}
-          aria-label="Start a conversation"
+          aria-label="New conversation"
+          title="New conversation"
           className="nopy-focus flex items-center justify-center cursor-pointer"
           style={{ width: 30, height: 30, borderRadius: 'var(--radius-sm)', background: 'transparent', border: 'none', color: 'var(--sage)', transition: 'all var(--transition-gentle)' }}
         >
           <Plus size={16} strokeWidth={2} />
-        </button>
+        </button>}
       </div>
       <div className="flex-1 overflow-y-auto">
         {activeSessions.length === 0 ? (
@@ -152,7 +162,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
                         style={{ minWidth: 0, padding: '12px 4px 12px 24px', background: 'transparent', border: 'none', outlineOffset: -2 }}
                       >
                         <span className="flex items-center gap-1.5" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-ui)', fontWeight: 500, color: 'var(--ink)', marginBottom: 2 }}>
-                          <span className="truncate">{session.title}</span>
+                          <span className="truncate" title={conversationTitle(session.title)}>{conversationTitle(session.title)}</span>
                           {generatingTitleId === session.id && (
                             <Loader2 size={12} color="var(--sage)" className="animate-spin" style={{ flexShrink: 0 }} />
                           )}
@@ -166,7 +176,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
                       >
                         <button
                           type="button"
-                          aria-label={`Rename ${session.title}`}
+                          aria-label={`Rename ${conversationTitle(session.title)}`}
                           title="Rename"
                           onClick={() => startRename(session)}
                           className="nopy-focus flex items-center justify-center cursor-pointer"
@@ -176,7 +186,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
                         </button>
                         <button
                           type="button"
-                          aria-label={`Delete ${session.title}`}
+                          aria-label={`Delete ${conversationTitle(session.title)}`}
                           title="Delete"
                           onClick={() => setPendingDelete(session)}
                           className="nopy-focus flex items-center justify-center cursor-pointer"
@@ -197,7 +207,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
       <ConfirmDialog
         open={pendingDelete !== null}
         title="Delete this conversation?"
-        body={pendingDelete ? `“${pendingDelete.title}” will be removed permanently. This cannot be undone.` : ''}
+        body={pendingDelete ? `“${conversationTitle(pendingDelete.title)}” will be removed permanently. This cannot be undone.` : ''}
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}
       />
@@ -209,7 +219,7 @@ function SessionMeta({ session }: { session: ChatSessionMeta }) {
   return (
     <span className="block" style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', color: 'var(--sage-text)', marginTop: 2 }}>
       {formatDistanceToNow(new Date(session.updatedAt), { addSuffix: true })}
-      {session.messageCount > 0 && ` · ${session.messageCount} msgs`}
+      {session.messageCount > 0 && ` · ${session.messageCount} ${session.messageCount === 1 ? 'message' : 'messages'}`}
     </span>
   )
 }
