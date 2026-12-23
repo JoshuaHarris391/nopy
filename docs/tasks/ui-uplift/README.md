@@ -15,8 +15,11 @@ The review ran in a browser with a simulated file system. It did not cover the p
 | Reopen the last journal at launch? | Yes, when there is exactly one recent journal. The launcher stays for everyone else. |
 | Should insights update by themselves? | No. Updating stays a button the writer presses. |
 | Regroup the sidebar? | Yes: Write, Talk, Look back. |
-| Sharp or rounded cards? | Sharp, as DESIGN.MD asks, through one token (`--radius-surface`) so it can be reversed in one line. |
+| Sharp or rounded cards? | Barely softened: 3px, always less than a button's 6px, through one token (`--radius-surface`). They were sharp until the owner had used them for real. |
 | The leaf game? | Off the empty Profile page. It stays for the wait while a profile is written. |
+| How quiet is a conversation? | Only the conversation, and one way back. The sidebar and every list leave the page. |
+| What does Companion open? | A page that shows where the writer left off, and past conversations by month. |
+| When do message times show? | Only when a message is pointed at. |
 
 ## How this is run
 
@@ -29,11 +32,12 @@ The review ran in a browser with a simulated file system. It did not cover the p
 | Is anything pushed? | No. The repository is public, so pieces are checked and merged on this computer until the owner says otherwise. Owner, 23 December. |
 | Who opens the real app? | The owner. Builders use a browser with a simulated disk and invented entries, never the real journal. |
 
-## Three passes
+## Four passes
 
 1. **Protect the writing.** Done when no way out of an entry loses a word.
 2. **Settle the layout.** Done when every page holds together at 800 × 600.
 3. **Shorten the path.** Done when a new person can say what each page is for.
+4. **Quiet the companion.** Added on 23 December, after the owner had talked with it for real. Done when a conversation has nothing around it but a place to write and a way back.
 
 ## Work packages
 
@@ -58,11 +62,19 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch`, then `fix/journal-change` | 1, 3 | Merged; owner to try the launch in the real app |
 | 3 | How AI text is shown, and what the window may contact. No spec here; see "Showing AI text" in `docs/architecture/components.md` | `fix/render-ai-text`, cut from v0.11.2 so it can also be released alone | 1 | Merged; owner to try a packaged build |
 | 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs`, then `fix/small-window-month` | all | Merged |
+| 5 | [17 Soft corners and plain names](17-soft-corners-and-plain-names.md) | `feat/soft-corners-and-plain-names` | 2, 4 | Building |
+| 5 | [18 A page for past conversations](18-past-conversations.md) | `feat/past-conversations` | 4 | Building |
+| 6 | [19 The quiet room](19-quiet-room.md) | `feat/quiet-room` | 4 | Waits for 17 and 18 |
+| 6 | [20 What goes with your words](20-reading-line.md) | `feat/reading-line` | 4 | Waits for 17 and 18 |
 
 ## Plan log
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, director:** the way back from a conversation goes where the writer came from, as everywhere in nopy: "Companion", or "Entry" after "Talk it through" (specs 18 and 19).
+- **23 December, director:** updating insights or writing a profile is not shown beside a conversation. Its end still raises a notice (spec 19).
+- **23 December, director:** the icons that stayed on four rows at once could not be made to happen in Chromium or in Playwright's WebKit. Instead of guessing at a cause, one piece of state now decides which row shows its menu, so two can never show (spec 18).
+- **23 December, owner:** the plan for a quieter companion is approved with four answers: the sidebar and the list leave while talking; Companion opens a page that shows where you left off; surfaces get 3px corners in the whole app; message times show only when pointed at. This replaces two earlier choices: sharp cards, and opening the last conversation at once.
 - **23 December, director:** the documents say exactly what leaves the computer, including the three requests nopy makes for itself: typefaces from Google, a public list of model sizes from GitHub, and a provider's own list of models. What the app does was not changed; whether to stop the first two is a question for the owner (spec 14).
 - **23 December, director:** in a window under 1024px the Search button on the shelf and a month is an icon, so that the way back stays readable, and the row of months scrolls to the open one (`fix/small-window-month`).
 - **23 December, director:** changing journal stops an update of insights. It used to go on sending entries of the journal that was left (`fix/journal-change`).
@@ -139,7 +151,7 @@ Packages rely on these across branches. Changing one means updating this table a
 | `stopGenerating()` on the profile store | 06 | 12, 13 |
 | Text tokens `--forest-text` (05), `--sage-text`, `--bark-text`, `--coral-text`, `--green-text`, `--on-accent`, `--on-danger` | 04 | everything after |
 | Size tokens `--text-meta` 12, `--text-label` 13, `--text-ui` 14, `--text-body` 18, `--text-title` 20, `--text-h2` 24, `--text-h1` 32, `--text-display` 44 | 04 | everything after |
-| `--radius-surface: 0px` for cards, panels and dialogs | 04 | everything after |
+| `--radius-surface: 3px` for cards, panels and dialogs | 04, changed by 17 | everything after |
 | `isInsightOutdated(entry)` and `needsInsight(entry)` in `services/entryRecords.ts` | 06 | 08, 09, 11, 12 |
 | `conversationForEntry(sessions, entryId)` and `openConversationForEntry(entry)` | 07 | 09, 10 |
 | Opening the companion from an entry: `navigate('/chat', { state: { talkAbout: entryId } })` | 07 | 09, 10 |
@@ -155,6 +167,10 @@ Packages rely on these across branches. Changing one means updating this table a
 | `ending` on the profile store: the run is over and only its last words are on screen | 12 | 13 |
 | `startReply(sessionId, question?)` returns a `Reply`; `needsReply(session)` says when to offer "Try again"; a message's `unfinished` and `error` | 16 | 10 |
 | `startRequest(sessionId)` for any other request about a conversation, so private mode can stop it | 16 | 10 |
+| `entryInWords(entry, now)` in `src/utils/entryTitle.ts`: how a sentence speaks of an entry, "Tuesday's entry" when it has no title of its own | 17 | 19, 20 |
+| `/chat` is the companion's page and `/chat/:id` one conversation, on one route so the page stays mounted between them | 18 | 19, 20 |
+| `ConversationMenu` in `components/chat/`: rename and delete, for a row and for a conversation's own page | 18 | 19 |
+| `src/utils/dayInWords.ts`: "this afternoon", "Yesterday", "17 December" | 18 | 19 |
 
 ## One name for each thing
 
