@@ -81,8 +81,9 @@
   --text-h1: 32px;
   --text-display: 44px;
 
-  /* Cards, panels and dialogs are cut; things a person presses are rounded. */
-  --radius-surface: 0px;
+  /* Cards, panels and dialogs are barely softened, always less than what a person
+     presses. A block with only a bar at its left keeps that edge straight. */
+  --radius-surface: 3px;
   --radius-sm: 6px;
   --transition-gentle: 280ms ease-out;
   --transition-fast: 150ms ease-out;
@@ -396,7 +397,7 @@ body::before {
   padding: 8px 16px;
   border-left: 3px solid var(--amber);
   background: var(--warm-cream);
-  border-radius: var(--radius-surface);
+  border-radius: 0 var(--radius-surface) var(--radius-surface) 0; /* the bar stays straight */
   color: var(--bark-text);
   font-style: italic;
 }

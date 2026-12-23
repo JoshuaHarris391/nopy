@@ -66,7 +66,7 @@ export function ContextItemViewer({ title, markdown, fullPageLabel, control, onO
         .context-markdown p { margin: 0 0 12px; }
         .context-markdown ul, .context-markdown ol { margin: 0 0 12px; padding-left: 22px; }
         .context-markdown li { margin-bottom: 4px; }
-        .context-markdown blockquote { border-left: 3px solid var(--amber); padding: 8px 16px; margin: 14px 0; color: var(--bark-text); font-style: italic; background: var(--warm-cream); border-radius: var(--radius-surface); }
+        .context-markdown blockquote { border-left: 3px solid var(--amber); padding: 8px 16px; margin: 14px 0; color: var(--bark-text); font-style: italic; background: var(--warm-cream); border-radius: 0 var(--radius-surface) var(--radius-surface) 0; }
         .context-markdown strong { font-weight: 600; color: var(--ink); }
         .context-markdown hr { border: none; border-top: 1px solid var(--stone); margin: 20px 0; }
         .context-markdown table { border-collapse: collapse; width: 100%; margin: 0 0 12px; font-size: var(--text-label); }

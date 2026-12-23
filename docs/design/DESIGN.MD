@@ -45,7 +45,7 @@ Nopy is a place the user goes *to slow down*. Every decision is measured against
 
 ### V. Architecture Is Cut, Interaction Is Held
 
-Containers (cards, panels, page surfaces) have sharp corners — they are *architectural*, like the trimmed edge of a page or the cut of a book block. Interactive elements (buttons, inputs, tags) have gentle rounding — they are *things the user touches*, and a hand-held object has no points. This mixed geometry is the single most distinctive formal choice in the system. It rejects the uniform 16px-rounded language of every other wellness app.
+Containers (cards, panels, dialogs) are barely softened — they are *architectural*, like a trimmed page that has been handled for years. The page itself, the sidebar and the book covers stay square. Interactive elements (buttons, inputs, tags) are always rounder than the surface they sit on — they are *things the user touches*, and a hand-held object has no points. This mixed geometry is the single most distinctive formal choice in the system. It rejects the uniform 16px-rounded language of every other wellness app.
 
 ### VI. Two Registers, One Material
 
@@ -300,16 +300,19 @@ Content areas are capped at `--content-max: 720px`. This produces a reading line
 
 Nopy uses two corner radii, applied by *role*, not by aesthetic preference.
 
-**Sharp (`--radius-surface: 0px`) — architectural elements:**
-- Page surfaces and backgrounds
-- Sidebar, navigation rails
+**Barely softened (`--radius-surface: 3px`) — surfaces:**
 - Cards, panels, content containers
-- Modals, sheets, drawers
-- Section dividers and content wells
+- Dialogs, popovers, notices
+- The writer's messages and quotes
 
-These are the *page*. They have the trimmed edge of a book block.
+These are cut like paper, and then used. A trimmed page that has been handled for years has lost its point but not its edge. The rule is *barely softened, always less than a button*.
 
-Every container takes its corner from this one token, and none writes a number of its own. Sharp cards are the most distinctive choice here and the easiest to second-guess, so the decision is kept in a single line of `src/index.css`: set `--radius-surface` to `14px` and every card, panel and dialog is rounded.
+Every container takes its corner from this one token, and none writes a number of its own, so one line of `src/index.css` changes them all.
+
+A few things hold to a straight edge:
+- The page, the sidebar and the writing surface are square, because they are not a card lying on the page. So are the book covers on the shelf: they are cut book cloth.
+- A block marked only by a bar at its left, such as a quote, keeps that side straight. Rounded, the bar looks bent. A card with a line all the way round is rounded on all four corners, bar or not.
+- Two boxes that meet are one panel: only its outer corners are softened.
 
 **Gently rounded (`--radius-sm: 6px`) — interactive elements:**
 - Buttons, links that look like buttons, menu items
@@ -320,7 +323,7 @@ These are *things the user touches*. A held object has no sharp points. The gent
 
 **Exception:** Avatars, mood dots, and other circular markers remain fully circular. Pills — tags, markers, switches — have round ends.
 
-The test: *Is this element a surface that holds content, or an object the user acts upon?* Surfaces are cut. Objects are held.
+The test: *Is this element a surface that holds content, or an object the user acts upon?* Surfaces are softened by 3px, objects by 6px.
 
 ### 6.2 Borders and Rules
 
