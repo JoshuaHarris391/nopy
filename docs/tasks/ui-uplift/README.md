@@ -25,7 +25,7 @@ The review ran in a browser with a simulated file system. It did not cover the p
 
 | Question | Answer |
 |---|---|
-| Who builds? | Opus 5.6 subagents at medium effort, each in its own worktree. Owner, 23 December. |
+| Who builds? | Opus 5.6 subagents at medium effort, each in its own worktree. High effort for spec 24. Owner, 23 December. |
 | How many at once? | Two, so each one can be checked properly. |
 | Where does it land? | `ui-uplift`, by merge commit, after the director has read the diff and re-run every check. Owner, 23 December. |
 | What needs the owner's word? | `main`, releases, and any paid AI request. None has been given. |
@@ -69,11 +69,14 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 7 | [21 Month cards in private mode](21-private-month-cards.md) | `feat/private-month-cards` | 3 | Merged |
 | 7 | [22 No requests of its own](22-no-requests-of-its-own.md) | `feat/no-requests-of-its-own` | 1 | Merged; owner to try a packaged build |
 | 8 | [23 Words that appear like ink](23-words-like-ink.md) | `feat/words-like-ink` | 4 | Merged; owner to try, the pace is a matter of taste |
+| 9 | [24 One scroll for a reply](24-one-scroll.md) | `feat/one-scroll` | 4 | Building |
 
 ## Plan log
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, owner:** the page no longer moves with every new line of a reply. When the words reach the bottom it makes one large, smooth scroll that puts the beginning of the reply at the top (spec 24). Built by a subagent at high effort, at the owner's word.
+- **23 December, director:** after that one scroll the page lies still, also when the reply is longer than the view. Words come up about three times as fast as people read, so a second scroll would take away what has not been read yet (spec 24).
 - **23 December, owner:** a reply should fade in, "smooth almost harry potter type feel of words appearing on the page", instead of arriving in jerks (spec 23).
 - **23 December, director:** the pace is the page's own: about 25 words a second, each fading in over 0.7 seconds, and never more than about 3 seconds behind. The numbers stand in one place, for the owner to try others (spec 23).
 - **23 December, owner, after trying it:** "I can still see the fast text streaming under the transparency of the fade effect". The page kept up with the provider, so its stream still showed. Now the page keeps its own pace of 14 words a second, a fade takes 1.6 seconds and starts slowly, and words begin a little unevenly (spec 23). This replaces the numbers above.
