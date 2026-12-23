@@ -1,16 +1,16 @@
 # 17 Soft corners and plain names
 
-**Status:** not started. **Wave 5**, branch `feat/soft-corners-and-plain-names`. Built beside spec 18, which owns the companion's page and its list of conversations.
+**Status:** built, waiting for review. **Wave 5**, branch `feat/soft-corners-and-plain-names`. Built beside spec 18, which owns the companion's page and its list of conversations.
 
 ## Progress
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. Names without tags | [ ] | |
-| 2. An entry in words | [ ] | |
-| 3. Corners | [ ] | |
-| Docs updated | [ ] | with each step |
-| Hand-over written | [ ] | |
+| 1. Names without tags | [x] | `6d62544` (failing tests), `162bd8d` |
+| 2. An entry in words | [x] | `487ecb2` |
+| 3. Corners | [x] | `2a13e5d`, `e1f4bad` |
+| Docs updated | [x] | with each step |
+| Hand-over written | [x] | |
 
 ## Why
 
@@ -83,3 +83,35 @@ Failing first for the names, because they are faults.
 ## Done when
 
 No card in nopy has a hard point or a child that pokes through, and nobody is shown a tag or a file's name where a name belongs.
+
+## Hand-over
+
+### Choices made
+
+- **`namedByWriter` on a conversation.** It is set when the writer names one, and saved in `chat.ndjson`. Without it, "<sigh>" typed by the writer cannot be told from "<title>" saved from a model, and the repair would replace it. Names typed before this version have no mark, so one that is nothing but a tag is replaced once.
+- **The repair is narrower than "empty once cleaned".** The name must also hold a tag. An old name such as "***" may be the writer's, so it stays.
+- **A name that is nothing but a tag is shown as it is.** After the repair, only the writer can have typed one. In a longer name a tag is hidden on screen, whoever typed it: "<b>Work" shows as "Work". The saved name keeps it.
+- **An entry with only a file's name** gives its conversation the date in words, "Wednesday 23 December 2026". "Today's entry" would be wrong the next day, because this name is saved.
+- `entryInWords()` also treats a title that is the entry's own date in words as no title. A conversation's copy of an untitled entry has that as its title.
+- A date followed by a number, as in `2026-12-23-2.md`, counts as only a date.
+- The naming rule is in a new file, `src/services/conversationNames.ts`, because the send pipeline and the store both use it.
+
+### Corners
+
+- Changed besides the token: blocks marked only by a bar at the left (quotes, the profile's summary and patterns, the card for a local AI) keep that side straight. The open profile history and its header are one panel. The bar on a hovered entry card no longer has a rounding of its own.
+- Cards with a line all round and a thicker left side (notices, what the companion reads) are rounded on all four corners.
+- Square on purpose: tables in a text, which are ruled lines and not a card; the sidebar, page, book covers and writing surface, as the spec says.
+
+### Checks
+
+- Whole suite: 671 tests in 91 files pass. Type check and lint pass. After the last change, to the entry card's bar only, the type check, lint and the two test files for a month and the list ran again and pass.
+- No existing test changed its expectation. Seven tests are new. Taking the `stale()` checks out makes the journal-change test fail, as it should.
+- Looked at 22 views in light and dark: 1200 x 800 in Chromium and WebKit at a scale of 4, and 800 x 600 in Chromium. 28 close-ups of corners were read per theme and browser.
+- Not looked at: the help tooltip, the launcher's folder preview, the "Loaded" line in the local AI card, the new journal dialog, and a card while it is dragged. All take the token and have no child at the corner in the code.
+
+### Found and not fixed
+
+- The strip's "Deleted, so not read" line can still show a file's name, such as "2026-12-23". The spec limits the change in that file to the entry's name.
+- A file named `2026-12-23-0930.md` without details inside is imported with the title "0930", because only the date is taken off. It cannot be told from a title such as "1984".
+- A local model that writes its reasoning into its answer would have the first line of it taken as the name. Nothing in the app removes such text today.
+- Entry cards and the launcher's rows show the browser's blue focus ring, not nopy's amber one. It follows the corner.
