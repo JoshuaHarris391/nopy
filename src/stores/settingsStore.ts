@@ -112,7 +112,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'nopy-settings',
-      version: 12,
+      version: 13,
       // v0 → v1 added the local-LLM fields (provider/localBaseUrl/localModel).
       // v1 → v2 added the OpenAI fields (openaiApiKey/openaiModel).
       // v2 → v3 added per-provider lightweight model slots. Anthropic seeds
@@ -141,6 +141,8 @@ export const useSettingsStore = create<SettingsState>()(
       // the dispatcher's fallback keeps single-model setups working.
       // v11 → v12 added entryTextSize. Seeds to the size every entry opened at
       // before it was remembered.
+      // v12 → v13 puts the journal in use on the list of recent ones. Changing
+      // journal in Settings used to leave it out.
       migrate: (persistedState, version) => {
         const state = persistedState as Partial<UserSettings> & Record<string, unknown>
         let next = state
@@ -222,6 +224,12 @@ export const useSettingsStore = create<SettingsState>()(
           next = {
             ...next,
             entryTextSize: next.entryTextSize ?? DEFAULT_TEXT_SIZE,
+          }
+        }
+        if (version < 13) {
+          const { journalPath, recentJournals = [] } = next
+          if (journalPath && !recentJournals.some((j) => j.path === journalPath)) {
+            next = { ...next, recentJournals: recordJournalEntry(recentJournals, journalPath) }
           }
         }
         return next
