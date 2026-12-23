@@ -1,10 +1,4 @@
 import '@testing-library/jest-dom/vitest'
-import { configure } from '@testing-library/react'
-
-// `findBy` and `waitFor` give up after one second by default. With the whole
-// suite running, opening the editor can take longer than that on a busy
-// computer, which looks like a missing button.
-configure({ asyncUtilTimeout: 4000 })
 
 // jsdom doesn't implement matchMedia, but components that adapt to the OS theme
 // (Sidebar, JournalLauncher) call it on mount. Provide a minimal stub that

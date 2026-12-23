@@ -30,6 +30,11 @@ function openAt(path: string) {
 
 const expectPath = (path: string) => waitFor(() => expect(window.location.pathname).toBe(path))
 const searchBox = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Search entries' })
+/** The address changes a moment before the page does, so after going somewhere wait for the list itself. */
+const listShown = async () => {
+  await expectPath('/journal/list')
+  await screen.findByRole('textbox', { name: 'Search entries' })
+}
 const entryLinks = () => within(screen.getByRole('table')).queryAllByRole('link').map((a) => a.textContent)
 
 beforeEach(() => {
@@ -72,7 +77,7 @@ describe('All entries: the journal as a list', () => {
     useSettingsStore.setState({ privateMode: true })
     openAt('/journal/books/2026/09')
     fireEvent.click(screen.getByRole('button', { name: 'Search' }))
-    await expectPath('/journal/list')
+    await listShown()
 
     expect(searchBox()).toHaveFocus()
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Date', 'Title', 'Mood'])
@@ -115,7 +120,7 @@ describe('All entries: the journal as a list', () => {
      * open detail and the tint on the row are there.
      */
     openAt('/index')
-    await expectPath('/journal/list')
+    await listShown()
     fireEvent.change(searchBox(), { target: { value: 'rain' } })
     fireEvent.click(screen.getByRole('button', { name: 'Show details for September rain' }))
 
@@ -126,7 +131,7 @@ describe('All entries: the journal as a list', () => {
     await expectPath(`/journal/${RAIN}`)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Back to All entries' }))
-    await expectPath('/journal/list')
+    await listShown()
     expect(searchBox()).toHaveValue('rain')
     expect(entryLinks()).toEqual(['September rain'])
     expect(screen.getByRole('button', { name: 'Hide details for September rain' })).toHaveAttribute('aria-expanded', 'true')
@@ -190,7 +195,7 @@ describe('All entries: the journal as a list', () => {
     pushed.mockRestore()
 
     act(() => window.history.back())
-    await expectPath('/journal/list')
+    await listShown()
     fireEvent.click(await screen.findByText('A quiet night in.'), { detail: 1 })
     await expectPath(`/journal/${RAIN}`)
   })
