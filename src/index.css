@@ -390,6 +390,26 @@ body::before {
   margin-bottom: 0.85em;
   padding-left: 24px;
 }
+.chat-message-content :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-heading);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  margin: 1.2em 0 0.5em;
+}
+.chat-message-content :is(h1, h2) { font-size: var(--text-title); }
+.chat-message-content blockquote {
+  margin: 0 0 0.85em;
+  padding: 8px 16px;
+  border-left: 3px solid var(--amber);
+  background: var(--warm-cream);
+  border-radius: var(--radius-surface);
+  color: var(--bark-text);
+  font-style: italic;
+}
+.chat-message-content :is(h1, h2, h3, h4, h5, h6, blockquote):first-child { margin-top: 0; }
+.chat-message-content blockquote:last-child { margin-bottom: 0; }
 :is(.chat-message-content, .profile-markdown, .context-markdown) {
   overflow-wrap: break-word; /* a long address must not widen the page */
 }
