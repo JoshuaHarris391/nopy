@@ -401,7 +401,7 @@ describe('What the companion is reading', () => {
   const strip = () => screen.getByRole('group', { name: 'What the companion reads' })
   /** The names on the line of the strip that starts with these words. */
   const names = (start: string) => {
-    const line = [...strip().children].find((l) => l.textContent!.startsWith(start))
+    const line = [...strip().firstElementChild!.children].find((l) => l.textContent!.startsWith(start))
     return line ? [...line.querySelectorAll('.reading-strip-name')].map((n) => n.textContent) : []
   }
   /** Where each of these stands in a request. -1 when it is not there. */
@@ -593,5 +593,72 @@ describe('Coming to the companion', () => {
     await press('Leave')
     await then(() => third.fail(new Error('The line went dead.')))
     await waitFor(() => expect(notices()).toEqual(['No reply in “About work”', 'No reply in “About Dad”']))
+  })
+})
+
+describe('The list of conversations in a narrow window', () => {
+  const realMatchMedia = window.matchMedia
+  beforeEach(() => {
+    window.matchMedia = ((query: string) => ({
+      ...realMatchMedia(query), matches: query.includes('1023px'),
+    })) as typeof window.matchMedia
+  })
+  afterEach(() => { window.matchMedia = realMatchMedia })
+  const list = () => screen.queryByRole('dialog', { name: 'Conversations' })
+  const toggle = (name: string) => screen.getByRole('button', { name })
+
+  it('opens over the page and is easy to leave, without changing the remembered choice', async () => {
+    /**
+     * Below 1024 pixels there is no room for the list beside the page. nopy
+     * used to fold it by overwriting the writer's own choice, so it was still
+     * folded in a wide window later. Folded, it was only 0 pixels wide, and Tab
+     * walked through conversations nobody could see. While it covers the page
+     * it is a layer of its own: Escape closes the top one only, Tab goes round
+     * inside, and focus is never lost.
+     *
+     * Input: a narrow window; open the list; Shift+Tab; ask to delete a
+     * conversation and press Escape; rename one and press Escape; Escape
+     * again. Open it once more and press outside, then choose a conversation.
+     * Expected: nothing of the list is on the page at first. Each Escape ends
+     * only what is on top. Escape and a press outside return focus to the
+     * toggle. Choosing closes the list and puts the cursor in the box.
+     */
+    await openJournal(conversation('work', 'About work'), conversation('dad', 'About Dad'))
+    renderApp()
+    await screen.findByRole('heading', { name: 'About work' })
+    expect(screen.queryByRole('button', { name: /^About Dad/ })).toBeNull()
+
+    fireEvent.click(toggle('Show conversations'))
+    const row = screen.getByRole('button', { name: /^About work/ })
+    expect(row).toHaveFocus()
+    fireEvent.keyDown(row, { key: 'Tab', shiftKey: true })
+    expect(list()).toContainElement(document.activeElement as HTMLElement)
+
+    const escape = () => fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete About Dad' }))
+    const question = screen.getByRole('dialog', { name: 'Delete this conversation?' })
+    fireEvent.pointerDown(within(question).getByRole('button', { name: 'Cancel' }))
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
+    expect(within(question).getByRole('button', { name: 'Delete' })).toHaveFocus()
+    escape()
+    expect(screen.queryByRole('dialog', { name: 'Delete this conversation?' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Rename About Dad' }))
+    escape()
+    expect(screen.queryByRole('textbox', { name: 'Conversation title' })).toBeNull()
+    expect(list()).toBeInTheDocument()
+    escape()
+    expect(list()).toBeNull()
+    expect(toggle('Show conversations')).toHaveFocus()
+
+    fireEvent.click(toggle('Show conversations'))
+    fireEvent.pointerDown(screen.getByRole('heading', { name: 'About work' }))
+    expect(list()).toBeNull()
+    expect(toggle('Show conversations')).toHaveFocus()
+
+    fireEvent.click(toggle('Show conversations'))
+    await open('dad', 'About Dad')
+    expect(list()).toBeNull()
+    expect(await input()).toHaveFocus()
+    expect(useSettingsStore.getState().sessionPanelCollapsed).toBe(false)
   })
 })

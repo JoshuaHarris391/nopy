@@ -1,4 +1,4 @@
-import { useEffect, useCallback } from 'react'
+import { useEffect, useCallback, useRef } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
 import { useChatStore } from '../../stores/chatStore'
@@ -8,7 +8,7 @@ import { useModelCatalogStore } from '../../stores/modelCatalogStore'
 import { isLlmConfigured } from '../../services/llm'
 import { conversationTitle } from '../../utils/conversationTitle'
 import { useLocalModels } from '../../hooks/useLocalModels'
-import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { pageColumn } from '../ui/pageWidth'
 import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { MainHeader } from '../ui/MainHeader'
@@ -27,9 +27,6 @@ export function ChatView() {
   const ready = isLlmConfigured(llmConfig)
   // Ask LM Studio how much its model can take only when it is the one in use.
   const { models: localModels } = useLocalModels(llmConfig.provider === 'local' ? llmConfig.localBaseUrl : '')
-  const sessionPanelCollapsed = useSettingsStore((s) => s.sessionPanelCollapsed)
-  const toggleSessionPanel = useSettingsStore((s) => s.toggleSessionPanel)
-  const setSessionPanelCollapsed = useSettingsStore((s) => s.setSessionPanelCollapsed)
   const showTokenUsage = useSettingsStore((s) => s.showTokenUsage)
   const sessions = useChatStore((s) => s.sessions)
   const activeSession = useChatStore((s) => s.activeSession)
@@ -65,13 +62,7 @@ export function ChatView() {
   // to the model's real window.
   useEffect(() => { useModelCatalogStore.getState().ensure() }, [])
 
-  // Auto-collapse session panel below 1024px. One-way: never auto-expands.
-  const isNarrow = useMediaQuery('(max-width: 1023px)')
-  useEffect(() => {
-    if (isNarrow) setSessionPanelCollapsed(true)
-  }, [isNarrow, setSessionPanelCollapsed])
-
-  const { scrollContainerRef, messagesEndRef, handleScroll, snapToBottom } = useChatScroll(activeSession?.messages)
+  const { scrollContainerRef, messagesEndRef, handleScroll, snapToBottom } = useChatScroll(activeSession)
 
   const { handleSend, retry, generatingTitleId } = useChatSend({
     llmConfig,
@@ -91,6 +82,8 @@ export function ChatView() {
     return () => setVisibleSession(null)
   }, [shownId, setVisibleSession])
 
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+
   const handleNewSession = useCallback(async () => {
     await startConversation()
   }, [startConversation])
@@ -98,6 +91,8 @@ export function ChatView() {
   const handleSelectSession = async (id: string) => {
     readInstead()
     await loadSession(id)
+    // The one that was open already does not open again, so say it here.
+    inputRef.current?.focus()
   }
 
   const isStreaming = shown?.messages.some((m) => m.streaming) ?? false
@@ -105,8 +100,6 @@ export function ChatView() {
   return (
     <div className="flex flex-1 overflow-hidden relative">
       <ChatSessionPanel
-        collapsed={sessionPanelCollapsed}
-        onToggle={toggleSessionPanel}
         sessions={sessions}
         activeSessionId={waitingEntry ? null : activeSessionId}
         onSelect={handleSelectSession}
@@ -117,9 +110,9 @@ export function ChatView() {
       />
 
       {/* Chat area with its own header */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <MainHeader title={shown ? conversationTitle(shown.title) : 'Companion'}>
-          {shown && (
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+        <MainHeader width="reading" title={shown ? conversationTitle(shown.title) : 'Companion'}>
+          {shown && shown.messages.length > 0 && (
             <span style={{ fontFamily: 'var(--font-ui)', fontSize: 'var(--text-label)', color: 'var(--sage-text)' }}>
               {shown.messages.length} {shown.messages.length === 1 ? 'message' : 'messages'}
             </span>
@@ -144,7 +137,7 @@ export function ChatView() {
             : (
               <EmptyState
                 title="Start a conversation"
-                description="Say what’s on your mind, and the companion will reply."
+                description="The companion replies to what you write."
                 action={<Button onClick={handleNewSession}>New conversation</Button>}
               />
             )}
@@ -156,10 +149,11 @@ export function ChatView() {
 
         {/* Input pinned below scroll area */}
         {shown && (
-          <div style={{ padding: '0 44px' }}>
-            <div style={{ maxWidth: 'var(--content-max)', margin: '0 auto' }}>
+          <div className="chat-frame">
+            <div style={pageColumn('reading')}>
               {ready ? (
                 <ChatInput
+                  inputRef={inputRef}
                   conversationId={shown.id}
                   value={draft}
                   onChange={(text) => setDraft(shown.id, text)}

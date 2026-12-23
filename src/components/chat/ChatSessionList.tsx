@@ -75,6 +75,8 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
     // Focus is about to move to the row's button, which would otherwise
     // receive the same Enter and open the conversation.
     e.preventDefault()
+    // Escape ends the renaming. It must not also close the list it is in.
+    e.stopPropagation()
     focusAfterRename.current = session.id
     if (e.key === 'Enter') commitRename(session)
     else setEditingId(null)
@@ -92,7 +94,7 @@ export function ChatSessionList({ sessions, activeSessionId, onSelect, onCreate,
   return (
     <div
       className="flex flex-col border-r overflow-hidden h-full"
-      style={{ width: 300, background: 'var(--warm-cream)', borderColor: 'var(--stone)' }}
+      style={{ width: '100%', background: 'var(--warm-cream)', borderColor: 'var(--stone)' }}
     >
       <div className="flex items-center justify-between border-b flex-shrink-0" style={{ height: 64, padding: '0 24px', borderColor: 'var(--stone)' }}>
         <span ref={headingRef} tabIndex={-1} style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-ui)', fontWeight: 600, color: 'var(--ink)', outline: 'none' }}>

@@ -126,6 +126,14 @@ The list and search of every entry belongs to the journal, so its route sits out
 
 Cards and untitled rows show the start of an entry through `plainText(markdown, length)` (`utils/plainText.ts`). It takes out the marks it is sure of and leaves the rest as typed, so it never hides words.
 
+### The companion
+
+The header, strip, messages and input share the `reading` frame. What stands between the header and the body uses `.chat-frame` and `pageColumn('reading')` to land on the same edges.
+
+`ChatSessionPanel` keeps its fold with `useFold`. Folded, the list is not rendered. Below 1024px it opens over the page as a layer: Escape, a press outside or choosing a conversation closes it, and focus returns to its toggle, or goes to the input after a choice. The question about deleting is a layer above it, so the panel ignores presses and Tab from there.
+
+`useChatScroll` opens a conversation at its end and follows new text until the writer scrolls up. Only scrolling up stops it.
+
 ### An open entry
 
 The entry being written and the previews on either side of it (`PagePreview`) are both an `EntryPage` with the styles in `entryPageStyles.ts`. A turned page lands exactly because they share these, so change them there and not in one of the two.

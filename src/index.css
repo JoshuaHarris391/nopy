@@ -400,13 +400,53 @@ body::before {
 }
 :is(.chat-message-content, .profile-markdown, .context-markdown) table::-webkit-scrollbar { height: 6px; }
 
+/* ── The companion's page ── */
+/* The same column as a framed header and body, for what stands between and below them. */
+.chat-frame {
+  flex-shrink: 0;
+  padding: 0 calc(var(--page-gutter) + var(--scrollbar-room)) 0 var(--page-gutter);
+}
+.chat-list {
+  flex-shrink: 0;
+  width: 300px;
+  height: 100%;
+  outline: none;
+}
+.chat-list--over {
+  position: absolute;
+  top: 0;
+  left: 24px; /* beside its toggle */
+  z-index: 20;
+  max-width: calc(100% - 48px);
+  box-shadow: 6px 0 20px var(--shadow-warm-deep);
+  animation: appIn var(--transition-fast);
+}
+.chat-list-toggle {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  border-right: 1px solid var(--stone);
+  outline-offset: -2px !important;
+  background: var(--warm-cream);
+  color: var(--sage);
+  cursor: pointer;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+.chat-list-toggle:hover {
+  background: var(--parchment);
+  color: var(--forest);
+}
+
 /* ── What the companion reads (ReadingStrip) ── */
 .reading-strip {
-  flex-shrink: 0;
+  min-height: 39px;
   /* Many cards wrap onto more lines. Past about four they scroll, so the conversation keeps its room. */
   max-height: 116px;
   overflow-y: auto;
-  padding: 8px 44px;
+  padding-top: 8px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--stone);
   font-family: var(--font-ui);
   font-size: var(--text-label);
@@ -417,9 +457,7 @@ body::before {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
-  max-width: var(--content-max);
   min-height: 22px;
-  margin: 0 auto;
 }
 .reading-strip-line + .reading-strip-line { margin-top: 4px; }
 .reading-strip-name {

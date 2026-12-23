@@ -1,7 +1,8 @@
-import { useState, useRef, useEffect, useLayoutEffect } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, type RefObject } from 'react'
 import { ArrowUp } from 'lucide-react'
 
 interface ChatInputProps {
+  inputRef: RefObject<HTMLTextAreaElement | null>
   conversationId: string
   value: string
   onChange: (value: string) => void
@@ -10,9 +11,8 @@ interface ChatInputProps {
   disabled?: boolean
 }
 
-export function ChatInput({ conversationId, value, onChange, onSend, disabled }: ChatInputProps) {
+export function ChatInput({ inputRef: textareaRef, conversationId, value, onChange, onSend, disabled }: ChatInputProps) {
   const [focused, setFocused] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const handleSend = () => {
     const trimmed = value.trim()
@@ -36,7 +36,7 @@ export function ChatInput({ conversationId, value, onChange, onSend, disabled }:
     el.style.height = '0'
     el.style.height = `${Math.max(el.scrollHeight, 60)}px`
     el.style.overflow = ''
-  }, [value])
+  }, [value, textareaRef])
 
   // Opening a conversation puts the cursor here. So does the end of a reply,
   // unless the writer has gone to something else on the page meanwhile.
@@ -46,7 +46,7 @@ export function ChatInput({ conversationId, value, onChange, onSend, disabled }:
     const free = [document.body, textareaRef.current].includes(document.activeElement as HTMLElement)
     if (free || focusedFor.current !== conversationId) textareaRef.current?.focus()
     focusedFor.current = conversationId
-  }, [disabled, conversationId])
+  }, [disabled, conversationId, textareaRef])
 
   const hasText = value.trim().length > 0
 
@@ -83,6 +83,9 @@ export function ChatInput({ conversationId, value, onChange, onSend, disabled }:
           outline: 'none',
           resize: 'none',
           minHeight: 60,
+          // A long message scrolls, so the conversation stays in view above it.
+          maxHeight: '30vh',
+          paddingRight: 40,
           caretColor: 'var(--forest)',
         }}
       />

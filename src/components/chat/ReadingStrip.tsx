@@ -8,6 +8,7 @@ import { useSettingsStore } from '../../stores/settingsStore'
 import { hydrateEntryContext } from '../../services/chatPersistence'
 import { recentEntries, type PromptPart } from '../../services/contextAssembler'
 import { currentEntryContext, titleFromFirstMessage } from '../../services/conversationLinks'
+import { pageColumn } from '../ui/pageWidth'
 import { messagesLeftOut, readingFor, useSources } from './companionPrompt'
 import type { LlmConfig } from '../../services/llm'
 import type { LocalModel } from '../../hooks/useLocalModels'
@@ -74,9 +75,9 @@ export function ReadingStrip({ session, draft, llmConfig, localModels }: Reading
   const nothing = !entryContext && read.length === 0
 
   return (
-    <div className="reading-strip" role="group" aria-label="What the companion reads">
+    <div className="reading-strip chat-frame" role="group" aria-label="What the companion reads">
       {ready && (
-        <>
+        <div style={pageColumn('reading')}>
           <div className="reading-strip-line">
             <span>{nothing ? 'Reading only this conversation' : 'Reading:'}</span>
             {entryContext && <Source to={inJournal ? `/journal/${session.entryId}` : undefined} name={entryContext.title} />}
@@ -98,7 +99,7 @@ export function ReadingStrip({ session, draft, llmConfig, localModels }: Reading
               <Source name={deleted} />
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   )
