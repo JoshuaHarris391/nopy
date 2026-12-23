@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Link } from 'react-router-dom'
-import { Target, List, FileText, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Target, List, FileText, Trash2 } from 'lucide-react'
 import { CARD_HEIGHT } from './cardGrid'
 import type { ResolvedContextItem, ContextItemKind } from '../../types/context'
 
@@ -20,6 +20,8 @@ export interface CardActions {
   onOpen: (id: string) => void
   onRead: (id: string) => void
   onStopReading: (id: string) => void
+  /** Along the reading order: -1 is earlier, 1 is later. */
+  onMove: (id: string, by: -1 | 1) => void
   onDelete: (id: string) => void
 }
 
@@ -27,6 +29,8 @@ interface ContextCardProps {
   item: ResolvedContextItem
   /** Its place in the reading order, from 1. Omit for a card that is not read. */
   place?: number
+  /** It is the last one read. */
+  last?: boolean
   /** It is chosen, and the prompt has no room for it. */
   leftOut?: boolean
   /** Omit for the copy that follows the pointer during a drag. */
@@ -34,7 +38,7 @@ interface ContextCardProps {
 }
 
 /** One thing the companion can read. Notes open for editing, the other two for reading. */
-export function ContextCard({ item, place, leftOut = false, actions }: ContextCardProps) {
+export function ContextCard({ item, place, last = false, leftOut = false, actions }: ContextCardProps) {
   const Icon = KIND_ICON[item.kind]
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
@@ -54,8 +58,9 @@ export function ContextCard({ item, place, leftOut = false, actions }: ContextCa
       style={{
         height: CARD_HEIGHT, padding: 14, overflow: 'hidden',
         background: 'var(--parchment)',
-        border: `1px solid ${read ? 'var(--forest)' : hovered && open ? 'var(--sage)' : 'var(--stone)'}`,
-        borderLeftWidth: read ? 3 : 1,
+        borderStyle: 'solid',
+        borderWidth: read ? '1px 1px 1px 3px' : 1,
+        borderColor: read ? 'var(--forest)' : hovered && open ? 'var(--sage)' : 'var(--stone)',
         borderRadius: 'var(--radius-surface)',
         cursor: open ? 'pointer' : 'default',
         boxShadow: !actions ? '0 14px 30px var(--shadow-warm-deep)' : hovered && open ? '0 6px 22px var(--shadow-warm-hover)' : '0 2px 8px var(--shadow-warm)',
@@ -95,7 +100,19 @@ export function ContextCard({ item, place, leftOut = false, actions }: ContextCa
         title={item.title}
         style={{ fontFamily: 'var(--font-heading)', fontSize: 'var(--text-ui)', fontWeight: 500, color: 'var(--ink)', lineHeight: 1.3, marginBottom: 4, flexShrink: 0 }}
       >
-        <span style={lines(2)}>{item.title}</span>
+        {open ? (
+          // The click goes on to the card, which opens it. The button is for the keyboard.
+          <button
+            type="button"
+            data-control="open"
+            className="nopy-focus"
+            style={{ display: 'block', width: '100%', font: 'inherit', lineHeight: 'inherit', color: 'inherit', textAlign: 'left', padding: 0, border: 'none', background: 'none', cursor: 'pointer', outlineOffset: 1 }}
+          >
+            <span style={lines(2)}>{item.title}</span>
+          </button>
+        ) : (
+          <span style={lines(2)}>{item.title}</span>
+        )}
       </div>
 
       <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', fontFamily: 'var(--font-body)', fontSize: 'var(--text-label)', color: 'var(--manuscript)', lineHeight: 1.5 }}>
@@ -112,15 +129,31 @@ export function ContextCard({ item, place, leftOut = false, actions }: ContextCa
       )}
 
       {actions && (
-        <div className="flex items-center justify-end" style={{ marginTop: 8, flexShrink: 0 }}>
+        <div className="flex items-center" style={{ gap: 4, marginTop: 8, flexShrink: 0 }}>
+          {read && (
+            <>
+              <MoveButton control="earlier" label="Move earlier" title={item.title} off={place === 1} onClick={() => actions.onMove(item.id, -1)}>
+                <ChevronLeft size={16} strokeWidth={1.8} />
+              </MoveButton>
+              <MoveButton control="later" label="Move later" title={item.title} off={last} onClick={() => actions.onMove(item.id, 1)}>
+                <ChevronRight size={16} strokeWidth={1.8} />
+              </MoveButton>
+            </>
+          )}
           <button
             type="button"
+            data-control="toggle"
             className="nopy-focus"
-            disabled={!read && !item.available}
+            aria-label={`${read ? 'Stop reading' : 'Read this'}: ${item.title}`}
+            aria-disabled={!read && !item.available}
             onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => { e.stopPropagation(); if (read) actions.onStopReading(item.id); else actions.onRead(item.id) }}
+            onClick={(e) => {
+              e.stopPropagation()
+              if (read) actions.onStopReading(item.id)
+              else if (item.available) actions.onRead(item.id)
+            }}
             style={{
-              fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500, whiteSpace: 'nowrap',
+              marginLeft: 'auto', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-meta)', fontWeight: 500, whiteSpace: 'nowrap',
               padding: '3px 8px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--stone)',
               background: 'var(--warm-cream)', color: 'var(--forest-text)',
               ...(!read && !item.available ? { opacity: 0.6, cursor: 'default' } : { cursor: 'pointer' }),
@@ -131,6 +164,37 @@ export function ContextCard({ item, place, leftOut = false, actions }: ContextCa
         </div>
       )}
     </div>
+  )
+}
+
+interface MoveButtonProps {
+  control: 'earlier' | 'later'
+  label: string
+  title: string
+  /** It is at that end already. The button stays focusable, so moving a card to the end does not lose focus. */
+  off: boolean
+  onClick: () => void
+  children: React.ReactNode
+}
+
+function MoveButton({ control, label, title, off, onClick, children }: MoveButtonProps) {
+  return (
+    <button
+      type="button"
+      data-control={control}
+      className="nopy-focus flex items-center justify-center"
+      aria-label={`${label}: ${title}`}
+      title={label}
+      aria-disabled={off}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => { e.stopPropagation(); if (!off) onClick() }}
+      style={{
+        width: 26, height: 26, padding: 0, border: 'none', background: 'transparent', borderRadius: 'var(--radius-sm)',
+        color: 'var(--icon-muted)', opacity: off ? 0.35 : 1, cursor: off ? 'default' : 'pointer',
+      }}
+    >
+      {children}
+    </button>
   )
 }
 
@@ -152,13 +216,16 @@ function NothingYet({ item }: { item: ResolvedContextItem }) {
   )
 }
 
-/** A card that can be dragged between "Reads" and "Not read", and along "Reads". */
+/**
+ * A card that can be dragged between "Reads" and "Not read", and along "Reads".
+ * Only a mouse or a finger drags. dnd-kit's own keyboard dragging is left out:
+ * it takes Enter and Space from the buttons on the card, which do the same work.
+ */
 export function SortableCard(props: ContextCardProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: props.item.id })
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: props.item.id })
   return (
     <div
       ref={setNodeRef}
-      {...attributes}
       {...listeners}
       style={{
         transform: CSS.Transform.toString(transform),

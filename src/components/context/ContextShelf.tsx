@@ -22,9 +22,9 @@ export function ContextShelf({ items, leftOut, actions }: ContextShelfProps) {
 
   return (
     <div ref={setNodeRef} style={{ ...CARD_GRID, minHeight: 92, background: isOver ? 'rgba(91, 127, 94, 0.08)' : 'transparent', transition: 'background var(--transition-fast)' }}>
-      <SortableContext items={items.map((i) => i.id)} strategy={rectSortingStrategy}>
+      <SortableContext id="shelf" items={items.map((i) => i.id)} strategy={rectSortingStrategy}>
         {items.map((item, i) => (
-          <SortableCard key={item.id} item={item} place={i + 1} leftOut={leftOut.has(item.id)} actions={actions} />
+          <SortableCard key={item.id} item={item} place={i + 1} last={i === items.length - 1} leftOut={leftOut.has(item.id)} actions={actions} />
         ))}
       </SortableContext>
       {items.length === 0 && (

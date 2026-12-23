@@ -5,7 +5,6 @@ import {
   closestCorners,
   pointerWithin,
   PointerSensor,
-  KeyboardSensor,
   useSensor,
   useSensors,
   MeasuringStrategy,
@@ -14,7 +13,7 @@ import {
   type DragOverEvent,
   type DragEndEvent,
 } from '@dnd-kit/core'
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { arrayMove } from '@dnd-kit/sortable'
 import { useNavigate } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { MainHeader } from '../ui/MainHeader'
@@ -24,6 +23,7 @@ import { ContextBudgetBar } from './ContextBudgetBar'
 import { ContextShelf } from './ContextShelf'
 import { ContextGrid } from './ContextGrid'
 import { ContextCard, type CardActions } from './ContextCard'
+import { NEW_NOTE } from './cardGrid'
 import { ContextNoteEditor } from './ContextNoteEditor'
 import { ContextItemViewer } from './ContextItemViewer'
 import { fitPrompt } from './promptFit'
@@ -52,12 +52,25 @@ type Containers = { shelf: string[]; grid: string[] }
 /**
  * Pointer-first collision detection: the drop target is whatever the cursor is
  * over, so dragging a card between the shelf and the grid follows the pointer
- * in both directions. Falls back to closestCorners for the keyboard sensor
- * (which has no pointer coordinates).
+ * in both directions. Over neither, the pointer still chooses the group, the
+ * one it is nearer to, and the card only its place in there. Were the card to
+ * choose both, each move would shift the cards under it, the nearest one would
+ * be in the other group, and it would go back and forth until React gave up.
  */
 const collisionDetection: CollisionDetection = (args) => {
-  const pointer = pointerWithin(args)
-  return pointer.length > 0 ? pointer : closestCorners(args)
+  const over = pointerWithin(args)
+  const pointer = args.pointerCoordinates
+  if (over.length > 0 || !pointer) return over
+
+  const distanceTo = (group: keyof Containers) => {
+    const rect = args.droppableRects.get(group)
+    return rect ? Math.max(rect.top - pointer.y, pointer.y - rect.bottom, 0) : Infinity
+  }
+  const group = distanceTo('shelf') <= distanceTo('grid') ? 'shelf' : 'grid'
+  return closestCorners({
+    ...args,
+    droppableContainers: args.droppableContainers.filter((c) => c.id === group || c.data.current?.sortable?.containerId === group),
+  })
 }
 
 export function ContextView() {
@@ -139,10 +152,7 @@ export function ContextView() {
     [resolved, profile, entries, therapyType, window, maxOutputTokens, journalIndexLimit],
   )
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  )
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   const findContainer = (id: string): keyof Containers | null =>
     id === 'shelf' || id === 'grid' ? (id as keyof Containers)
@@ -214,15 +224,53 @@ export function ContextView() {
     setEditingNote(null)
   }
 
+  /** Where focus goes once the page has been drawn again, because the control that had it may be gone. */
+  const focusNextRef = useRef<{ card: string; control: string } | null>(null)
+  /** What a button just did, for a screen reader. */
+  const [said, setSaid] = useState('')
+  useEffect(() => {
+    const next = focusNextRef.current
+    if (!next) return
+    focusNextRef.current = null
+    const controls = [...document.querySelectorAll<HTMLElement>(`[data-control="${next.control}"]`)]
+    controls.find((el) => el.closest<HTMLElement>('[data-card]')?.dataset.card === next.card)?.focus()
+  })
+
+  const titleOf = (id: string) => byId.get(id)?.title ?? ''
+  /** The buttons on the cards end here, in the same store action as a drag. */
+  const commit = (shelf: string[], card: string, control: string, words: string) => {
+    focusNextRef.current = { card, control }
+    setSaid(words)
+    void applyShelf(shelf)
+  }
   const actions: CardActions = {
     onOpen: (id) => {
       const note = notes.find((n) => n.id === id)
       if (note) openEdit(note)
       else setViewingId(id)
     },
-    onRead: (id) => { void applyShelf([...derived.shelf, id]) },
-    onStopReading: (id) => { void applyShelf(derived.shelf.filter((x) => x !== id)) },
+    onRead: (id) => {
+      const shelf = [...derived.shelf, id]
+      commit(shelf, id, 'toggle', `${titleOf(id)} is now read, number ${shelf.length}.`)
+    },
+    onStopReading: (id) => {
+      commit(derived.shelf.filter((x) => x !== id), id, 'toggle', `${titleOf(id)} is no longer read.`)
+    },
+    onMove: (id, by) => {
+      const from = derived.shelf.indexOf(id)
+      const to = from + by
+      commit(arrayMove(derived.shelf, from, to), id, by < 0 ? 'earlier' : 'later', `${titleOf(id)} is now number ${to + 1} of ${derived.shelf.length}.`)
+    },
     onDelete: setDeleteId,
+  }
+
+  const confirmDelete = () => {
+    if (!deleteId) return
+    const at = derived.grid.indexOf(deleteId)
+    focusNextRef.current = { card: derived.grid[at + 1] ?? derived.grid[at - 1] ?? NEW_NOTE, control: 'open' }
+    setSaid(`${titleOf(deleteId)} was deleted.`)
+    void deleteNote(deleteId)
+    setDeleteId(null)
   }
 
   // Straight back when that is where the reader came from, so it is as they left it.
@@ -255,6 +303,8 @@ export function ContextView() {
           leftOut={injectedItems.filter((i) => fit.leftOut.has(i.id)).map((i) => i.title)}
           estimated={window.source === 'default'}
         />
+
+        <p role="status" className="sr-only">{said}</p>
 
         <DndContext
           sensors={sensors}
@@ -310,7 +360,7 @@ export function ContextView() {
         title="Delete note?"
         body="This permanently removes the note and its file on disk. This cannot be undone."
         confirmLabel="Delete"
-        onConfirm={() => { if (deleteId) deleteNote(deleteId); setDeleteId(null) }}
+        onConfirm={confirmDelete}
         onCancel={() => setDeleteId(null)}
       />
     </>

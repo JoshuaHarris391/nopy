@@ -170,3 +170,111 @@ describe('What nopy reads: the recent entries', () => {
     expect(within(reads).getByText('Summaries of your last 2 entries.')).toBeInTheDocument()
   })
 })
+
+/** The next control that Tab would reach whose name starts with these words. */
+function tabTo(name: string) {
+  const controls = [...document.querySelectorAll<HTMLElement>('button, a[href], [tabindex="0"]')]
+  const nameOf = (el: HTMLElement) => el.getAttribute('aria-label') ?? el.textContent ?? ''
+  const from = controls.indexOf(document.activeElement as HTMLElement)
+  const found = [...controls.slice(from + 1), ...controls.slice(0, from + 1)].find((el) => nameOf(el).startsWith(name))
+  if (!found) throw new Error(`Tab never reaches "${name}"`)
+  found.focus()
+}
+/** Enter on the focused control. The browser turns it into a click unless something on the page takes the key first. */
+function pressEnter() {
+  const el = document.activeElement!
+  if (fireEvent.keyDown(el, { key: 'Enter', code: 'Enter' })) fireEvent.click(el)
+}
+
+describe('What nopy reads: with the keyboard only', () => {
+  it('moves a note into Reads, earlier, and out again, and the prompt follows', async () => {
+    /**
+     * The order of the cards is the order of the text the companion is sent,
+     * and until now it could only be changed by dragging. Somebody who cannot
+     * use a mouse could not change it at all: pressing Enter on a card's
+     * button picked the card up instead of pressing the button.
+     *
+     * Input: two notes are read and a third is not. With Tab and Enter only,
+     * have the third read, move it one place earlier, then stop reading it.
+     * After each step a message is sent.
+     * Expected: each message has the notes on the page, in the page's order.
+     * Focus stays on the card that was moved, so the next key acts on it too.
+     */
+    setNotes(
+      [note('a', 'First', 'Alpha.'), note('b', 'Second', 'Bravo.'), note('c', 'Third', 'Charlie.')],
+      ['a', 'b'],
+    )
+    const sentOrder = async () => {
+      cleanup()
+      const prompt = await promptSent()
+      return ['Alpha.', 'Bravo.', 'Charlie.'].filter((t) => prompt.includes(t)).sort((x, y) => prompt.indexOf(x) - prompt.indexOf(y))
+    }
+
+    show()
+    tabTo('Read this: Third')
+    await act(async () => pressEnter())
+    expect(screen.getByRole('button', { name: 'Stop reading: Third' })).toHaveFocus()
+    expect(await sentOrder()).toEqual(['Alpha.', 'Bravo.', 'Charlie.'])
+
+    show()
+    tabTo('Move earlier: Third')
+    await act(async () => pressEnter())
+    expect(screen.getByRole('button', { name: 'Move earlier: Third' })).toHaveFocus()
+    expect(screen.getByText('Third is now number 2 of 3.')).toBeInTheDocument()
+    expect(await sentOrder()).toEqual(['Alpha.', 'Charlie.', 'Bravo.'])
+
+    show()
+    tabTo('Stop reading: Third')
+    await act(async () => pressEnter())
+    expect(screen.getByRole('button', { name: 'Read this: Third' })).toHaveFocus()
+    expect(await sentOrder()).toEqual(['Alpha.', 'Bravo.'])
+  })
+
+  it('deletes a note after asking, and goes on to the one beside it', async () => {
+    /**
+     * The bin used to appear only under a mouse. And when the control that has
+     * focus is removed from a page, focus falls back to the top, so somebody
+     * working through a list with the keyboard would lose their place.
+     *
+     * Input: two notes that are not read. Delete the first, then the second.
+     * Expected: focus moves to the remaining note, then to "New note".
+     */
+    setNotes([note('a', 'First', 'Alpha.'), note('b', 'Second', 'Bravo.')])
+    show()
+    for (const [title, focused] of [['First', 'Second'], ['Second', 'New note']]) {
+      tabTo(`Delete ${title}`)
+      pressEnter()
+      tabTo('Delete')
+      expect(document.activeElement).toHaveTextContent('Delete')
+      await act(async () => pressEnter())
+      expect(screen.getByRole('button', { name: focused })).toHaveFocus()
+    }
+    expect(useContextStore.getState().notes).toEqual([])
+  })
+
+  it('opens the profile to look at, keeps Tab inside, and goes back to its card', () => {
+    /**
+     * A card opens over the page. While it is open the page behind is dimmed
+     * and must not be reachable. Closing it returns to the card, so the reader
+     * goes on from where they were.
+     *
+     * Input: open the profile with Enter, press Tab at the last button, then Escape.
+     * Expected: Tab goes round inside the window. Escape puts focus back on the card.
+     */
+    useProfileStore.setState({ profile: { summary: 'You think out loud.', themes: [], fullProfile: null } as never })
+    setNotes([], [SYSTEM_PROFILE_ID])
+    show()
+    tabTo('Profile')
+    pressEnter()
+    const dialog = screen.getByRole('dialog', { name: 'Profile' })
+    expect(within(dialog).getByText('You think out loud.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
+    expect(within(dialog).getByRole('button', { name: 'Open Profile' })).toHaveFocus()
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Profile' })).toHaveFocus()
+  })
+})

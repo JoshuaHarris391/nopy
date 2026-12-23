@@ -2,7 +2,7 @@ import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, rectSortingStrategy } from '@dnd-kit/sortable'
 import { Plus } from 'lucide-react'
 import { SortableCard, ContextCard, type CardActions } from './ContextCard'
-import { CARD_GRID, CARD_HEIGHT } from './cardGrid'
+import { CARD_GRID, CARD_HEIGHT, NEW_NOTE } from './cardGrid'
 import type { ResolvedContextItem } from '../../types/context'
 
 interface ContextGridProps {
@@ -21,7 +21,7 @@ export function ContextGrid({ draggable, staticItems, onNewNote, actions }: Cont
   return (
     <div ref={setNodeRef} style={{ ...CARD_GRID, background: isOver ? 'rgba(91, 127, 94, 0.06)' : 'transparent', transition: 'background var(--transition-fast)' }}>
       <NewNoteTile onClick={onNewNote} />
-      <SortableContext items={draggable.map((i) => i.id)} strategy={rectSortingStrategy}>
+      <SortableContext id="grid" items={draggable.map((i) => i.id)} strategy={rectSortingStrategy}>
         {draggable.map((item) => <SortableCard key={item.id} item={item} actions={actions} />)}
       </SortableContext>
       {staticItems.map((item) => <ContextCard key={item.id} item={item} actions={actions} />)}
@@ -33,6 +33,8 @@ function NewNoteTile({ onClick }: { onClick: () => void }) {
   return (
     <button
       type="button"
+      data-card={NEW_NOTE}
+      data-control="open"
       onClick={onClick}
       className="nopy-focus flex flex-col items-center justify-center cursor-pointer"
       style={{
