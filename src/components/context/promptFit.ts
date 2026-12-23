@@ -1,7 +1,6 @@
-import { assembleContext, conversationReserve, renderInjectedItem } from '../../services/contextAssembler'
+import { buildSystemPrompt, conversationReserve, renderInjectedItem } from '../../services/contextAssembler'
 import { toInjectedItems } from '../../services/contextResolver'
 import { estimateTokens } from '../../utils/tokenEstimator'
-import type { ChatSession } from '../../types/chat'
 import type { ResolvedContextItem } from '../../types/context'
 import type { JournalEntry } from '../../types/journal'
 import type { PsychologicalProfile } from '../../types/profile'
@@ -28,34 +27,18 @@ export interface PromptFit {
   limit: number
 }
 
-const NO_CONVERSATION: ChatSession = {
-  id: 'what-nopy-reads', title: '', messages: [], summary: null, createdAt: '', updatedAt: '', status: 'active',
-}
-
 /**
- * What the next prompt will hold. It is built by `assembleContext`, the code
- * that builds the real one, and compared with what was asked for, so the page
- * cannot say that something is read when it is not.
- *
- * Blocks are added in order and one that does not fit is skipped. So walking
- * the text finds each one: a block that is not next in line was left out.
+ * What the next prompt will hold. `buildSystemPrompt` answers, the code that
+ * builds the real one and that the companion's page asks too, so neither page
+ * can say that something is read when it is not.
  */
 export function fitPrompt({ resolved, profile, entries, systemPrompt, window, maxOutputTokens, journalIndexLimit }: PromptInputs): PromptFit {
   const items = toInjectedItems(resolved)
   const build = (injectedItems: typeof items) =>
-    assembleContext(NO_CONVERSATION, profile, entries, systemPrompt, Infinity, undefined, { injectedItems, window, maxOutputTokens, journalIndexLimit }).system
+    buildSystemPrompt(profile, entries, systemPrompt, null, { injectedItems, window, maxOutputTokens, journalIndexLimit })
 
-  const instructions = build([])
-  const prompt = build(items)
-  const leftOut = new Set<string>()
-  const base = estimateTokens(instructions)
-  let wanted = base
-  let at = instructions.length
-  for (const item of items) {
-    const block = renderInjectedItem(item, profile, entries, journalIndexLimit)
-    wanted += estimateTokens(block)
-    if (prompt.startsWith(block, at)) at += block.length
-    else leftOut.add(item.id)
-  }
+  const base = estimateTokens(build([]).system)
+  const wanted = items.reduce((sum, item) => sum + estimateTokens(renderInjectedItem(item, profile, entries, journalIndexLimit)), base)
+  const leftOut = new Set(build(items).parts.filter((part) => !part.fits).map((part) => part.id))
   return { leftOut, base, wanted, limit: Math.max(window - maxOutputTokens - conversationReserve(window), 0) }
 }

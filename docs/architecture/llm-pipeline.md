@@ -213,7 +213,7 @@ New work is refused in the stores: `startReply`, `reindexEntry`, `processEntries
 
 The function has explicit **token budgeting** — it estimates token usage and drops the oldest messages first when the history exceeds the budget. The token estimator is at `src/utils/tokenEstimator.ts`.
 
-**What is left out.** The items the writer chose on "What nopy reads" (`/context`) go in after the base prompt, in their order there. Room for them is the model's window less the longest reply (`maxOutputTokens`) and a share kept for the conversation (`conversationReserve()`). An item that would go past it is skipped, and the ones after it are still tried. The page's meter does not work this out for itself: `fitPrompt()` (`components/context/promptFit.ts`) calls `assembleContext()` with an empty conversation and reads from the result which items are in it.
+**What is left out.** The items the writer chose on "What nopy reads" (`/context`) go in after the base prompt, in their order there. Room for them is the model's window less the longest reply (`maxOutputTokens`) and a share kept for the conversation (`conversationReserve()`). An item that would go past it is skipped, and the ones after it are still tried. The page's meter does not work this out for itself: `fitPrompt()` (`components/context/promptFit.ts`) asks `buildSystemPrompt()`, below.
 
 It is made of two parts: `buildSystemPrompt()` (1 to 4), which also reports which of the chosen items had room, and `fitMessages()` (5 and 6), which also reports how many of the oldest messages did not. Both are pure.
 
