@@ -57,12 +57,14 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 3 | [12 Profile and Insights](12-profile-and-insights.md) | `feat/profile-and-insights` | 2, 3 | Merged |
 | 3 | [13 Sidebar and launch](13-sidebar-and-launch.md) | `feat/sidebar-and-launch`, then `fix/journal-change` | 1, 3 | Merged; owner to try the launch in the real app |
 | 3 | How AI text is shown, and what the window may contact. No spec here; see "Showing AI text" in `docs/architecture/components.md` | `fix/render-ai-text`, cut from v0.11.2 so it can also be released alone | 1 | Merged; owner to try a packaged build |
-| 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs` | all | Building |
+| 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs`, then `fix/small-window-month` | all | Merged |
 
 ## Plan log
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, director:** the documents say exactly what leaves the computer, including the three requests nopy makes for itself: typefaces from Google, a public list of model sizes from GitHub, and a provider's own list of models. What the app does was not changed; whether to stop the first two is a question for the owner (spec 14).
+- **23 December, director:** in a window under 1024px the Search button on the shelf and a month is an icon, so that the way back stays readable, and the row of months scrolls to the open one (`fix/small-window-month`).
 - **23 December, director:** changing journal stops an update of insights. It used to go on sending entries of the journal that was left (`fix/journal-change`).
 - **23 December, director:** no page is shown until a journal is open, and a folder that cannot be read is refused before anything is cleared (spec 13).
 - **23 December, director:** a finished profile raises a notice. It takes minutes, and there was none before (spec 13).
@@ -101,23 +103,20 @@ Found and not fixed yet, each with where it will be dealt with.
 
 | Item | Where |
 |---|---|
+| nopy loads its typefaces from Google at every start, and a public list of model sizes from GitHub at most weekly. Neither carries anything written. The typefaces could be part of the app, and the list fetched only for a hosted provider | Question for the owner |
 | Month cards show tags in private mode, though the AI wrote them. The list of all entries hides them | Question for the owner |
-| In a small window with the sidebar open, the month in the header is cut off. Folding the sidebar with the keyboard loses the focus | Spec 14 |
 | That a notice is read out once rests on how the page is built. Nobody has listened to it | Owner, with a screen reader, before release |
-| Headings and quotes in replies have no style of their own. `toggleSessionPanel` in the settings store has no users left | Spec 14 |
 | "Open Link" in the Mac's own right-click menu has not been tried. It might open a page inside nopy's window | Owner to try, before release |
-| `backNavigation` and `journalRoutes` look at the page as soon as its address changes, as `journalList` did when it failed now and then. The page itself was never wrong | Spec 14 |
+| A local AI on another computer cannot be reached by the packaged app. Settings says so | Not planned |
+| Dark shadows are pure black and most icon lines are 1.8 or 2 wide, against DESIGN.MD. The card for setting up a local AI says "Model name field" for the field called "Main model" | Small, for a later tidy |
+| Unused since before the uplift: `Tag.tsx`, `getResolvedModelLabel`, `--sunlight`, `archiveSession`, `updateSessionSummary`, `setModelContextWindowOverride`, `MODEL_NAME_MISMATCH` | Small, for a later tidy |
+| Words typed within a few hundredths of a second after pressing New Entry are missed, because the page is not there yet. From 0.06 seconds on every word is kept | Not planned |
 | Dragging a card has no automatic test. One drag by touch missed once and then worked 12 times out of 12, and the reason was not found | Owner to try dragging, before release |
-| A local AI on another computer in the house can be typed into Settings, but the packaged Mac app only contacts this computer | Not planned; the text in Settings should say so (spec 14) |
-| `docs/features/context-workspace.md` describes the page as first proposed, and a comment in `ProfileBuildControl` names an old section of Settings | Spec 14 |
 | Switching journal while the companion's page is open leaves copies of the old journal's conversations in the app's own storage. They are not shown or saved in the new journal | Not planned |
 | If nopy crashes during a reply, up to about 7 seconds of the reply can be lost | Not planned |
-| Left unused: `unindexedCount` and `staleCount` in `insightSeries.ts`, the `unindexed` way of updating, the `.btn-cancellable` styles | Spec 14 |
 | Nothing records that an update was stopped, so a later visit to Insights can only say it "ended early". The count on the button is right | Not planned |
-| "Show in Finder" is the Mac's name. nopy also runs on Windows and Linux | Spec 14 |
 | A very long title shows only its first line in the editor | Not planned |
 | If deleting an entry's file fails, the entry is gone from the list while its page stays open | Not planned |
-| The hook `useCancellableTask` has no users left | Spec 14 |
 | In the real Mac app: the cursor returns to the text after a small panel closes, and the time field fits the calendar | Owner to try, before release |
 | Quit from the Dock's menu, logging out and shutting down skip the last save. At most about 3 seconds of typing | Not planned |
 | A save that fails while nopy is quitting is not announced, and a later sync may bring back the older text | Not planned |

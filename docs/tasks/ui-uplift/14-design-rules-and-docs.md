@@ -1,6 +1,6 @@
 # 14 Design rules and docs
 
-**Status:** built on 23 December 2026, not merged yet. **Wave 4**, branch `feat/uplift-docs`. Ran last, against what was built. Built as written. Left out: some sentences about what leaves the computer, which wait for the owner.
+**Status:** built, merged into `ui-uplift` on 23 December 2026, with `fix/small-window-month` right after it. **Wave 4**, branch `feat/uplift-docs`. Ran last, against what was built. Built as written.
 
 ## Progress
 
@@ -109,7 +109,7 @@ The packaged app, a real provider, a screen reader, Windows and Linux.
 
 ### Found and not fixed
 
-- Some sentences in `README.md`, `llm-pipeline.md`, `data-pipeline.md` and `local-llm-integration.md` about what leaves the computer do not match the code word for word. They were left as they are and reported, because the wording is the owner's to choose.
+- Some sentences in `README.md`, `llm-pipeline.md`, `data-pipeline.md` and `local-llm-integration.md` about what leaves the computer do not match the code word for word. They were left as they are and reported. The director corrected them at the merge, so they now say what the app does.
 - DESIGN.MD asks for no pure black and for icon lines of 1.5. Shadows in the dark theme use black, and most icons use 1.8 or 2.
 - The card that helps set up a local model says "Model name field". The field is called "Main model".
 - At 600px the row of months starts at January, so the chosen month can be out of view.
