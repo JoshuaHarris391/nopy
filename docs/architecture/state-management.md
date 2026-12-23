@@ -74,7 +74,7 @@ Chat sessions and message history, stored one session per IndexedDB key and toge
 | `sessions` | `ChatSessionMeta[]` | Lightweight index of all sessions (id, title, dates, `entryId`, number of messages, the start of the last one) |
 | `activeSession` | `ChatSession \| null` | The currently open session with full message history |
 
-The `ChatSession` vs `ChatSessionMeta` split is intentional — it keeps the sidebar's session list small (metadata only) while lazy-loading message history when a session is opened.
+The `ChatSession` vs `ChatSessionMeta` split is intentional — it keeps the companion page's list small (metadata only) while lazy-loading message history when a session is opened.
 
 **Conversations and entries.** `entryId`, on both the session and its meta, is the entry a conversation is about. The pure half lives in `src/services/conversationLinks.ts`: `conversationForEntry(sessions, entryId)` returns the most recently updated active conversation for an entry, or null, and is what a page calls to choose between starting and continuing. The store actions are:
 

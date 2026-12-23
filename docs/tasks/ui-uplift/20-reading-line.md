@@ -1,6 +1,6 @@
 # 20 What goes with your words
 
-**Status:** built, not merged. **Wave 6**, branch `feat/reading-line`. Needs 17 and 18 merged. Built beside spec 19, which owns the rest of the conversation's page.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. It stands in `ConversationPage.tsx`, not in `ChatView.tsx` as the hand-over below says. **Wave 6**, branch `feat/reading-line`. Needs 17 and 18 merged. Built beside spec 19, which owns the rest of the conversation's page.
 
 ## Progress
 

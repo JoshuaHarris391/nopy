@@ -1,6 +1,6 @@
 # 19 The quiet room
 
-**Status:** built, waiting for review. **Wave 6**, branch `feat/quiet-room`. Needs 17 and 18 merged. Built beside spec 20, which owns the line that says what the companion reads.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 6**, branch `feat/quiet-room`. Needs 17 and 18 merged. Built beside spec 20, which owns the line that says what the companion reads.
 
 ## Progress
 
@@ -143,6 +143,6 @@ Not tried: the packaged Mac app, a real provider, a touch screen, a screen reade
 
 ### Found and not fixed
 
-- A provider's error can be shown as it came, such as `400 {"type":"error",...}`. That text comes from the provider code.
+- A provider's error can be shown as it came, such as `400 {"type":"error",...}`. That text comes from the provider code. Fixed for Anthropic after merging; the others send a plain sentence.
 - A conversation without a name is called "New conversation" on the card of the companion's page.
 - The message box is measured when its words change, not when the window gets narrower, as before.

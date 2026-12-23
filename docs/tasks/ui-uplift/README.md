@@ -64,13 +64,18 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 4 | [14 Design rules and docs](14-design-rules-and-docs.md) | `feat/uplift-docs`, then `fix/small-window-month` | all | Merged |
 | 5 | [17 Soft corners and plain names](17-soft-corners-and-plain-names.md) | `feat/soft-corners-and-plain-names` | 2, 4 | Merged |
 | 5 | [18 A page for past conversations](18-past-conversations.md) | `feat/past-conversations` | 4 | Merged; owner to look at the row menus in the real app |
-| 6 | [19 The quiet room](19-quiet-room.md) | `feat/quiet-room` | 4 | Building |
-| 6 | [20 What goes with your words](20-reading-line.md) | `feat/reading-line` | 4 | Building |
+| 6 | [19 The quiet room](19-quiet-room.md) | `feat/quiet-room` | 4 | Merged; owner to talk in the real app |
+| 6 | [20 What goes with your words](20-reading-line.md) | `feat/reading-line` | 4 | Merged |
 
 ## Plan log
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, director:** the line under the message box says "summaries of 30 entries", not "your last 30 entries" as in the approved picture. Only a date, title, mood, tags and summary of each are sent, and entries without insights are passed over (spec 20).
+- **23 December, director:** the opening message nopy writes is left out of "no room for the first 2 messages". It is not on the page, so counting it said that the writer's own words were not read when they were (after merging specs 19 and 20).
+- **23 December, director:** following a reply now ends. The page used to stop up to 8px short of the end and try again in every frame for as long as the conversation was open. Older than the uplift, found in the walk through the merged page.
+- **23 December, director:** when Anthropic refuses a request, only its sentence is shown, not the code around it.
+- **23 December, director:** three small differences from the approved picture: the hint in the empty message box is darker, because the pictured one is too faint to read; there is 80px under the last message instead of 64, so its time stands clear of the fade; messages no longer rise into place when a conversation opens (spec 19).
 - **23 December, director:** without a provider the companion's page has no card. Every conversation is in the list, and can be read (spec 18).
 - **23 December, director:** when the last word was the writer's, because no reply came, the card shows the start of what they said (spec 18).
 - **23 December, director:** a name the writer types is marked as theirs in the journal's own file (`namedByWriter`), so nopy never replaces it. A name from before today that is nothing but a tag, such as "<title>", is replaced once by the writer's first words, without an AI request (spec 17).
@@ -136,6 +141,8 @@ Found and not fixed yet, each with where it will be dealt with.
 | Entry cards and the launcher's rows show the browser's blue focus ring, not nopy's amber one | Small, for a later tidy |
 | If a local model writes its reasoning into its answer, the first line of that becomes the conversation's name | Small, for a later tidy |
 | A file called `2026-12-23-0930.md` without a title inside is called "0930" | Small, for a later tidy |
+| A conversation without a name yet is called "New conversation" on the companion's page, also when it is not new | Small, for a later tidy |
+| The message box measures its height when its words change, not when the window gets narrower | Small, for a later tidy |
 | If deleting an entry's file fails, the entry is gone from the list while its page stays open | Not planned |
 | In the real Mac app: the cursor returns to the text after a small panel closes, and the time field fits the calendar | Owner to try, before release |
 | Quit from the Dock's menu, logging out and shutting down skip the last save. At most about 3 seconds of typing | Not planned |
@@ -168,9 +175,9 @@ Packages rely on these across branches. Changing one means updating this table a
 | `renderMarkdown(text)` in `src/utils/renderMarkdown.ts`: the only way text becomes HTML. A new outside address must be added to `connect-src` in `tauri.conf.json` | `fix/render-ai-text` | everything after |
 | `Popover` in `components/ui/`: a small panel from a button that stays in the window, takes Escape, and gives focus back | 09 | 10, 11, 13 |
 | `entryRun`, `runEntry` and `stopEntry` on the indexing store: updating one entry | 09 | 13 |
-| `buildSystemPrompt()` in `services/contextAssembler.ts`: the prompt, and which chosen items had room. The strip on the companion's page and What nopy reads both ask it, so neither can disagree with what is sent | 10, 11 | everything after |
+| `buildSystemPrompt()` in `services/contextAssembler.ts`: the prompt, and which chosen items had room. The line under the message box and What nopy reads both ask it, so neither can disagree with what is sent | 10, 11 | everything after |
 | `conversationTitle(title)` in `src/utils/conversationTitle.ts`: a conversation's name as shown, without a leading date | 10 | 13 |
-| `textDestination(provider, address)` in `settings/sections/api/`: who receives the text, or null for this computer | 11 | 10, 13 |
+| `textDestination(provider, address)` in `src/services/textDestination.ts`: who receives the text, or null for this computer | 11, moved by 20 | 13, 20 |
 | `RunButton` (start, then Stop while it runs) and `SteadyLabel` (a button that keeps its width) in `components/ui/` | 12 | 09, 11, 13 |
 | `ending` on the profile store: the run is over and only its last words are on screen | 12 | 13 |
 | `startReply(sessionId, question?)` returns a `Reply`; `needsReply(session)` says when to offer "Try again"; a message's `unfinished` and `error` | 16 | 10 |
@@ -179,6 +186,8 @@ Packages rely on these across branches. Changing one means updating this table a
 | `/chat` is the companion's page and `/chat/:id` one conversation, on one route so the page stays mounted between them | 18 | 19, 20 |
 | `ConversationMenu` in `components/chat/`: rename and delete, for a row and for a conversation's own page | 18 | 19 |
 | `src/utils/dayInWords.ts`: "this afternoon", "Yesterday", "17 December" | 18 | 19 |
+| `isOpeningByNopy(session)` in `services/conversationLinks.ts`: the first message is the one nopy wrote. It is saved and sent, never shown or quoted | 19 | 20 |
+| `Sidebar` with `away`: the notices stay on the page, everything else of the sidebar leaves it | 19 | everything after |
 
 ## One name for each thing
 
