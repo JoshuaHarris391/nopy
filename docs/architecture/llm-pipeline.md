@@ -6,7 +6,7 @@ How nopy uses Claude, OpenAI, Venice, or a local LM Studio model to index journa
 
 - [Overview](#overview) — where the model is called, and where it is not
 - [Provider routing](#provider-routing) — Anthropic vs. OpenAI vs. Venice vs. local LM Studio
-- [Entry indexing](#entry-indexing) — one structured record per entry, the only place raw text is read
+- [Entry indexing](#entry-indexing) — one structured record per entry, read from its text
 - [Profile generation](#profile-generation) — corpus report, record tiers, incremental revisions, versions
 - [Insights](#insights) — local time-series over the index, no model involved
 - [Private mode](#private-mode) — what turning it on stops
@@ -22,7 +22,7 @@ How nopy uses Claude, OpenAI, Venice, or a local LM Studio model to index journa
 The guiding split is **instrument versus analyst**:
 
 - The **indexer** is an instrument. It reads one entry's raw text, once, and writes a fixed-schema record into that entry's frontmatter. It measures what is on the page; it does not diagnose.
-- The **profile generator** is the analyst. It reads only index records and a deterministic report computed from them. Raw journal text never reaches it, which is what keeps generation affordable as a journal grows.
+- The **profile generator** is the analyst. It reads only index records and a deterministic report computed from them. It never gets the entries themselves, which is what keeps generation affordable as a journal grows. The records do carry some of the writer's own words: titles, up to four verified quotes per entry, recurring phrases and the evidence behind a safety flag. A revision also gets the previous profile.
 
 | Operation | Model slot | Trigger | Reads | Writes |
 |---|---|---|---|---|
@@ -55,7 +55,7 @@ For the user-facing walk-through of local mode see [`local-llm-integration.md`](
 
 ## Entry indexing
 
-Indexing is the only place an entry's body is handed to a model. `processEntry()` in `src/services/entryProcessor.ts` runs one entry; `processAllEntries()` runs a batch, oldest first, sequentially.
+An entry's full text is handed to a model in two places: here, and in a conversation about that entry (see [chat context assembly](#chat-context-assembly)). `processEntry()` in `src/services/entryProcessor.ts` runs one entry; `processAllEntries()` runs a batch, oldest first, sequentially.
 
 ```
 journalStore.processEntries(config, mode, onProgress, signal)

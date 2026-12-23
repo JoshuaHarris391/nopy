@@ -25,7 +25,7 @@
 
 Nopy is a journal you keep on your own machine. Entries are plain Markdown files in a folder you choose — readable in any editor, grep-able, backup-able, yours. When you want to go deeper, a gentle AI companion — grounded in CBT and ACT — can sit with the page alongside you, notice patterns over time, and ask better questions than a blank screen ever will.
 
-There is no nopy server. There is no account. There is no telemetry. The only thing that ever leaves your laptop is the text you explicitly send to the AI — and only then, straight to your chosen provider's API through your own key. Point it at a local model instead and nothing leaves your machine at all.
+There is no nopy server. There is no account. There is no telemetry. What you write leaves your laptop only when you use the AI — and then it goes straight to your chosen provider's API through your own key. Point it at a model on your own computer instead and your words don't leave it at all.
 
 ## Prerequisites
 
@@ -113,9 +113,9 @@ Nopy separates cleanly into two layers, and we'd rather be upfront about both th
 
 **What gets sent to your AI provider, and only then**
 
-When you talk to the companion or update insights, nopy sends the relevant text (that entry, or your message, the conversation so far and what the companion reads) to your chosen provider's API using your key. Writing a profile sends only the index records and a report computed from them, never entry text. Nothing is sent otherwise — not when you type, not when you save, not in the background. **What nopy reads**, opened from the companion, shows and changes what goes along with your messages: your profile, a table of recent entries, and notes you write for it. A conversation about an entry also carries that entry's full text. After the first reply nopy asks the lightweight model for a short title, from the start of the first messages. You can use nopy as a plain Markdown journal and never send a single byte anywhere.
+When you talk to the companion or update insights, nopy sends the relevant text (that entry, or your message, the conversation so far and what the companion reads) to your chosen provider's API using your key. Writing a profile sends what nopy has noted about your entries, which includes their titles and short quotes from them, and the profile in use when you revise it. It does not send the entries themselves. Nothing you have written is sent otherwise — not when you type, and not when you save. **What nopy reads**, opened from the companion, shows and changes what goes along with your messages: your profile, a table of recent entries, and notes you write for it. A conversation about an entry also carries that entry's full text. After the first reply nopy asks the lightweight model for a short title, from the start of the first messages. You can use nopy as a plain Markdown journal and never send a word of it anywhere.
 
-You pick the provider: **Anthropic**, **OpenAI**, **Venice**, or a **local model via LM Studio** — and a local model makes no network calls at all, so your text never leaves the machine. For the cloud providers, each one's own data policies apply to that slice of traffic. The notes below cover Anthropic, the default; if you use OpenAI, see [OpenAI's policies](https://openai.com/policies/); if you use Venice, see [Venice's privacy architecture](https://venice.ai/privacy#privacy-architecture).
+You pick the provider: **Anthropic**, **OpenAI**, **Venice**, or a **local model via LM Studio** — and with a model on your own computer, your text stays there. The desktop app can reach a local model only on this computer. In a browser, nopy uses whatever address you give it. For the cloud providers, each one's own data policies apply to that slice of traffic. The notes below cover Anthropic, the default; if you use OpenAI, see [OpenAI's policies](https://openai.com/policies/); if you use Venice, see [Venice's privacy architecture](https://venice.ai/privacy#privacy-architecture).
 
 - **Not used for training.** Under Anthropic's Commercial Terms, API inputs and outputs are not used to train their models. ([Commercial Terms](https://www.anthropic.com/legal/commercial-terms))
 - **Short retention by default.** Anthropic retains API inputs and outputs for up to **30 days**, after which they are deleted, unless flagged by their automated trust & safety systems (in which case retention may extend up to 2 years for safety review). ([Privacy Policy](https://www.anthropic.com/legal/privacy))
@@ -125,9 +125,13 @@ If any of this ever changes upstream, the source of truth is Anthropic's policy 
 
 For **Venice**, [Venice's privacy architecture](https://venice.ai/privacy#privacy-architecture) is the source of truth for what it logs, retains or processes; nopy makes no additional claims about it, and the same "only the text you send" rule above applies.
 
+**What nopy fetches for itself**
+
+Three requests carry nothing you have written. When it starts, nopy loads its typefaces from Google Fonts. When you open the companion or What nopy reads, it downloads a public list of model sizes from GitHub, at most once a week, whichever provider you use. And when you have entered a key, Settings asks that provider which models it offers. As with any request, the other side sees your internet address.
+
 **Private mode** is a switch in Settings. While it is on, nothing you have written is sent to an AI provider, and a reply, an update of insights or a profile under way is stopped. The companion, What nopy reads, Insights and Profile are hidden, and so are tags, summaries and details in All entries. Moods stay. Nothing is deleted: it is all there when you switch private mode off.
 
-**Want zero AI involvement?** Leave the API key blank. Nopy still works as a markdown journal with mood tracking and the writing surface, with no network calls at all.
+**Want zero AI involvement?** Leave the API key blank. Nopy still works as a markdown journal with mood tracking and the writing surface, and nothing you write is sent anywhere.
 
 ## Tech stack
 

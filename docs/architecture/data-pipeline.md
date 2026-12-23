@@ -74,7 +74,7 @@ Each file has a frontmatter block between `---` fences followed by the body. The
 
 **When the user clicks "Update insights" on Insights** → entries that were never indexed, have no usable record, or were rewritten since are sent to the lightweight model one at a time, oldest first. Each response is parsed by a tolerant Zod schema, then checked locally (closed vocabularies, verbatim quotes, roster leakage, confidence floor) and repaired through up to three retries before the structured record is written into the entry's frontmatter. See [AI entry processing](#ai-entry-processing).
 
-**When the user asks for a profile** ("Write my profile" the first time, "Generate" after that) → nopy takes the entries chosen under "Entries to include", works out statistics and a corpus report from their records, has the lightweight model write the summary, has the main model write or revise the full text, and keeps the result as a new version. It uses the insights there are and never updates them. Raw entry text is never sent to the profile steps. See [profile generation](#profile-generation).
+**When the user asks for a profile** ("Write my profile" the first time, "Generate" after that) → nopy takes the entries chosen under "Entries to include", works out statistics and a corpus report from their records, has the lightweight model write the summary, has the main model write or revise the full text, and keeps the result as a new version. It uses the insights there are and never updates them. The entries themselves are never sent to the profile steps, but the records hold their titles and short quotes from them. See [profile generation](#profile-generation).
 
 ### The validation layer
 

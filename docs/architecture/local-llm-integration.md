@@ -97,9 +97,10 @@ Concretely, here is everything local mode affects:
 
 What's **guaranteed**:
 
-- In local mode, prompt and response data never leave the loopback interface. `services/llm.ts` resolves `provider === 'local'` to `services/localServer.ts`, which only fetches `localhost`. There is no fall-through to Anthropic.
+- In local mode, prompts and replies go only to the address in Settings. `services/llm.ts` resolves `provider === 'local'` to `services/localServer.ts`, which fetches that address and no other. There is no fall-through to a hosted provider.
+- In the desktop app that address can only be this computer: the `http:default` scope above allows `localhost`, `127.0.0.1` and `0.0.0.0`. A browser build has no such limit, so there the writer's choice of address decides.
 - The Anthropic API key field is *hidden* in local mode (the UI mounts `LocalBlock` instead of `AnthropicBlock`), but more importantly the dispatcher's routing is provider-driven, not key-driven — even if you had a stale key in the store, no Anthropic call can fire while `provider === 'local'`.
-- The "Download LM Studio" button is the only outbound call from nopy in local mode, and it goes through `tauri-plugin-opener` to your system browser. nopy does not phone home.
+- nopy does not phone home. In local mode it makes two requests to other computers, and neither carries anything the writer wrote: the typefaces from Google Fonts at start (`index.html`), and a public list of model sizes from `raw.githubusercontent.com`, at most weekly, when the companion or What nopy reads is opened (`modelCatalogStore.ts`). "Download LM Studio" opens a page in the system browser through `tauri-plugin-opener`.
 - The chat-context assembler (`src/services/contextAssembler.ts`) is provider-agnostic — the same `{ system, messages }` shape feeds both providers. There's no place for local-mode prompts to leak through an Anthropic-only code path.
 
 What's **not** guaranteed:
@@ -138,7 +139,7 @@ What's **not** guaranteed:
 
 ## What still goes to a hosted provider
 
-In local mode: **nothing**.
+In local mode, to a hosted AI provider: **nothing**.
 
 The Anthropic SDK module (`services/anthropic.ts`) is still imported by `services/llm.ts` as a peer to `services/localServer.ts`, but it's never invoked while `provider === 'local'`. The dispatcher routes by provider, not by what's "available". You can confirm this empirically — see Verification.
 
@@ -151,7 +152,7 @@ Open Chrome DevTools (or the WKWebView equivalent in a Tauri build) → **Networ
 3. **Generate a profile in `ProfileView`.** Two `POST`s to `localhost:1234`: the summary, then the full text. Still zero Anthropic.
 4. **Toggle back to Anthropic and repeat.** Now you'll see `api.anthropic.com` traffic and zero `localhost:1234` traffic.
 
-Combined with the dispatcher's unit tests in `src/__tests__/services/llm.test.ts` (which assert provider routing), this gives both runtime and compile-time evidence that local mode contains all data.
+Combined with the dispatcher's unit tests in `src/__tests__/services/llm.test.ts` (which assert provider routing), this shows that in local mode the writer's words go to the local model and to no hosted provider. The Network tab also shows the two requests named under [Security & local data](#security--local-data).
 
 ## Limitations
 

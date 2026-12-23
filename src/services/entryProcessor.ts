@@ -57,7 +57,8 @@ export function findRecordProblems(record: EntryRecord): string[] {
 }
 
 /**
- * Index one entry: the only place raw journal text is handed to an LLM.
+ * Index one entry. It hands the entry's full text to an LLM, as a conversation
+ * about the entry does too.
  * `hints` carry the writer's stated mood, the known-people roster and the
  * recurring phrases so records stay consistent across entries; they go in
  * the user message so the system prompt stays cacheable.
