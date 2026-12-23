@@ -42,6 +42,8 @@ export interface ChatUsage {
 export interface ChatSession {
   id: string
   title: string
+  /** The writer typed the title, so it is never replaced, whatever is in it. */
+  namedByWriter?: boolean
   messages: ChatMessage[]
   summary: string | null
   createdAt: string

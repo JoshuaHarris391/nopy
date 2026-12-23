@@ -34,7 +34,7 @@ vi.mock('../../services/llm', async (original) => ({
   }),
 }))
 
-import { set } from 'idb-keyval'
+import { get, set } from 'idb-keyval'
 import { writeTextFile } from '@tauri-apps/plugin-fs'
 import { useChatSend } from '../../components/chat/useChatSend'
 import { sendMessage, type LlmConfig } from '../../services/llm'
@@ -194,16 +194,26 @@ describe('Opening a journal that has a conversation without a real name', () => 
      * put right belong to the first one, and writing them after the change
      * would put its conversations in the second journal's file.
      *
-     * Input: open a journal holding "<title>"; before that has finished,
-     * change to an empty journal.
+     * Input: open a journal holding "<title>"; while that conversation is
+     * still being read, change to a journal without conversations.
      * Expected: the second journal has no conversations, and no file of them.
      */
     disk.set(FILE, toFile(conversation('b', '<title>', '09', ['The review went badly'])))
     useSettingsStore.setState({ journalPath: JOURNAL })
     disk.set('/journals/other/note.md', 'An entry.')
+    let release = () => {}
+    const held = new Promise<void>((resolve) => { release = resolve })
+    vi.mocked(get).mockImplementation(async (key) => {
+      const value = idb.get(key)
+      if (key === 'chat:session:b') await held
+      return value
+    })
     const first = chat().loadSessionList()
+    await vi.waitFor(() => expect(get).toHaveBeenCalledWith('chat:session:b'))
     await switchJournal('/journals/other')
+    release()
     await first
+    vi.mocked(get).mockImplementation(async (key) => idb.get(key))
     await savePending()
     expect(chat().sessions).toEqual([])
     expect([...idb.keys()].filter((k) => String(k).startsWith('chat:'))).toEqual([])

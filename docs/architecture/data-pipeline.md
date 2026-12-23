@@ -359,7 +359,7 @@ Chat sessions are persisted to `{journalPath}/chat.ndjson` so conversations surv
 
 Each non-empty line is one `ChatSession` (after `stripForDisk` filtering). The loader parses line-by-line and skips malformed lines with a warning, so a single corrupt session cannot lose every other one. Skipped lines are remembered and written back unchanged by every save, so they stay recoverable by hand. Writes still rewrite the whole file — this is one-session-per-line for **read tolerance**, not append-only. An empty session list writes a zero-byte file (preserving "user deleted everything" intent on next load).
 
-`entryContext` (the full journal entry text) is **not** stored. Instead, `entryId` names the linked entry and `entryContextRef` holds its filename. This keeps the file small and avoids stale duplicates — the entry content is already on disk as a `.md` file.
+`entryContext` (the full journal entry text) is **not** stored. Instead, `entryId` names the linked entry and `entryContextRef` holds its filename. `namedByWriter` is `true` when the writer typed the title. This keeps the file small and avoids stale duplicates — the entry content is already on disk as a `.md` file.
 
 ### Migration from legacy `chat.json`
 
