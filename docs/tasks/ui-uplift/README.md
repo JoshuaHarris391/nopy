@@ -66,11 +66,15 @@ Each spec is one branch, merged into `ui-uplift` when its checks pass. Packages 
 | 5 | [18 A page for past conversations](18-past-conversations.md) | `feat/past-conversations` | 4 | Merged; owner to look at the row menus in the real app |
 | 6 | [19 The quiet room](19-quiet-room.md) | `feat/quiet-room` | 4 | Merged; owner to talk in the real app |
 | 6 | [20 What goes with your words](20-reading-line.md) | `feat/reading-line` | 4 | Merged |
+| 7 | [21 Month cards in private mode](21-private-month-cards.md) | `feat/private-month-cards` | 3 | Building |
+| 7 | [22 No requests of its own](22-no-requests-of-its-own.md) | `feat/no-requests-of-its-own` | 1 | Building |
 
 ## Plan log
 
 Newest first. "Director" marks a choice made without asking, which the owner can overrule.
 
+- **23 December, owner:** private mode also hides the tags on the cards of a month (spec 21). nopy stops fetching for itself: the typefaces become part of the app, and the list of model sizes is fetched only for an online provider (spec 22).
+- **23 December, director:** the typefaces come from four npm packages that hold Google's own files, not from copies in the repository, so their versions and licences stay on record. This allows four new dependencies (spec 22).
 - **23 December, director:** the line under the message box says "summaries of 30 entries", not "your last 30 entries" as in the approved picture. Only a date, title, mood, tags and summary of each are sent, and entries without insights are passed over (spec 20).
 - **23 December, director:** the opening message nopy writes is left out of "no room for the first 2 messages". It is not on the page, so counting it said that the writer's own words were not read when they were (after merging specs 19 and 20).
 - **23 December, director:** following a reply now ends. The page used to stop up to 8px short of the end and try again in every frame for as long as the conversation was open. Older than the uplift, found in the walk through the merged page.
@@ -124,8 +128,8 @@ Found and not fixed yet, each with where it will be dealt with.
 
 | Item | Where |
 |---|---|
-| nopy loads its typefaces from Google at every start, and a public list of model sizes from GitHub at most weekly. Neither carries anything written. The typefaces could be part of the app, and the list fetched only for a hosted provider | Question for the owner |
-| Month cards show tags in private mode, though the AI wrote them. The list of all entries hides them | Question for the owner |
+| nopy loads its typefaces from Google at every start, and a public list of model sizes from GitHub at most weekly. Neither carries anything written. The typefaces could be part of the app, and the list fetched only for a hosted provider | Spec 22 |
+| Month cards show tags in private mode, though the AI wrote them. The list of all entries hides them | Spec 21 |
 | That a notice is read out once rests on how the page is built. Nobody has listened to it | Owner, with a screen reader, before release |
 | "Open Link" in the Mac's own right-click menu has not been tried. It might open a page inside nopy's window | Owner to try, before release |
 | A local AI on another computer cannot be reached by the packaged app. Settings says so | Not planned |
