@@ -39,8 +39,10 @@ import { Sidebar } from '../../components/sidebar/Sidebar'
 import { BottomNav } from '../../components/sidebar/BottomNav'
 import { PrivateModeGuard } from '../../app/PrivateModeGuard'
 import { EntryEditor } from '../../components/journal/EntryEditor'
+import { MonthScroll } from '../../components/journal/books/MonthScroll'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useJournalStore } from '../../stores/journalStore'
+import type { JournalEntry } from '../../types/journal'
 
 beforeEach(() => {
   idbStore.clear()
@@ -229,6 +231,42 @@ describe('Private mode: navigation', () => {
     )
     await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/journal'))
     expect(screen.queryByText('insights page')).not.toBeInTheDocument()
+  })
+})
+
+describe('Private mode: the cards of a month', () => {
+  it('hides the tags, which the AI wrote, and nothing the writer wrote', () => {
+    /**
+     * Updating insights gives an entry tags such as "work". They say what the
+     * AI made of it, and private mode hides everything the AI wrote. The cards
+     * of a month are the page people see most, also with someone beside them.
+     *
+     * Input: a month with one entry that has a title, words, a mood and two
+     * tags. Show it in private mode, then switch private mode off.
+     * Expected: the title, the words and the mood are there both times, the
+     * tags only the second time. The entry itself never loses them.
+     */
+    const entry: JournalEntry = {
+      id: 'a', title: 'The long way home', content: 'I walked along the river.', tags: ['work', 'rest'],
+      createdAt: '2026-12-02T09:00:00.000Z', updatedAt: '2026-12-02T09:00:00.000Z',
+      mood: { value: 7, label: 'good' }, summary: 'A walk.', indexed: true,
+    }
+    useSettingsStore.setState({ privateMode: true })
+    const { container } = render(
+      <MemoryRouter>
+        <MonthScroll month={{ year: 2026, month: 11 }} entries={[entry]} isCurrentMonth={false} journalEmpty={false} onNewEntry={() => {}} />
+      </MemoryRouter>,
+    )
+    // The mood is a coloured dot without words.
+    const moods = () => container.querySelectorAll('[data-entry-id] .rounded-full').length
+    expect(screen.getByText('The long way home')).toBeInTheDocument()
+    expect(screen.getByText('I walked along the river.')).toBeInTheDocument()
+    expect(moods()).toBe(1)
+    for (const tag of entry.tags) expect(screen.queryByText(tag)).toBeNull()
+
+    act(() => useSettingsStore.setState({ privateMode: false }))
+    expect(moods()).toBe(1)
+    for (const tag of ['work', 'rest']) expect(screen.getByText(tag)).toBeInTheDocument()
   })
 })
 

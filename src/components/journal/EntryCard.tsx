@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { BookOpen, Clock } from 'lucide-react'
 import { MoodDot } from '../ui/MoodDot'
+import { useSettingsStore } from '../../stores/settingsStore'
 import { plainText } from '../../utils/plainText'
 import type { JournalEntry } from '../../types/journal'
 
@@ -20,6 +21,7 @@ interface EntryCardProps {
 export function EntryCard({ entry, index, animate = true, highlighted = false }: EntryCardProps) {
   const wordCount = entry.content.split(/\s+/).filter(Boolean).length
   const date = new Date(entry.createdAt)
+  const privateMode = useSettingsStore((s) => s.privateMode)
 
   return (
     <Link
@@ -115,8 +117,8 @@ export function EntryCard({ entry, index, animate = true, highlighted = false }:
           {plainText(entry.content, PREVIEW_LENGTH) || 'No content yet...'}
         </div>
 
-        {/* Tags */}
-        {entry.tags.length > 0 && (
+        {/* Tags. The AI wrote them, so private mode hides them. */}
+        {!privateMode && entry.tags.length > 0 && (
           <div className="flex flex-wrap gap-1" style={{ marginBottom: 10 }}>
             {entry.tags.map((tag) => (
               <span

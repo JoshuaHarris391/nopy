@@ -152,7 +152,7 @@ View components are page-level components rendered by the router. Each lives in 
 
 ### All entries
 
-The list and search of every entry belongs to the journal, so its route sits outside `PrivateModeGuard`. In private mode it hides Tags, Summary and the detail, and a search does not look in them. `/index`, its old address, redirects to it. A page opens it with the cursor in the search box by passing `SEARCH_STATE` (`components/index/searchState.ts`) as route state.
+The list and search of every entry belongs to the journal, so its route sits outside `PrivateModeGuard`. In private mode it hides Tags, Summary and the detail, and a search does not look in them. The cards of a month (`EntryCard`) hide tags then too. `/index`, its old address, redirects to it. A page opens it with the cursor in the search box by passing `SEARCH_STATE` (`components/index/searchState.ts`) as route state.
 
 `useOptionalColumns` measures the table's own width, not the window's: Summary goes first, then Tags.
 
