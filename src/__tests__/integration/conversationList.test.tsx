@@ -52,11 +52,10 @@ beforeEach(() => {
   useModelCatalogStore.setState({ loaded: true })
   useChatStore.setState({
     sessions: sessions.map(({ id, title, summary, createdAt, updatedAt, status }) => ({
-      id, title, summary, createdAt, updatedAt, status, messageCount: 1, lastMessagePreview: '',
+      id, title, summary, createdAt, updatedAt, status, messageCount: 1,
     })),
     activeSession: null, activeSessionId: null, loaded: true,
   })
-  // Without a provider every conversation is in the list, and none on the card.
   render(<MemoryRouter><ChatView /></MemoryRouter>)
 })
 afterEach(() => {
@@ -173,34 +172,30 @@ describe('Renaming a conversation', () => {
   })
 })
 
-describe('The conversation on the card', () => {
+describe('The first conversation in the list', () => {
   it('can be renamed, and gives its place to the next one when it is deleted', async () => {
     /**
-     * With a provider set up, the conversation last written in is on a card of
-     * its own and not in the list. It has the same menu. When it is deleted
-     * the next one is where the writer left off, with its own last question.
+     * The conversation last written in used to be on a card of its own, taken
+     * out of the list. Now it is the first row and behaves like any other: the
+     * next one takes its place when it goes, and the keyboard carries on there.
      *
-     * Input: set up a provider; rename the one on the card with Enter; delete it.
-     * Expected: the new name is on the card and focus is on Continue. After
-     * deleting, the card is about "The new job", which has left the list, and
-     * focus is on Continue again.
+     * Input: set up a provider; rename the first conversation with Enter;
+     * delete it.
+     * Expected: the new name is in the list and focus is on it. After deleting,
+     * "The new job" is first and has the focus.
      */
     act(() => useSettingsStore.setState({ apiKey: 'made-up' }))
-    const card = await screen.findByRole('region', { name: 'Where you left off' })
-    expect(card).toHaveTextContent('“What about Sleeping badly?”')
+    const first = () => within(screen.getAllByRole('listitem')[0])
     choose('Sleeping badly', 'Rename')
-    const field = within(card).getByRole('textbox', { name: 'Conversation title' })
+    const field = first().getByRole('textbox', { name: 'Conversation title' })
     fireEvent.change(field, { target: { value: 'Sleep' } })
     fireEvent.keyDown(field, { key: 'Enter' })
-    expect(await within(card).findByRole('heading', { name: 'Sleep' })).toBeInTheDocument()
-    expect(within(card).getByRole('button', { name: 'Continue' })).toHaveFocus()
+    await waitFor(() => expect(first().getByRole('button', { name: /^Sleep/ })).toHaveFocus())
 
     options('Sleep').focus()
     choose('Sleep', 'Delete')
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
-    await screen.findByText('“What about The new job?”')
-    expect(openButton('The new job')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Continue' })).toHaveFocus()
+    await waitFor(() => expect(first().getByRole('button', { name: /^The new job/ })).toHaveFocus())
   })
 })
 
@@ -214,12 +209,16 @@ describe('The menu button of a conversation', () => {
      * Input: point at the first row, then at the second without the first
      * being told that the pointer left. Open the second row's menu and point
      * at the third. Close the menu.
-     * Expected: only the row last pointed at shows its button, except that an
-     * open menu keeps its own.
+     * Expected: only the row last pointed at shows its button and stands on
+     * paper, except that an open menu keeps its own.
      */
     const all = ['Sleeping badly', 'The new job', 'Mum visiting']
-    const showing = () => all.filter((title) => options(title).style.opacity === '1')
     const row = (title: string) => options(title).closest('li')!
+    const showing = () => {
+      const shown = all.filter((title) => options(title).style.opacity === '1')
+      expect(all.filter((title) => row(title).classList.contains('conversation-row--shown'))).toEqual(shown)
+      return shown
+    }
     expect(showing()).toEqual([])
     fireEvent.pointerEnter(row('Sleeping badly'))
     expect(showing()).toEqual(['Sleeping badly'])

@@ -343,7 +343,7 @@ describe('Talking about an entry', () => {
     await screen.findByText('I am listening.')
     cleanup()
     renderApp('/chat')
-    await screen.findByText('“I am listening.”') // on the card, where the writer left off
+    await screen.findByText('About “Monday”') // in the list of conversations
     expect(streamChatResponse).toHaveBeenCalledTimes(1)
     expect(lastPrompt()).toContain('Worth talking about.')
     expect(chat().sessions).toHaveLength(1)
@@ -411,7 +411,7 @@ describe('Conversations saved by v0.11', () => {
      */
     const old = JSON.parse(v011Line('s1', 'monday.md', 'Monday')) as ChatSession
     idb.set('chat:session:s1', old)
-    idb.set('chat:meta', [{ id: 's1', title: old.title, summary: null, createdAt: old.createdAt, updatedAt: old.updatedAt, status: 'active', messageCount: 2, lastMessagePreview: 'Go on.' }])
+    idb.set('chat:meta', [{ id: 's1', title: old.title, summary: null, createdAt: old.createdAt, updatedAt: old.updatedAt, status: 'active', messageCount: 2 }])
     idb.set('nopy-entries', entries)
 
     await chat().loadSessionList()

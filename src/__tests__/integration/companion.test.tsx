@@ -177,17 +177,10 @@ const press = async (name: string | RegExp) => {
   const [button] = await screen.findAllByRole('button', { name })
   await act(async () => { fireEvent.click(button) })
 }
-/** Go to the companion's page and open a conversation there: the one on the card with Continue, any other from the list. */
+/** Go to the companion's page and open a conversation from the list there. */
 const open = async (id: string, title: string) => {
   if (!screen.queryByRole('heading', { name: 'Companion' })) await press('Come back')
-  const name = new RegExp(`^${title}`)
-  const button = await waitFor(() => {
-    const card = screen.queryByRole('region', { name: 'Where you left off' })
-    return card && within(card).queryByRole('heading', { name })
-      ? within(card).getByRole('button', { name: 'Continue' })
-      : screen.getByRole('button', { name })
-  })
-  await act(async () => { fireEvent.click(button) })
+  await press(new RegExp(`^${title} .`))
   await waitFor(() => expect(chat().visibleSessionId).toBe(id))
 }
 /** Start a conversation from the companion's page. */
@@ -698,40 +691,50 @@ describe('What the companion is reading', () => {
 })
 
 describe('Coming to the companion', () => {
-  const at = (id: string, title: string, day: string) => ({ ...conversation(id, title), updatedAt: `2026-12-${day}T09:00:00.000Z` })
-  const card = () => screen.findByRole('region', { name: 'Where you left off' })
+  /** A conversation the writer last wrote in on this day of December, at 9 in the morning. */
+  const at = (id: string, title: string, day: number, hour = 9): ChatSession => {
+    const when = new Date(2026, 11, day, hour).toISOString()
+    const { messages, ...rest } = conversation(id, title)
+    return { ...rest, createdAt: when, updatedAt: when, messages: messages.map((m) => ({ ...m, timestamp: when })) }
+  }
+  /** The list as it reads: under each heading, each row's name, time and line. */
+  const listed = () => screen.queryAllByRole('list').map((list) => [
+    list.previousElementSibling!.textContent, ...within(list).getAllByRole('button').map((b) => b.textContent).filter(Boolean),
+  ])
 
-  it('shows where the writer left off and the rest by month, and changes nothing', async () => {
+  beforeEach(() => { vi.useFakeTimers({ now: new Date(2026, 11, 23, 20, 30), toFake: ['Date'] }) })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('lists every conversation by when the writer last wrote, and changes nothing', async () => {
     /**
-     * The writer most often wants to carry on where they stopped, so the page
-     * greets them with the last thing the companion asked. Only looking must
-     * not count as writing: a conversation that moved up the list, or was
-     * sent, because it was looked at would be wrong. An empty conversation is
-     * nothing to come back to, so it is not shown.
+     * The page is the writer's history of conversations: all of them in one
+     * list, newest first, each known by something the writer said. Only
+     * looking must not count as writing: a conversation that moved up the
+     * list, or was sent, because it was looked at would be wrong. An empty
+     * conversation is nothing to come back to, so it is not shown.
      *
-     * Input: four conversations with the most recent in the middle of the
-     * file, and an empty one that is newer still. Open the page, then Continue.
-     * Later, press New conversation.
-     * Expected: the card names the most recent one, without the date nopy used
-     * to put in front, and asks its last question. The others are listed under
-     * their months, newest first. No request, and the file, the order and the
-     * dates are as they were. Continue puts the cursor in the message box. New
-     * conversation opens the empty one instead of making another.
+     * Input: five conversations with the most recent in the middle of the
+     * file, and an empty one that is newer still. Open the page, then the
+     * first conversation. Later, start a new one.
+     * Expected: the list below, without the date nopy used to put in front of
+     * a name. No request, and the file, the order and the dates are as they
+     * were. Opening puts the cursor in the message box. A new conversation is
+     * the empty one, and not another.
      */
-    const review = at('b', '2026-12-15 — The review', '15')
-    review.messages[1].content = 'It *stung*, then. Who said it first? **What would you tell them now?**'
-    await openJournal(
-      at('a', 'About work', '03'), review, { ...at('old', 'Last spring', '01'), updatedAt: '2025-04-09T09:00:00.000Z' },
-      at('c', 'About Dad', '09'), { ...at('d', 'New conversation', '20'), messages: [] },
-    )
+    const review = at('b', '2026-12-15 — The review', 23, 15)
+    review.messages[0].content = 'It *stung*.\n\nHe said it first.'
+    const old = at('old', 'Last spring', 1)
+    old.messages[0].timestamp = new Date(2025, 3, 9, 9).toISOString()
+    await openJournal(at('a', 'About work', 3), review, at('e', 'The flat', 22), old, at('c', 'About Dad', 9), { ...at('d', 'New conversation', 23, 20), messages: [] })
     const before = { file: disk.get(`${JOURNAL}/chat.ndjson`), list: chat().sessions }
     renderApp()
-    expect(within(await card()).getByRole('heading', { name: 'The review' })).toBeInTheDocument()
-    expect(await card()).toHaveTextContent('“What would you tell them now?”')
-    const months = screen.getAllByRole('list').map((list) => [
-      list.previousElementSibling!.textContent, ...within(list).getAllByRole('button').map((b) => b.textContent).filter(Boolean),
+    await screen.findByText('The review')
+    expect(listed()).toEqual([
+      ['Today', 'The review 3:00 pm You: It stung. He said it first.'],
+      ['Yesterday', 'The flat 9:00 am You: An earlier question.'],
+      ['December', 'About Dad Wed 9 You: An earlier question.', 'About work Thu 3 You: An earlier question.'],
+      ['April 2025', 'Last spring Wed 9 You: An earlier question.'],
     ])
-    expect(months).toEqual([['December', 'About Dad 9 December', 'About work 3 December'], ['April 2025', 'Last spring 9 April 2025']])
 
     await settle()
     await savePending()
@@ -740,7 +743,7 @@ describe('Coming to the companion', () => {
     expect(chat().activeSessionId).toBeNull()
     expect(requests).toEqual([])
 
-    await press('Continue')
+    await press(/^The review/)
     await screen.findByRole('heading', { name: 'The review' })
     expect(await input()).toHaveFocus()
 
@@ -748,21 +751,137 @@ describe('Coming to the companion', () => {
     expect(chat().activeSessionId).toBe('d')
   })
 
-  it('shows what a reply says as plain words, never as part of the page', async () => {
+  it('keeps the order of writing when an earlier question is answered late', async () => {
     /**
-     * A reply is written by an AI, which may have read something hostile.
-     * Shown as HTML it could load pictures or run code inside nopy. The card
-     * must show the characters as they are.
+     * A reply can take minutes, and the writer can leave its conversation
+     * meanwhile and write in another. The list used to go by any change, so
+     * the end of the late reply moved the older conversation to the top, away
+     * from where the writer had just been.
      *
-     * Input: a last reply whose question holds an image tag.
-     * Expected: the tag is there to read, and there is no image.
+     * Input: ask about work at half past eight; five minutes later, ask in the
+     * conversation about Dad; another five minutes later both are answered,
+     * the one about work last.
+     * Expected: Dad first, then work, each with its own words and the time
+     * they were written.
      */
-    const work = conversation('work', 'About work')
-    work.messages[1].content = 'Is this <img src="x" alt="bad"> yours?'
-    await openJournal(work)
+    await openJournal(at('work', 'About work', 3), at('dad', 'About Dad', 9))
     renderApp()
-    expect(await card()).toHaveTextContent('“Is this <img src="x" alt="bad"> yours?”')
-    expect(screen.queryByRole('img', { name: 'bad' })).toBeNull()
+    await open('work', 'About work')
+    const first = await ask('Should I leave?')
+    vi.setSystemTime(new Date(2026, 11, 23, 20, 35))
+    await open('dad', 'About Dad')
+    const second = await ask('Should I call him?')
+    vi.setSystemTime(new Date(2026, 11, 23, 20, 40))
+    await then(() => { second.say('Perhaps.'); second.finish() })
+    await then(() => { first.say('What would stay?'); first.finish() })
+    await press('Come back')
+    await screen.findByText('You: Should I leave?')
+    expect(listed()).toEqual([['Today', 'About Dad 8:35 pm You: Should I call him?', 'About work 8:30 pm You: Should I leave?']])
+  })
+
+  it('finds the words in a list saved by an earlier version, once', async () => {
+    /**
+     * The list is saved apart from the conversations, so that nopy need not
+     * read every one of them to show it. Lists saved until v0.11.2 do not say
+     * what the writer said. The words are looked up the first time, after the
+     * list is on the page. Someone can write in one of the conversations while
+     * that goes on, and what they just wrote must win.
+     *
+     * Input: a list without the words. Hold up reading the conversation about
+     * Dad; write in it; let the reading go on. Then start nopy again.
+     * Expected: the words the writer just wrote, and those of the other
+     * conversation. The next time they are there at once, and no conversation
+     * is read for them. The journal's file is not touched by looking.
+     */
+    const { get } = await import('idb-keyval')
+    const real = vi.mocked(get).getMockImplementation()!
+    const [work, dad] = [at('work', 'About work', 3), at('dad', 'About Dad', 9)]
+    await openJournal(work, dad)
+    const old = chat().sessions.map((meta) => ({ ...meta, lastSaid: undefined }))
+    /** Closing nopy and opening it again: only what was saved is left. */
+    const startAgain = async () => {
+      cleanup()
+      await savePending()
+      useChatStore.setState({ sessions: [], activeSession: null, activeSessionId: null, loaded: false })
+      renderApp()
+    }
+    idb.set('chat:meta', old)
+    let goOn = () => {}
+    const held = new Promise<void>((resolve) => { goOn = resolve })
+    let reads = 0
+    vi.mocked(get).mockImplementation(async (key) => {
+      const value = await real(key)
+      if (key === 'chat:session:dad' && reads++ === 0) await held
+      return value
+    })
+    await startAgain()
+    await screen.findByRole('button', { name: /^About Dad/ })
+    expect(screen.queryByText(/^You:/)).toBeNull()
+
+    await open('dad', 'About Dad')
+    const reply = await ask('He rang today.')
+    await then(() => { reply.say('And?'); reply.finish() })
+    await act(async () => { goOn(); await held })
+    await press('Come back')
+    await screen.findByText('You: An earlier question.')
+    const words = [['Today', 'About Dad 8:30 pm You: He rang today.'], ['December', 'About work Thu 3 You: An earlier question.']]
+    expect(listed()).toEqual(words)
+
+    await savePending()
+    const file = disk.get(`${JOURNAL}/chat.ndjson`)
+    vi.mocked(get).mockClear()
+    await startAgain()
+    await screen.findByRole('button', { name: /^About Dad/ })
+    expect(listed()).toEqual(words)
+    await settle()
+    expect(vi.mocked(get).mock.calls.flat().filter((key) => String(key).startsWith('chat:session:'))).toEqual([])
+    expect(disk.get(`${JOURNAL}/chat.ndjson`)).toBe(file)
+    vi.mocked(get).mockImplementation(real)
+  })
+
+  it('says what a conversation is about while the writer has said nothing in it', async () => {
+    /**
+     * "Talk it through" opens a conversation with a message that nopy writes.
+     * Shown as "You: Let's talk about ..." it would put words in the writer's
+     * mouth. The line under the name then says which entry it is about, in the
+     * same words as the conversation itself.
+     *
+     * Input: conversations with only that message: about an entry, and about
+     * one that was deleted.
+     * Expected: both say what they are about, and neither says "You:".
+     */
+    const about = (id: string, title: string, entryId: string): ChatSession => {
+      const session = at(id, title, 23)
+      session.messages[0].content = `Let's talk about "${title}"`
+      return { ...session, entryId }
+    }
+    await openJournal(about('m', 'Monday talk', 'mon'), about('g', 'Something else', 'gone'))
+    renderApp()
+    await screen.findByText('About “Monday”')
+    expect(listed()).toEqual([['Today', 'Monday talk 9:00 am About “Monday”', 'Something else 9:00 am About an entry that was deleted']])
+  })
+
+  it('shows what the writer said as plain words, never as part of the page', async () => {
+    /**
+     * A message can be something hostile the writer pasted from a web page.
+     * Shown as HTML it could load pictures or run code inside nopy. What is
+     * plainly a tag is left out of the line. Whatever is not recognised as one
+     * must show as the characters it is made of.
+     *
+     * Input: last messages with an image tag, and with a tag written in a way
+     * that a browser accepts and the line does not recognise.
+     * Expected: the words around the first; the second is there to read; and
+     * there is no image.
+     */
+    const plain = at('a', 'About work', 23)
+    plain.messages[0].content = 'Is this <img src="x" alt="bad"> yours?'
+    const odd = at('b', 'About Dad', 22)
+    odd.messages[0].content = 'Is this <img src="x" alt="bad" hidden> yours?'
+    await openJournal(plain, odd)
+    renderApp()
+    expect(await screen.findByText('You: Is this yours?')).toBeInTheDocument()
+    expect(screen.getByText('You: Is this <img src="x" alt="bad" hidden> yours?')).toBeInTheDocument()
+    expect(document.querySelector('img')).toBeNull()
   })
 
   it('goes back to the companion from a conversation, and no arrow leads into it again', async () => {
@@ -777,7 +896,7 @@ describe('Coming to the companion', () => {
      * Expected: the companion's page without an arrow both times, and focus on
      * the button of the conversation just left.
      */
-    await openJournal(at('work', 'About work', '03'), at('dad', 'About Dad', '09'))
+    await openJournal(at('work', 'About work', 3), at('dad', 'About Dad', 9))
     renderApp()
     await open('work', 'About work')
     await press('Back to Companion')
@@ -789,7 +908,7 @@ describe('Coming to the companion', () => {
     renderApp('/chat/dad')
     await screen.findByRole('heading', { name: 'About Dad' })
     await press('Back to Companion')
-    await waitFor(async () => expect(within(await card()).getByRole('button', { name: 'Continue' })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole('button', { name: /^About Dad/ })).toHaveFocus())
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
   })
 
@@ -837,7 +956,7 @@ describe('Coming to the companion', () => {
       expect(screen.queryByText('An earlier answer.')).toBeNull()
       expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull()
     }
-    await openJournal(at('work', 'About work', '03'), at('dad', 'About Dad', '09'))
+    await openJournal(at('work', 'About work', 3), at('dad', 'About Dad', 9))
     renderApp('/chat/never-was')
     await onCompanionPage()
 

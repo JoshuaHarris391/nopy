@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { get, set, del } from 'idb-keyval'
-import type { ChatSession, ChatSessionMeta, ChatMessage, ChatEntryContext, ChatUsage } from '../types/chat'
+import type { ChatSession, ChatSessionMeta, ChatMessage, ChatEntryContext, ChatUsage, LastSaid } from '../types/chat'
 import type { JournalEntry } from '../types/journal'
 import { scheduleChatSave, flushChatSave, loadChatFromDisk, hydrateEntryContext } from '../services/chatPersistence'
 import { registerSaver, saveBeforeWindowCloses } from '../services/pendingSaves'
@@ -9,6 +9,7 @@ import { useSettingsStore } from './settingsStore'
 import { useJournalStore } from './journalStore'
 import { usePendingEntryStore } from './pendingEntryStore'
 import { slugify } from '../services/fs'
+import { lastSaid } from '../services/lastSaid'
 import { nameFromConversation } from '../services/conversationNames'
 import { isOnlyTags } from '../utils/conversationTitle'
 
@@ -102,7 +103,6 @@ interface ChatState {
 }
 
 function toMeta(session: ChatSession): ChatSessionMeta {
-  const lastMsg = session.messages[session.messages.length - 1]
   return {
     id: session.id,
     title: session.title,
@@ -112,7 +112,7 @@ function toMeta(session: ChatSession): ChatSessionMeta {
     status: session.status,
     entryId: session.entryId,
     messageCount: session.messages.length,
-    lastMessagePreview: lastMsg ? lastMsg.content.slice(0, 100) : '',
+    lastSaid: lastSaid(session),
   }
 }
 
@@ -418,6 +418,23 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
     return names
   }
 
+  // A list saved by v0.11.2 or before does not say what the writer last said.
+  // Read it from those conversations, once. One that changes meanwhile gets a
+  // newer line from its own change, so only lines that are still missing are filled.
+  const fillLastSaid = async (stale: () => boolean) => {
+    const found = new Map<string, LastSaid | null>()
+    for (const { id, lastSaid: known } of getState().sessions) {
+      if (known !== undefined) continue
+      const session = await get<ChatSession>(`chat:session:${id}`)
+      if (stale()) return
+      found.set(id, session ? lastSaid(session) : null)
+    }
+    if (found.size === 0) return
+    setState({ sessions: getState().sessions.map((s) => (s.lastSaid === undefined && found.has(s.id) ? { ...s, lastSaid: found.get(s.id) } : s)) })
+    // Only the list: the conversations have not changed, so neither has their file.
+    saveInTurn(async () => { if (!stale()) await set('chat:meta', getState().sessions) })
+  }
+
   const readSessionList = async (path: string, stale: () => boolean) => {
     // Only possible when a page loaded the list part-way through a journal
     // switch. The cached conversations belong to the journal being left.
@@ -446,6 +463,7 @@ export const useChatStore = create<ChatState>()((setState, getState) => {
       await set('chat:meta', getState().sessions)
       await _persistToDisk(getState())
     })
+    void fillLastSaid(stale).catch((e) => console.warn('[chatStore] Could not read what was last said:', e))
     await ensureLinked()
   }
 

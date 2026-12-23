@@ -63,7 +63,7 @@ function conversation(id: string, title: string, said: string[], extra: Partial<
 async function openAt(path: string, ...conversations: ChatSession[]) {
   conversations.forEach((c) => idb.set(`chat:session:${c.id}`, c))
   useChatStore.setState({
-    sessions: conversations.map(({ messages, ...c }) => ({ ...c, messageCount: messages.length, lastMessagePreview: '' })),
+    sessions: conversations.map(({ messages, ...c }) => ({ ...c, messageCount: messages.length })),
     activeSession: null, activeSessionId: null, loaded: true,
   })
   window.history.replaceState(null, '', path)
@@ -111,8 +111,8 @@ describe('A conversation has the window to itself', () => {
      * screen readers alike. The sidebar comes back the way the writer keeps
      * it, because being hidden for a while is not a choice they made.
      *
-     * Input: the companion's page, with the sidebar open or folded; Continue;
-     * then the way back.
+     * Input: the companion's page, with the sidebar open or folded; open a
+     * conversation; then the way back.
      * Expected: in the conversation there is no list of pages and no settings,
      * one button back, and the cursor in the message box. Afterwards the
      * sidebar is as before.
@@ -122,7 +122,7 @@ describe('A conversation has the window to itself', () => {
     const toggle = folded ? 'Expand sidebar' : 'Collapse sidebar'
     expect(screen.getByRole('button', { name: toggle })).toBeInTheDocument()
 
-    await press('Continue')
+    await press(/^Work/)
     expect(await screen.findByRole('textbox', { name: 'Your message' })).toHaveFocus()
     expect(screen.queryAllByRole('navigation')).toEqual([])
     expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull()
@@ -156,7 +156,7 @@ describe('A conversation has the window to itself', () => {
     const fail = (title: string) => act(async () => { useNotificationStore.getState().push({ kind: 'error', title, message: 'Try later.' }) })
 
     await fail('First error')
-    await press('Continue')
+    await press(/^Work/)
     await screen.findByRole('textbox', { name: 'Your message' })
     expect(document.documentElement.style.getPropertyValue('--notice-space')).not.toBe('')
     await fail('Second error')
@@ -204,13 +204,13 @@ describe('A conversation about an entry', () => {
   it('makes sense when the first reply fails, and tries again once', async () => {
     /**
      * With the opening message off the page, "This message got no reply" would
-     * point at nothing. The words must stand alone. The card on the
+     * point at nothing. The words must stand alone. The list on the
      * companion's page must not quote the hidden message as the writer's own.
      *
      * Input: Talk it through; the reply fails; go to the companion's page;
-     * Continue; Try again.
+     * open the conversation; Try again.
      * Expected: the page says that the companion didn't answer, and why. The
-     * card has the name and no quote. The second request is the same as the
+     * list has the name and what it is about. The second request is the same as the
      * first, with one opening message.
      */
     await openAt('/journal/review')
@@ -224,10 +224,11 @@ describe('A conversation about an entry', () => {
     await press('Back to Entry')
     const [companion] = await screen.findAllByRole('link', { name: 'Companion' })
     await act(async () => { fireEvent.click(companion) })
-    const card = await screen.findByRole('region', { name: 'Where you left off' })
-    expect(card).not.toHaveTextContent('“')
+    const row = await screen.findByRole('button', { name: /^New conversation 3:00 pm/ })
+    expect(row).toHaveTextContent('About “The review”')
+    expect(row).not.toHaveTextContent('You:')
 
-    await press('Continue')
+    await press(/^New conversation 3:00 pm/)
     await press('Try again')
     await waitFor(() => expect(sent).toHaveLength(2))
     expect(sent[1].messages).toEqual([{ role: 'user', content: OPENING }])
@@ -308,7 +309,7 @@ describe('The menu of a conversation, on its own page', () => {
      * the conversation nor an arrow.
      */
     await openAt('/chat', conversation('work', 'Work', ['I am tired.', 'Since when?']))
-    await press('Continue')
+    await press(/^Work/)
     const box = await screen.findByRole('textbox', { name: 'Your message' })
     const title = () => screen.getByRole('heading', { level: 1 })
 

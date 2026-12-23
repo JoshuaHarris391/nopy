@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, waitFor, cleanup, act, within } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useNavigate } from 'react-router-dom'
 
 /**
@@ -166,17 +166,10 @@ const press = async (name: string | RegExp) => {
   const [button] = await screen.findAllByRole('button', { name })
   await act(async () => { fireEvent.click(button) })
 }
-/** Go to the companion's page and open a conversation there: the one on the card with Continue, any other from the list. */
+/** Go to the companion's page and open a conversation from the list there. */
 const open = async (id: string, title: string) => {
   if (!screen.queryByRole('heading', { name: 'Companion' })) await press('Come back')
-  const name = new RegExp(`^${title}`)
-  const button = await waitFor(() => {
-    const card = screen.queryByRole('region', { name: 'Where you left off' })
-    return card && within(card).queryByRole('heading', { name })
-      ? within(card).getByRole('button', { name: 'Continue' })
-      : screen.getByRole('button', { name })
-  })
-  await act(async () => { fireEvent.click(button) })
+  await press(new RegExp(`^${title} .`))
   await waitFor(() => expect(chat().visibleSessionId).toBe(id))
 }
 /** Type a message, send it, and return the request it caused. */

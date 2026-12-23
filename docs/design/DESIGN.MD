@@ -331,6 +331,7 @@ These are *things the user touches*. A held object has no sharp points. The gent
 **Round (`--radius-words: 18px`) — what holds the writer's words to the companion:**
 - The box a message is written in
 - What the writer has sent
+- The paper behind a conversation in the list, while it is pointed at
 
 Most of a conversation is words with nothing around them, so whatever holds the writer's own has to be known at a glance. Cut like a card, these looked like one more panel. With round corners they are plainly something said, and the writer finds their own words in a long conversation without reading. The radius is for this and nothing else: not for cards, panels, dialogs or buttons. The button in the message box is a circle.
 

@@ -1,6 +1,6 @@
 import type { ChatEntryContext, ChatSession, ChatSessionMeta } from '../types/chat'
 import type { JournalEntry } from '../types/journal'
-import { entryTitle } from '../utils/entryTitle'
+import { entryInWords, entryTitle } from '../utils/entryTitle'
 
 /**
  * How a conversation and the journal entry it is about find each other.
@@ -46,7 +46,7 @@ export function currentEntryContext(session: ChatSession, entries: JournalEntry[
 }
 
 /** The title in a first message written by talkAboutMessage, or null. */
-export function titleFromFirstMessage(session: ChatSession): string | null {
+export function titleFromFirstMessage(session: Pick<ChatSession, 'messages'>): string | null {
   const first = session.messages[0]
   if (first?.role !== 'user') return null
   return first.content.match(/^Let's talk about "([\s\S]*)"$/)?.[1] ?? null
@@ -60,6 +60,22 @@ export function titleFromFirstMessage(session: ChatSession): string | null {
 export function isOpeningByNopy(session: ChatSession): boolean {
   const aboutEntry = !!(session.entryId || session.entryContext || session.entryContextRef)
   return aboutEntry && titleFromFirstMessage(session) !== null
+}
+
+/** The entry a conversation is about, as words to follow "about", and its address when it can be opened. */
+export function aboutEntry(
+  session: Pick<ChatSession, 'entryId' | 'entryContext' | 'entryContextRef' | 'messages'>, entries: JournalEntry[], loaded: boolean,
+): { words: string; to?: string } | null {
+  if (session.entryId) {
+    const entry = entries.find((e) => e.id === session.entryId)
+    if (entry) return { words: entryInWords(entry, new Date()), to: `/journal/${entry.id}` }
+    return loaded ? { words: 'an entry that was deleted' } : null
+  }
+  // An older conversation, whose entry nopy could not find in the journal.
+  const { entryContext, entryContextRef } = session
+  if (entryContext?.date) return { words: entryInWords({ title: entryContext.title, createdAt: entryContext.date }, new Date()) }
+  const name = entryContext?.title || (entryContextRef && titleFromFirstMessage(session))
+  return name ? { words: `“${name}”` } : null
 }
 
 /** The most recently updated active conversation about an entry, or null. */

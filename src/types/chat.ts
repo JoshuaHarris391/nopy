@@ -67,6 +67,12 @@ export interface ChatSession {
   usage?: ChatUsage
 }
 
+/** What the writer last said in a conversation, as one line of plain words, and when. */
+export interface LastSaid {
+  text: string
+  at: string
+}
+
 export interface ChatSessionMeta {
   id: string
   title: string
@@ -77,5 +83,9 @@ export interface ChatSessionMeta {
   /** Same as on ChatSession, so an entry can find its conversation from the list alone. */
   entryId?: string | null
   messageCount: number
-  lastMessagePreview: string
+  /**
+   * Null when the writer has said nothing. Absent in a list saved by v0.11.2 or
+   * before, until chatStore has read the conversation.
+   */
+  lastSaid?: LastSaid | null
 }

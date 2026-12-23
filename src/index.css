@@ -759,17 +759,40 @@ li.ink-frame { animation-name: ink-marker; }
 /* As quiet on dark paper, where less ink is enough to read by. */
 [data-theme="dark"] .message-box textarea::placeholder { color: color-mix(in srgb, var(--ink) 54%, var(--warm-cream)); }
 
-/* ── The companion's page ── */
-/* A past conversation: the name, and the day it was last written in. */
-.conversation-row { position: relative; }
+/* ── The page of conversations ── */
+/* What holds words here reaches out past the column by as much as the words are
+   set in, so the words start in line with the page's title. */
+.conversations { --reach: min(24px, var(--page-gutter) - 4px); }
+.conversation-stretch { margin-top: 30px; }
+.conversation-stretch:first-child { margin-top: 0; }
+.conversation-stretch h3 {
+  margin-bottom: 4px;
+  font-family: var(--font-ui);
+  font-size: var(--text-label);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--sage-text);
+}
+.conversation-row {
+  position: relative;
+  margin: 0 calc(-1 * var(--reach));
+  border-radius: var(--radius-words);
+  transition: background var(--transition-fast);
+}
+/* Pointed at, reached with the keyboard, or with its menu open: useShownRow decides. */
+.conversation-row--shown { background: var(--warm-cream); }
 .conversation-row-open {
+  display: block;
+  width: 100%;
+  padding: 11px var(--reach);
+  border-radius: var(--radius-words);
+  text-align: left;
+}
+.conversation-row-top {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 24px;
-  width: 100%;
-  padding: 13px 0;
-  text-align: left;
 }
 .conversation-row-name {
   min-width: 0;
@@ -780,24 +803,37 @@ li.ink-frame { animation-name: ink-marker; }
   line-height: 1.5;
   color: var(--ink);
 }
-.conversation-row-day {
+.conversation-row-when {
   flex-shrink: 0;
   font-family: var(--font-ui);
   font-size: var(--text-label);
+  line-height: 1.5;
   color: var(--sage-text);
 }
-/* In the gutter, like the back arrow, so the days line up with the column. It
-   touches the row: the pointer never leaves one on its way to the other. */
+.conversation-row-said {
+  display: block;
+  /* Kept when there is nothing to say, so that every row is as high. */
+  min-height: 1.5em;
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: var(--text-said);
+  line-height: 1.5;
+  color: var(--said-ink);
+}
+/* Beside the time, outside the column, so the times line up with its edge. */
 .conversation-row-menu {
   position: absolute;
-  top: 50%;
-  left: 100%;
-  transform: translateY(-50%);
+  top: 8px;
+  right: 0;
 }
-/* The gutter is too narrow for it here, so the row makes room. */
+/* There is no such room here, so the row makes some. */
 @media (max-width: 639px) {
   .conversation-row { padding-right: 36px; }
-  .conversation-row-menu { left: auto; right: 0; }
+  .conversation-row-open { padding-right: 0; }
+  .conversation-row-menu { right: 4px; }
 }
 
 /* ── What goes with the writer's words (ReadingLine) ── */
