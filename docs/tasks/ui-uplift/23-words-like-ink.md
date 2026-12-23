@@ -1,16 +1,16 @@
 # 23 Words that appear like ink
 
-**Status:** building. **Wave 8**, branch `feat/words-like-ink`. Built beside spec 22, which owns `modelCatalogStore.ts`, the typefaces, and the call to `ensure()` in `ChatView.tsx`.
+**Status:** built, waiting to be merged. **Wave 8**, branch `feat/words-like-ink`. Built beside spec 22, which owns `modelCatalogStore.ts`, the typefaces, and the call to `ensure()` in `ChatView.tsx`.
 
 ## Progress
 
 | Step | Done | Commit |
 |---|---|---|
-| 1. A reply appears word by word, at a calm pace | [ ] | |
-| 2. Unfinished formatting never shows | [ ] | |
-| 3. The page follows without a jump | [ ] | |
-| Docs updated | [ ] | |
-| Hand-over written | [ ] | |
+| 1. A reply appears word by word, at a calm pace | [x] | `feat(chat): let a reply appear word by word` |
+| 2. Unfinished formatting never shows | [x] | `feat(chat): let a reply appear word by word` |
+| 3. The page follows without a jump | [x] | `feat(chat): let a reply appear word by word` |
+| Docs updated | [x] | the same |
+| Hand-over written | [x] | |
 
 ## Why
 
@@ -110,3 +110,49 @@ Existing tests in `replies.test.tsx`, `companion.test.tsx` and `quietRoom.test.t
 ## Done when
 
 A reply feels as if it is being written by the page itself, and nobody can tell in what pieces it arrived.
+
+## Hand-over
+
+### How it is built
+
+`ArrivingWords.tsx` replaces the plain drawing of a message only for a reply that was arriving when it came on the page. `arrivedWords.ts` decides what may show, `inkPace.ts` when, and `inkPage.ts` puts it there. "A reply that arrives" in `docs/architecture/components.md` explains the steps.
+
+The suggested way was followed, with two differences. `renderMarkdown` draws into a `<template>` that React renders, because the safety test allows no other way to write HTML. The page is then changed only where it differs, instead of being drawn anew, so a fade goes on and selected text stays selected.
+
+### For the owner to decide
+
+- **Bold or italics longer than about 12 words.** The spec says that such words show as typed when the mark is not closed in time. When the mark does close later, they turn bold and the asterisks go, which can be seen. It happens only when the page has caught up with what has arrived, so mostly with a slow model. `NOT_FORMATTING_AFTER_WORDS` in `arrivedWords.ts` is the number. A higher one waits longer, and holds back more behind a lone asterisk.
+- **A table waits until all of it has arrived**, because each cell can make a column wider and move the words that are there. With a slow model that is a pause without anything to see.
+
+### Choices made where the spec was silent
+
+- The dots fade away over 0.2 seconds while the first word comes up. Without that the page was empty for a moment.
+- Bullets, a quotation's bar, a rule and the lines of a table fade in with their first word.
+- A word with an emoji fades by opacity. WebKit draws an emoji at full strength whatever its colour.
+- While a link fades in, its words draw the line under them. The link's own line would be there before the word.
+- Chinese and Japanese have no spaces, so each character counts as a word.
+- The glide of the page now gathers speed before it slows down. It used to start at its fastest.
+- With "Reduce motion" on, words inside formatting that is not closed, and tables, still wait. Otherwise the marks would show.
+- One rule changes how finished text looks: in a reply's list, there is no longer extra room between an item and the list inside it when blank lines separate the items. A blank line that arrived later moved everything below it.
+
+### Tests
+
+- New: `arrivingWords.test.tsx`, eleven tests with a pretend clock, and one journey with four endings in `replies.test.tsx`.
+- `useChatScroll.test.ts` promises the same, but starts from the page getting longer instead of new words in the store, because that is what the page now follows.
+- `replies.test.tsx`, `companion.test.tsx` and `quietRoom.test.tsx` needed no change to their existing tests.
+
+### Checks
+
+- Whole suite in two halves: 725 passed in 97 files (388 and 337). Type check and lint: no problems.
+- WebKit, 1,021 words arriving over 12 seconds into 200 messages: a frame took 17 ms in the middle, 19 ms at the 95th percentile, and one took 53 ms. The page's own work was at most 3 ms in a frame. The message box worked again 13 ms after the end, and the last word had settled after 3.7 seconds. After that: no frame asked for, no change in the page, no animation.
+- In WebKit a finished reply was compared, pixel by pixel, with the same reply while its words still had elements of their own: the same, apart from 12 pixels in the line under a link, beside the tail of a "g". In Chromium the words shift by 1/64 of a pixel.
+- Filmed in WebKit and Chromium, light and dark, with uneven bursts; looked at 1200 x 800 and 800 x 600 in WebKit, light and dark.
+- The walk through the conversation's page from spec 19: the place is kept as before, and nothing scrolls once the last word is there.
+
+Not tried: the packaged Mac app, a real provider, a screen reader, a window that is really hidden (only with a pretend clock).
+
+### Found and not fixed
+
+- When a line of dashes comes directly under a line of text, Markdown makes the text a heading. The text is on the page by then, so it changes. Models hardly ever write this.
+- When a provider pauses and no words are waiting, the page pauses too, as the spec allows.
+- The glide of the page does not look at "Reduce motion". It did not before either.
