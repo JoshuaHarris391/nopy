@@ -21,7 +21,8 @@ export function Breadcrumb({ crumbs }: { crumbs: Crumb[] }) {
         {crumbs.map((c, i) => {
           const last = i === crumbs.length - 1
           return (
-            <li key={`${c.label}-${i}`} className="flex items-center" style={{ gap: 8 }}>
+            // Short of room, the way back is cut before the page's own name is.
+            <li key={`${c.label}-${i}`} className="flex items-center" style={{ gap: 8, minWidth: 0, flexShrink: last ? 0 : 1 }}>
               {i > 0 && <span aria-hidden style={{ ...crumbFont, fontWeight: 400, color: 'var(--stone)' }}>›</span>}
               {last || !c.to ? (
                 <span aria-current={last ? 'page' : undefined} style={{ ...crumbFont, fontWeight: 700, color: 'var(--ink)' }}>
@@ -30,7 +31,7 @@ export function Breadcrumb({ crumbs }: { crumbs: Crumb[] }) {
               ) : (
                 <Link
                   to={c.to}
-                  className="nopy-focus no-underline"
+                  className="nopy-focus no-underline truncate"
                   style={{
                     ...crumbFont, fontWeight: 500, color: 'var(--sage-text)',
                     padding: '2px 2px', borderRadius: 'var(--radius-sm)',
