@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
 import { ChatMessage } from '../../components/chat/ChatMessage'
-import { FADE_MS, MAX_LAG_MS, WORDS_PER_SECOND } from '../../components/chat/inkPace'
+import { FADE_MS, MOST_WORDS_PER_SECOND, UNEVEN_MS, WORDS_PER_SECOND } from '../../components/chat/inkPace'
 import type { ChatMessage as Message } from '../../types/chat'
 import { renderMarkdown } from '../../utils/renderMarkdown'
 
@@ -78,7 +78,7 @@ describe('What of a reply is on the page', () => {
       before = now.length
     }
     end(text)
-    pass(MAX_LAG_MS + FADE_MS)
+    pass(5000)
     expect(words().innerHTML).toBe(finished(text).innerHTML)
     expect(document.querySelector('template, .typing-dots')).toBeNull()
     expect(vi.getTimerCount()).toBe(0)
@@ -177,21 +177,50 @@ describe('When the words of a reply appear', () => {
     expect(seen()).toHaveLength(30)
   })
 
-  it('a very long reply is not far behind when it has ended', () => {
+  it('a fast provider does not make the page hurry', () => {
     /**
-     * At the usual pace 1,000 words take 40 seconds. Someone waiting for the
-     * end of a long reply that has already arrived should not have to.
-     * Input: 1,000 words at once, and the end of the reply.
-     * Expected: every word has begun to appear within the limit. It is not
-     * reached by showing them all in one go.
+     * The page once kept up with the provider, and a fast one sends several
+     * lines in a second. However softly each word faded in, what the writer
+     * saw was text streaming past under the fade.
+     * Input: 40 words at once, and then 1,000 words at once.
+     * Expected: in the first second the long reply comes up as slowly as the
+     * short one. Later it may go a little faster, and in no second by more
+     * than the most that is allowed.
      */
-    const { end } = openReply()
-    end(numbered(1000))
-    pass(MAX_LAG_MS / 2)
-    expect(seen().length).toBeGreaterThan(200)
-    expect(seen().length).toBeLessThan(700)
-    pass(MAX_LAG_MS / 2 + 20)
-    expect(seen()).toHaveLength(1000)
+    const shownAfterOneSecond = [40, 1000].map((count) => {
+      const { end } = openReply()
+      end(numbered(count))
+      pass(1000)
+      const shown = seen().length
+      if (count === 40) cleanup()
+      return shown
+    })
+    expect(shownAfterOneSecond[0]).toBeLessThanOrEqual(WORDS_PER_SECOND + 1)
+    expect(shownAfterOneSecond[1] - shownAfterOneSecond[0]).toBeLessThanOrEqual(3)
+
+    let before = shownAfterOneSecond[1]
+    for (let second = 2; before < 1000; second++) {
+      pass(1000)
+      expect(seen().length - before, `in second ${second}`).toBeLessThanOrEqual(MOST_WORDS_PER_SECOND + 1)
+      expect(seen().length).toBeGreaterThan(before)
+      before = seen().length
+    }
+  })
+
+  it('words beside each other do not come up in a row', () => {
+    /**
+     * Words that begin strictly one after another have an edge that runs along
+     * the line, and that edge is what makes text look typed. Ink comes through
+     * a little unevenly.
+     * Input: ten words at once. How long each still waits is in its style.
+     * Expected: they do not all begin in the order in which they are read.
+     */
+    const { arrive } = openReply()
+    arrive(`${numbered(10)} `)
+    pass(1000)
+    const begins = [...words().querySelectorAll<HTMLElement>('.ink')].map((el) => parseInt(el.style.animationDelay))
+    expect(begins).toHaveLength(10)
+    expect(begins).not.toEqual([...begins].sort((a, b) => a - b))
   })
 
   it('a word fades in once and is then left alone', () => {
@@ -210,7 +239,7 @@ describe('When the words of a reply appear', () => {
     pass(100)
     expect(fading()).toEqual(['One', 'two'])
     expect(words().querySelector('.ink')).toBe(one)
-    pass(FADE_MS)
+    pass(FADE_MS + UNEVEN_MS)
     expect(fading()).toEqual([])
     arrive('One two three ')
     pass(100)

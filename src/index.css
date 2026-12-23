@@ -569,15 +569,16 @@ body::before {
 }
 /* A reply while it arrives (ArrivingWords). A word comes up out of the paper by
    its colour. Fading the opacity would put it on a layer of its own, where text
-   can be drawn a little heavier or lighter. */
+   can be drawn a little heavier or lighter. It is nearly invisible at first and
+   then swells: a word that can be read at once looks typed, with a fade on top. */
 @keyframes ink {
   from { color: transparent; }
 }
-.ink { animation: ink ease-out; } /* inkPage.ts says how long, on each word */
+.ink { animation: ink ease-in-out backwards; } /* inkPage.ts says when and how long, on each word */
 @keyframes ink-emoji {
   from { opacity: 0; }
 }
-.ink-emoji { animation: ink-emoji ease-out; }
+.ink-emoji { animation: ink-emoji ease-in-out backwards; }
 /* The line under a link belongs to the link, so it would be there before the
    word. Until the link has settled, each word draws its own. */
 .chat-message-content .ink-link { text-decoration-color: transparent; }
@@ -589,7 +590,7 @@ body::before {
 @keyframes ink-marker {
   from { color: transparent; }
 }
-.ink-frame, .ink-frame > :is(td, th) { animation: ink-frame ease-out; }
+.ink-frame, .ink-frame > :is(td, th) { animation: ink-frame ease-in-out backwards; }
 .ink-frame > :is(td, th) { animation-duration: inherit; animation-delay: inherit; }
 li.ink-frame { animation-name: ink-marker; }
 /* A table is as wide from its first word as it will be. Rows still to come take no height. */
@@ -622,7 +623,7 @@ li.ink-frame { animation-name: ink-marker; }
   top: 0;
   left: 0;
   opacity: 0;
-  animation: dots-go 200ms ease-out;
+  animation: dots-go 600ms ease-in-out;
 }
 :not(:empty) + .typing-dots span { animation-play-state: paused; }
 .companion-words .chat-message-content { position: relative; }

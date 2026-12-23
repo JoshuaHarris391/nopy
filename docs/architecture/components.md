@@ -182,8 +182,8 @@ Cards and untitled rows show the start of an entry through `plainText(markdown, 
 
 1. `readyPart()` (`arrivedWords.ts`) leaves out the last word while it can still grow, and a line whose kind is not clear yet. A table waits until it is complete.
 2. `renderMarkdown()` makes elements of that part, inside a `<template>`, which is not on the page. `findWords()` finds the words in them. A formatting mark that is still in the text was not closed, so the words from there on wait.
-3. `InkPace` decides when each word appears. Its three numbers stand at the top of `inkPace.ts`. `.ink` in `src/index.css` says what a fade looks like.
-4. `InkPage` copies the words that are due into the page. It changes only what is different, so a fade goes on and selected text stays selected. A word has an element of its own only while it fades. Its `animation-delay` comes from the moment it was due.
+3. `InkPace` decides when each word appears. Its numbers stand at the top of `inkPace.ts`. It never hurries to keep up with the provider. `.ink` in `src/index.css` says what a fade looks like.
+4. `InkPage` copies the words that are due into the page. It changes only what is different, so a fade goes on and selected text stays selected. A word has an element of its own only while it fades. Its `animation-delay` comes from the moment it begins, which can be a little after the next word's.
 
 When the last word has settled the page holds exactly what `renderMarkdown()` gives and nothing runs. Everything is there at once when a reply fails, is stopped or is followed by another message, and when its conversation is opened again.
 

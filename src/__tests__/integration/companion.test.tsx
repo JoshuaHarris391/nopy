@@ -211,8 +211,11 @@ const then = (work: () => unknown) => act(async () => { work(); await moment(); 
 /** Long enough for anything that is still going to happen to have happened. */
 const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 40)) })
 
+const realMatchMedia = window.matchMedia
 beforeEach(async () => {
   vi.stubGlobal('__TAURI_INTERNALS__', {})
+  // Motion is turned off, so that words are there when they arrive. How they fade in is in arrivingWords.test.tsx.
+  vi.stubGlobal('matchMedia', (query: string) => ({ ...realMatchMedia(query), matches: query.includes('reduced-motion') }))
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
   useSettingsStore.setState({ journalPath: '', provider: 'anthropic', apiKey: 'made-up', privateMode: false })

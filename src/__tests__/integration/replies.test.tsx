@@ -194,8 +194,11 @@ const then = (work: () => unknown) => act(async () => { work(); await moment(); 
 /** Long enough for anything that is still going to happen to have happened. */
 const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 40)) })
 
+const realMatchMedia = window.matchMedia
 beforeEach(async () => {
   vi.stubGlobal('__TAURI_INTERNALS__', {})
+  // Motion is turned off, so that words are there when they arrive. How they fade in is in arrivingWords.test.tsx.
+  vi.stubGlobal('matchMedia', (query: string) => ({ ...realMatchMedia(query), matches: query.includes('reduced-motion') }))
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
   useSettingsStore.setState({ journalPath: '', provider: 'anthropic', apiKey: 'made-up', privateMode: false })
@@ -541,6 +544,7 @@ describe('A reply that is still appearing', () => {
   /** More words than the page writes out while a test looks at it. */
   const words = Array.from({ length: 60 }, (_, i) => `word${i}`).join(' ')
   const page = () => document.querySelector('.conversation-scroll')
+  beforeEach(() => { vi.stubGlobal('matchMedia', realMatchMedia) })
 
   it.each([
     ['the reply fails', async (reply: SentRequest) => { await then(() => reply.fail(new Error('The line went dead.'))) }],

@@ -30,7 +30,7 @@ function copyShown(source: Node, { pieces, spans }: Words, { births, shown }: In
   const fade = <T extends HTMLElement>(el: T, className: string, word: number, key: string): T => {
     el.className = className
     el.style.animationDuration = `${FADE_MS}ms`
-    // Counted from when the word was due, whenever this is drawn.
+    // Counted from when the word begins, whenever this is drawn.
     el.style.animationDelay = `${Math.round(births[word] - now)}ms`
     madeFor.set(el, `${key} ${word}`)
     return el
@@ -174,7 +174,6 @@ export class InkPage {
     this.ended = ended
     // What is on the page stays, also if it could now be the start of formatting.
     this.pace.arrive(Math.max(this.words.count, Math.min(this.pace.shown, this.words.total)), now)
-    if (ended) this.pace.end(now)
     if (atOnce) {
       this.pace.showAll()
       this.draw(now)
@@ -202,13 +201,12 @@ export class InkPage {
 
   private next(now: number) {
     this.stop()
-    const { births, waiting, shown } = this.pace
+    const { waiting, settledAt } = this.pace
     if (waiting > 0) {
       this.frame = requestAnimationFrame(this.tick)
       return
     }
-    const settled = shown ? births[shown - 1] + FADE_MS : 0
-    if (settled > now) this.timer = setTimeout(this.tick, Math.ceil(settled - now))
+    if (settledAt > now) this.timer = setTimeout(this.tick, Math.ceil(settledAt - now))
     else if (this.ended) this.onDone()
   }
 

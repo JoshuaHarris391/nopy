@@ -406,13 +406,13 @@ A single permitted ambient motion: a soft, slow blink on the text cursor when th
 
 A reply from the companion comes up out of the page, one word after another, as if the page were writing it. Nothing types and nothing blinks.
 
-- A word fades in once, by its color, where it will stay. After that it is ordinary text and never moves.
-- About 25 words a second, 700ms for each, so that several are coming up at once and a line surfaces from left to right. A bullet, a quotation's bar and the lines of a table come up with their first word.
-- The pace belongs to the page. How the words arrived is never seen, and the end is never more than about 3 seconds behind.
+- A word fades in once, by its color, where it will stay. It is nearly invisible at first and then swells. After that it is ordinary text and never moves.
+- About 14 words a second, 1.6 seconds for each, so that nearly two lines are coming up at once. Words beside each other begin a little unevenly, up to 0.35 seconds late. No edge may run along the line: an edge looks like typing with a fade on top. A bullet, a quotation's bar and the lines of a table come up with their first word.
+- The pace belongs to the page and never follows the provider. A long reply goes a little faster, up to 22 words a second. The writer can answer while words are still coming up.
 - When a new line begins the page glides along: it gathers speed and slows down.
 - Only a reply that is being written does this. Everything else that is opened is simply there. With "Reduce motion" on, whole words appear as they arrive.
 
-The three numbers are in `src/components/chat/inkPace.ts`.
+The numbers are in `src/components/chat/inkPace.ts`.
 
 ---
 

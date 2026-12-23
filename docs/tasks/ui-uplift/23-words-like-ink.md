@@ -20,6 +20,18 @@ Think of a diary that answers: words come up out of the paper, one after another
 
 Today every piece that arrives redraws the reply at once. Pieces come in bursts, cut words in half, and show the marks of formatting before they are complete. A fade alone would not help: it has to be decided what is on the page, and when.
 
+## Changed after the owner tried it
+
+The owner, 23 December: "I can still see the fast text streaming under the transparency of the fade effect".
+
+There was one copy of the text, and it was drawn as intended, also in the Mac's own browser engine. The plan was wrong. It let the page fall at most 3 seconds behind, so with a fast provider it showed 60 to 90 words a second, which is the stream. Each word could be read almost at once and then grew darker, and the words began strictly from left to right. All three made an edge that ran along the line.
+
+What holds now, instead of the numbers under "Behaviour":
+
+- 14 words a second, whatever the provider does. Up to 22 while hundreds of words wait. There is no limit on how far the page may be behind.
+- A fade takes 1.6 seconds, and starts slowly.
+- A word begins up to 0.35 seconds later than its turn, differently from the words beside it.
+
 ## Read first
 
 - `ChatMessage.tsx` and `ChatMessageList.tsx`: how a message is drawn. `message.streaming` says that a reply is arriving, and `unfinished` and `error` how it ended.
