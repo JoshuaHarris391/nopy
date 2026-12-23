@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useShallow } from 'zustand/react/shallow'
 import { useSettingsStore, selectLlmConfig } from '../../stores/settingsStore'
 import { NEW_CONVERSATION, useChatStore } from '../../stores/chatStore'
+import { useNotificationStore } from '../../stores/notificationStore'
 import { useProfileStore } from '../../stores/profileStore'
 import { useContextStore } from '../../stores/contextStore'
 import { useModelCatalogStore } from '../../stores/modelCatalogStore'
@@ -105,6 +106,9 @@ export function ChatView() {
       void handleSend(id, text)
     } catch (e) {
       console.error('[ChatView] Could not start a conversation:', e)
+      useNotificationStore.getState().push({
+        kind: 'error', title: 'The conversation could not be started', message: 'Your words are still in the box, and nothing was sent.',
+      })
     } finally {
       starting.current = false
     }

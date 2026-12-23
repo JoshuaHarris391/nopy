@@ -883,8 +883,8 @@ describe('Coming to the companion', () => {
      * Input: half a message in the box; open a conversation, write half a
      * message there; visit another page; come back. Then press Enter while
      * nothing can be saved.
-     * Expected: each box has its own words. Nothing is sent, and the words are
-     * still in the box.
+     * Expected: each box has its own words. Nothing is sent, the words are
+     * still in the box, and a notice says so.
      */
     await openJournal(at('work', 'About work', 3))
     renderApp()
@@ -907,6 +907,7 @@ describe('Coming to the companion', () => {
     expect(chat().sessions).toHaveLength(1)
     expect(await input()).toHaveValue('I have been thinking')
     expect(requests).toEqual([])
+    expect(useNotificationStore.getState().items.map((n) => n.title)).toEqual(['The conversation could not be started'])
   })
 
   it('says what goes with the words before there is a conversation', async () => {
