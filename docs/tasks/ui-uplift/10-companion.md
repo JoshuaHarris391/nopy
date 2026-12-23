@@ -1,6 +1,6 @@
 # 10 Companion
 
-**Status:** planned. **Wave 3**, branch `feat/companion`. Built after spec 16 (merged), which settled how replies behave, and spec 09, which sends `{ talkAbout: entryId }`.
+**Status:** planned. **Wave 3**, branch `feat/companion`. Built after spec 16 (merged), which settled how replies behave, and spec 09 (merged), which sends `{ talkAbout: entryId }`.
 
 ## Progress
 

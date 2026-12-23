@@ -1,6 +1,6 @@
 # 09 Quiet editor
 
-**Status:** planned. **Wave 3**, branch `feat/quiet-editor`.
+**Status:** built, merged into `ui-uplift` on 23 December 2026. **Wave 3**, branch `feat/quiet-editor`.
 
 ## Progress
 
